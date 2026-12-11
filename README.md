@@ -31,11 +31,11 @@ Every push to `main` runs GitHub Actions:
 | Workflow | What it does |
 |---|---|
 | `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (video keys, assignment/kit links, DSA format), checks JS syntax, compiles every kit and collects its tests. |
-| `deploy.yml` | Builds, validates and publishes the site to **GitHub Pages**. |
+| `deploy.yml` | Builds, validates and publishes the site to the `gh-pages` branch, which **GitHub Pages** serves. |
 | `links.yml` | Weekly (and whenever `videos.js` changes): checks every YouTube link and lists dead ones. Never blocks a deploy. |
 
-One-time setup: on GitHub open the repo → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-After the next push the site is live at `https://codexai7589.github.io/plan-web/`.
+Pages setting (already done when the `gh-pages` branch was first pushed): **Settings → Pages → Source: Deploy from a branch → `gh-pages` / (root)**.
+The site is live at `https://codexai7589.github.io/plan-web/`.
 
 Your normal loop:
 
