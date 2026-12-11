@@ -1,0 +1,20 @@
+name: Check video links
+
+# Weekly (and on demand): checks every YouTube link with oEmbed. A failure here never blocks
+# deploys; it opens the run log with the list of dead links to fix in assets/js/data/videos.js.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  push:
+    paths: ["assets/js/data/videos.js"]
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/check_links.mjs
