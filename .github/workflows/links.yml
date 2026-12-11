@@ -1,13 +1,17 @@
 name: Check video links
 
-# Weekly (and on demand): checks every YouTube link with oEmbed. A failure here never blocks
-# deploys; it opens the run log with the list of dead links to fix in assets/js/data/videos.js.
+# Weekly, on demand, and whenever a file with video IDs changes: checks every YouTube video
+# (library.js) and every direct link (videos.js) with oEmbed. A failure here never blocks deploys;
+# the run log lists dead videos to replace, and videos whose owners disabled embedding.
 on:
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
   push:
-    paths: ["assets/js/data/videos.js"]
+    paths:
+      - "assets/js/data/library.js"
+      - "assets/js/data/videos.js"
+      - "scripts/check_links.mjs"
 
 jobs:
   links:

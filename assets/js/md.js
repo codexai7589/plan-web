@@ -1,13 +1,26 @@
 /* Tiny Markdown renderer (no dependencies, works offline).
  * Supports: headings, paragraphs, lists (- / * / 1.), tables, fenced code, blockquotes, hr,
- * **bold**, *italic*, `code`, [text](url), bare URLs, and [[v:videoKey]] video links.
+ * **bold**, *italic*, `code`, [text](url), bare URLs, and [[v:key]] video links
+ * (key = a YouTube ID from library.js, or a name from videos.js).
  */
 (function () {
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   function ytSearch(q) { return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q); }
 
+  function dur(sec) {
+    sec = +sec || 0;
+    if (!sec) return "";
+    const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+    return h ? h + " h " + (m ? m + " min" : "") : Math.max(1, m) + " min";
+  }
+
   function videoLink(key) {
+    const L = window.PLAN && PLAN.lib && PLAN.lib[key];
+    if (L) {
+      return '<span class="vid"><a href="https://www.youtube.com/watch?v=' + esc(key) + '" data-play="' + esc(key) + '" target="_blank" rel="noopener">▶ ' + esc(L[0]) + "</a>" +
+        ' <span class="vid-ch">' + esc(L[1]) + (L[2] ? " · " + dur(L[2]) : "") + "</span></span>";
+    }
     const v = (window.PLAN && PLAN.videos && PLAN.videos[key]) || null;
     if (!v) return '<span class="vid missing">[missing video: ' + esc(key) + "]</span>";
     const main = v.u || ytSearch(v.q || v.t);
@@ -21,7 +34,7 @@
     const codes = [];
     s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
     const vids = [];
-    s = s.replace(/\[\[v:([a-zA-Z0-9_]+)\]\]/g, (_, k) => { vids.push(k); return "\u0001" + (vids.length - 1) + "\u0001"; });
+    s = s.replace(/\[\[v:([a-zA-Z0-9_-]+)\]\]/g, (_, k) => { vids.push(k); return "\u0001" + (vids.length - 1) + "\u0001"; });
     const links = [];
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => { links.push([t, u]); return "\u0002" + (links.length - 1) + "\u0002"; });
     s = esc(s);
@@ -114,5 +127,5 @@
     return out.join("\n");
   }
 
-  window.MD = { render, inline, esc, videoLink, ytSearch };
+  window.MD = { render, inline, esc, videoLink, ytSearch, dur };
 })();

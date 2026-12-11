@@ -1,6 +1,8 @@
 /* DSA track: ~170 problems in NeetCode-150 order, then Google/Meta company-tagged problems.
  * Format per problem: "Name|leetcode-slug|E/M/H".
- * Each problem gets: LeetCode link, a NeetCode video link, and a general YouTube search.
+ * Each problem gets a LeetCode link and a solution video that plays inside the site (dsa-videos.js:
+ * NeetCode first, else take U forward or another clear walkthrough). The pattern lectures for each
+ * week are in dsa-videos.js too (PLAN.dsaLearn).
  * Only free (non-premium) LeetCode problems are used.
  */
 window.PLAN = window.PLAN || {};

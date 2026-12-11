@@ -1,8 +1,17 @@
 # AI Research Engineer Plan: Jan 4 – Oct 31, 2027
 
-A personal study website for the 10-month plan: every section, month and week, YouTube links for every video,
-49 assignments (17 with Python starter kits + tests), ~180 DSA problems with video links, ML coding drills,
-flashcards, a journal, an application tracker, and an **AI tutor** chat on every page.
+A personal course website for the 10-month plan, laid out like an online course: the week-by-week outline on the
+left, the lesson (a video, the readings, the assignment, a project, the DSA set) on the right.
+
+- **The course:** 376 videos placed week by week, in watching order (209 core, about 180 hours, plus optional depth),
+  from a library of 619. **Vizuara** is the core teacher (208 of the course videos), with Karpathy, Stanford CS336,
+  GPU MODE, 3Blue1Brown, Umar Jamil and others where they are the best source. Every video has a note on why to
+  watch it and what to focus on, and plays inside the site (except 16 Stanford lectures, see the end of this page).
+- **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
+  (8 builds, 11 paper replications, a classic and the flagship), each with milestones, targets and a "teach it" step.
+- **49 assignments** and **26 Python starter kits** with tests (signatures and docstrings only, no solutions).
+- **DSA:** 180 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
+- ML coding drills, flashcards, a journal, an application tracker, and an **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
 Your progress is saved in your browser (localStorage). Use **Settings → Export** to back it up or move it to another computer.
@@ -18,11 +27,10 @@ git clone https://github.com/codexai7589/plan-web.git AIML_RESEARCH_COURSE_CRACK
 
 (Or unzip the downloaded zip into `Desktop/AIML_RESEARCH_COURSE_CRACK_GOOGLE_PLAN`.)
 
-Then either:
-
-- double-click `index.html`, or
-- run `./start.sh` (Linux / macOS / WSL) or double-click `start.bat` (Windows). It serves the site at http://localhost:8000.
-  Use this if you want the AI tutor to talk to **Ollama** on your machine.
+Then run `./start.sh` (Linux / macOS / WSL) or double-click `start.bat` (Windows). It serves the site at
+http://localhost:8000. Double-clicking `index.html` also opens it, but YouTube refuses to play videos inside a page
+opened as a file, so use the start script (or the GitHub Pages link) for the course.
+The start script is also what lets the AI tutor talk to **Ollama** on your machine.
 
 ## Deploy (CI/CD)
 
@@ -30,9 +38,9 @@ Every push to `main` runs GitHub Actions:
 
 | Workflow | What it does |
 |---|---|
-| `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (video keys, assignment/kit links, DSA format), checks JS syntax, compiles every kit and collects its tests. |
+| `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (every video ID is in the library, week keys, assignment/project/kit links, DSA format), checks JS syntax, compiles every kit and collects its tests. |
 | `deploy.yml` | Builds, validates and publishes the site to the `gh-pages` branch, which **GitHub Pages** serves. |
-| `links.yml` | Weekly (and whenever `videos.js` changes): checks every YouTube link and lists dead ones. Never blocks a deploy. |
+| `links.yml` | Weekly, and whenever `library.js` or `videos.js` changes: checks every video with YouTube oEmbed, lists dead ones and videos whose owners turned off embedding. Never blocks a deploy. |
 
 Pages setting (already done when the `gh-pages` branch was first pushed): **Settings → Pages → Source: Deploy from a branch → `gh-pages` / (root)**.
 The site is live at `https://codexai7589.github.io/plan-web/`.
@@ -56,18 +64,23 @@ Open it with the 🤖 button (bottom right) or `Ctrl+/`. Choose a provider in it
 
 Keys are stored only in your browser and are never included in Export. Requests go straight from your browser to the provider.
 
-Modes: Tutor (hints, not answers), Explain simply, Quiz me, Review my code, Mock interviewer. The tutor knows which page you are on.
-Following the plan's rule, it will **not** write your from-scratch assignment, drill or DSA solutions for you.
+Modes: Tutor (hints, not answers), Explain simply, Quiz me, Review my code, Mock interviewer. The tutor knows which
+page (and which video) you are on. Following the plan's rule, it will **not** write your from-scratch assignment,
+drill or DSA solutions for you.
 
 ## Starter kits (assignments/)
 
 Each kit has a `README.md`, a Python file with function signatures and docstrings (no solutions), and a `test_*.py`
-that checks your code against PyTorch/NumPy references or hand-computed numbers.
+that checks your code against PyTorch/NumPy references, numbers from the paper, or hand-computed values.
+Examples: conv2d with im2col (vs `F.conv2d`), an LSTM (vs `nn.LSTM`), Chinchilla's compute-optimal model size,
+ring all-reduce and ZeRO memory (the ZeRO paper's Figure 1), MoE dispatch, unbiased pass@k, exact speculative
+sampling, a paged KV cache, a TopK SAE that must recover planted features, CLIP's loss, and DDPM checked with
+oracle denoisers.
 
 ```bash
 cp -r assignments/m01-w1-shapes ~/from-scratch-ml/drills/
 cd ~/from-scratch-ml/drills/m01-w1-shapes
-pip install numpy pytest        # kits from Month 2 on also need torch
+pip install numpy pytest        # kits that use torch say so in their README
 pytest -q                       # everything fails at first; make it green
 ```
 
@@ -77,24 +90,31 @@ All content lives in `assets/js/data/`:
 
 | File | Contents |
 |---|---|
-| `videos.js` | The video library. Every video has a direct link (`u`) and/or a YouTube search query (`q`) as fallback. Reference videos elsewhere by key, or inside text as `[[v:key]]`. |
+| `course.js` | **The course:** for each week (`"0"` = setup, `"m.w"`), the videos in watching order as `"YouTubeID \| why to watch it"` (a leading `?` makes one optional), and the week's readings. |
+| `library.js` | Every YouTube video: `"ID": [title, channel, seconds]`. Add a line here before using a new ID anywhere. A 4th element `"noembed"` marks a video whose owner disabled playback on other sites (the site then shows a "Watch on YouTube" card). |
+| `months.js` | Setup phase + 10 months → 4 weeks each: goals, core tasks, stretch, DSA topic, done-when, exit tests, papers. |
+| `assignments.js` | All assignments. `kit:` (or `kits: [...]`) points to folders in `assignments/`. |
+| `projects.js` | The Karpathy-path projects: milestones, targets, what to teach, papers, videos and kits. |
+| `dsa.js` | DSA problems per week as `"Name\|leetcode-slug\|E/M/H"`, plus pattern templates. |
+| `dsa-videos.js` | Pattern lectures per DSA week (`dsaLearn`) and one solution video per problem slug (`dsaVideo`). |
+| `drills.js` | ML coding drills (each `ref` is a video ID to re-watch if stuck), practical coding, system design prompts, STAR stories. |
+| `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
 | `plan.js` | Read-first, labs, method, retention, schedule, hardware, interview, applications, masters, resources, non-AI themes, scorecard, flagships. Markdown text. |
-| `months.js` | Setup phase + 10 months → 4 weeks each: videos, core, stretch, DSA, done-when, exit tests. |
-| `assignments.js` | All assignments. `kit:` points to a folder in `assignments/`. |
-| `dsa.js` | DSA problems per week as `"Name|leetcode-slug|E/M/H"`, plus pattern templates. |
-| `drills.js` | ML coding drills, practical coding, system design prompts, STAR stories. |
 | `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
 
-Before pushing:
+To add a video to a week: add its line to `library.js` (title, channel, length in seconds), then a line
+`"ID | why to watch it"` under the week in `course.js`. Before pushing:
 
 ```bash
 node scripts/build.mjs && node scripts/validate.mjs
 ```
 
-## About the video links
+`validate.mjs` names the file and line to fix for anything that doesn't match (an ID missing from the library,
+a malformed line, an unknown week, a kit that doesn't exist).
 
-Every video shows two links: ▶ (the direct link) and 🔎 (a YouTube search for the same title). The direct IDs were
-written from memory and could not be checked from the machine that built this site, so a few may be wrong.
-The **Check video links** workflow tests them all on GitHub; fix any it reports in `videos.js`, or delete the `u`
-field so the entry falls back to search.
+## About the videos
+
+All 619 video IDs were checked with YouTube's oEmbed on Dec 11, 2026: none were dead. 16 Stanford CS336 lectures
+have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there instead of
+showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.

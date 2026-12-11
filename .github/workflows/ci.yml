@@ -18,7 +18,7 @@ jobs:
         run: |
           node scripts/build.mjs
           git diff --exit-code -- assets/js/data/kits.generated.js || (echo "::error::Run 'node scripts/build.mjs' and commit kits.generated.js" && exit 1)
-      - name: Validate data (ids, video keys, assignment/kit links, DSA format)
+      - name: Validate data (video IDs, week keys, assignment/project/kit links, DSA format)
         run: node scripts/validate.mjs
       - name: JavaScript syntax
         run: for f in assets/js/*.js assets/js/data/*.js; do node --check "$f"; done

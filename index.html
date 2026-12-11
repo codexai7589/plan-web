@@ -1,26 +1,30 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RE Plan 2027</title>
-  <meta name="description" content="10-month plan: AI Research Engineer at Google DeepMind / Meta / OpenAI / Anthropic. Weeks, videos, assignments, DSA, drills, flashcards and an AI tutor.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+  <meta name="description" content="10-month course to become an AI Research Engineer: every week's videos in order (Vizuara first), assignments with starter kits, from-scratch projects, paper replications, DSA and an AI tutor.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f766e'/><path d='M24 18l24 14-24 14z' fill='white'/></svg>">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <button id="nav-toggle" aria-label="Menu">☰</button>
-  <nav id="nav" aria-label="Main"></nav>
-  <main id="main"><p>Loading…</p></main>
+  <header id="top"></header>
+  <main id="main"><p class="loading">Loading…</p></main>
+  <div id="vmodal" hidden></div>
 
   <noscript>This site needs JavaScript (it runs fully in your browser; nothing is sent anywhere unless you use the AI Tutor).</noscript>
 
-  <!-- data -->
+  <!-- data: plain JS files that fill window.PLAN. Edit these to change the course. -->
   <script src="assets/js/data/videos.js"></script>
+  <script src="assets/js/data/library.js"></script>
+  <script src="assets/js/data/course.js"></script>
   <script src="assets/js/data/plan.js"></script>
   <script src="assets/js/data/months.js"></script>
   <script src="assets/js/data/assignments.js"></script>
+  <script src="assets/js/data/projects.js"></script>
   <script src="assets/js/data/dsa.js"></script>
+  <script src="assets/js/data/dsa-videos.js"></script>
   <script src="assets/js/data/drills.js"></script>
   <script src="assets/js/data/cards.js"></script>
   <script src="assets/js/data/kits.generated.js"></script>

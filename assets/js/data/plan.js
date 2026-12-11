@@ -1,5 +1,6 @@
 /* Narrative sections of the plan, as Markdown.
- * [[v:key]] renders a video link from videos.js (direct link + search fallback).
+ * [[v:key]] renders a video link: key is a YouTube ID from library.js, or a name from videos.js
+ * (channels, playlists, talks).
  * Supported markdown: # headings, paragraphs, - lists, 1. lists, | tables |, **bold**, *italic*,
  * `code`, ```code blocks```, [links](url), > quotes, ---.
  */
@@ -32,7 +33,9 @@ PLAN.sections = [
 | **Building in public** | GitHub repo for every project, plus LinkedIn/X posts |
 | **Cost** | ₹0. Every video, course, paper, tool and GPU in this plan is free |
 
-**Resource rule: videos only, no books.** Every topic is learned from a video. The only text you'll read is (1) the papers you replicate, because reading the paper is the replication skill labs test, (2) library docs while you code against an API (PyTorch, Triton, TRL), and (3) assignment handouts (CS336 + the assignments on this site). No textbooks.
+**Resource rule: videos only, no books.** Every topic is learned from a video, and every week lists its videos in order: Vizuara first (slow, whiteboard, from scratch: the style you loved in the NNFS series), then Karpathy and the build-along lectures, then university depth. The only text you'll read is (1) the papers you replicate, because reading the paper is the replication skill labs test, plus a few short classic posts (Karpathy, colah) listed on the week's page, (2) library docs while you code against an API (PyTorch, Triton, TRL), and (3) assignment handouts (CS336 + the assignments on this site). No textbooks.
+
+**The Karpathy path.** Karpathy got where he is by building every idea from a blank file, training it, breaking it and explaining it in public. The **Projects** page turns that into 21 projects: micrograd, makemore, a tokenizer, GPT, GPT-2, then six paper replications and a flagship. Each has a build list, a measurable target and a starter kit with tests.
 
 > **One sentence to remember:** Derive it, build it from a blank file, break it, teach it, rebuild it in a week.
 `,
@@ -163,13 +166,13 @@ You learned the most from the iNeuron course: structured, teacher-led videos. Ke
 3. **Stuck for 20+ min?** Re-watch only that segment, close it again, continue.
 4. **Only then** compare your code with the instructor's.
 
-**One primary video per topic.** Each week has a single ▶ pick. Don't stack three channels on the same topic; that's how "breadth without depth" starts again.
+**Every week is a lecture list, not a playlist.** The Course page gives each week its videos in order, with a note on what to focus on. **Core** videos are what the week needs; together they cover it completely. **Optional** ones add depth or another angle: open one only when a core video leaves a gap. Don't go hunting on other channels; that's how "breadth without depth" starts again.
 
-If a video leaves a gap (one derivation or one idea still doesn't click), find a second video on that one sub-topic only: a Level-1 channel if you're confused, a Level-3 lecture if you need more depth. Don't reach for a textbook. (Or ask the AI Tutor to explain just that sub-topic.)
+If a gap remains (one derivation or one idea still doesn't click), re-watch that segment, then ask the AI Tutor to explain just that sub-topic. Don't reach for a textbook.
 
 | Level | Style | Channels | Use it for |
 |---|---|---|---|
-| 1. Intuition | Slow, whiteboard, iNeuron-like | [[v:campusx_channel]] · [[v:vizuara_channel]] · [[v:sq_channel]] · [[v:b3_linalg]] | First contact with a topic, or when the math feels scary |
+| 1. Intuition (your core) | Slow, whiteboard, from scratch: the NNFS style you loved | [[v:vizuara_channel]] · [[v:b3_linalg]] · [[v:sq_channel]] | First contact with every topic |
 | 2. Build-along | Code from scratch, with the math | [[v:z2h]] · [[v:umar_channel]] · [[v:raschka_workshop]] | The main learning for each component |
 | 3. University depth | Lectures and systems | [[v:cs336]] · [[v:abbeel]] · [[v:mit_18s096]] · [[v:gpumode_channel]] | Interview-level depth: systems, RL theory, scaling |
 
@@ -360,7 +363,7 @@ Videos: [[v:hello_interview]] (system-design interview frameworks; apply the sam
 - **AI safety literacy** (essential for Anthropic): read Anthropic's [Core Views on AI Safety](https://www.anthropic.com/news/core-views-on-ai-safety) and its [Responsible Scaling Policy](https://www.anthropic.com/news/announcing-our-updated-responsible-scaling-policy), the [Constitutional AI paper](https://arxiv.org/abs/2212.08073), and a few [Alignment Science blog](https://alignment.anthropic.com) posts; form your own views
 - **Writing:** your monthly READMEs/threads double as writing samples
 
-Video: [[v:lex_dario]] before any Anthropic loop.
+Video: [[v:ugvHCXCOmm4]] before any Anthropic loop.
 `,
   },
   {
@@ -438,11 +441,13 @@ This plan covers roughly the content of a strong AI master's:
 - Datasets you'll use: [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) · [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu) · [GSM8K](https://huggingface.co/datasets/openai/gsm8k) · [Countdown (TinyZero)](https://huggingface.co/datasets/Jiayi-Pan/Countdown-Tasks-3to4) · [HellaSwag](https://huggingface.co/datasets/Rowan/hellaswag)
 - Free GPUs: [Kaggle notebooks (2×T4)](https://www.kaggle.com/code)
 
-All YouTube channels and videos are on the **Videos** page, with direct links and a search fallback.
+Every video in the course is on the **Course** page (week by week, in order) and the **Library** page (searchable, by channel and topic). Channels and playlists for browsing are on the Library page too.
 
-## Vizuara verdict
+## Vizuara: your core teacher
 
-Use the free YouTube playlists as a Level-1 intuition source (Month 3 week 1, Month 4 week 4, optionally Month 5 week 3). They're slow, whiteboard-first and taught by PhD researchers: the closest match to the iNeuron style. Don't buy the paid bootcamps during this plan (the research bootcamp is ₹95,000–1,25,000; reviews are almost all self-reported). This plan already gives you structure, and CS336/Karpathy/Umar Jamil go deeper on what RE interviews test (systems, scaling, kernels, RL). Vizuara's own pages say there's no job guarantee.
+Vizuara's free YouTube series are the first stop for almost every topic in Months 1–6: Foundations for ML (linear algebra, calculus, probability, optimization), Machine Learning: Teach by Doing (regression, logistic regression, CNNs), Computer Vision from Scratch, Building LLMs from Scratch, Build DeepSeek from Scratch (MoE, MLA), Reasoning LLMs from Scratch (RL, PPO, GRPO), Transformers for Vision and Multimodal LLMs, DSA in Python, and the AI mental-model series. About 240 of the course's videos are Vizuara's. They're slow, whiteboard-first and code everything from scratch: the same style as the neural-networks series you finished. Karpathy and Umar Jamil then build the same thing at full speed, and CS336 / GPU MODE add the systems depth RE interviews test.
+
+The free videos are enough. Don't buy the paid bootcamps during this plan (the research bootcamp is ₹95,000–1,25,000; reviews are almost all self-reported, and Vizuara's own pages say there's no job guarantee). This site already gives you the structure, the assignments and the projects.
 
 ## Hiring research behind this plan (late 2026)
 
