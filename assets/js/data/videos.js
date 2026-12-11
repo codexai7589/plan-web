@@ -101,7 +101,7 @@ PLAN.videos = {
   outlier_ddpm: { t: "Diffusion Models | Paper Explanation | Math Explained", c: "Outlier", u: YT("HoKDTa5jHvg"), q: "Outlier Diffusion Models Paper Explanation Math Explained", k: "video", len: "33m" },
 
   /* ---------- Interview prep ---------- */
-  neetcode_150: { t: "NeetCode 150 (playlist): a video for every problem", c: "NeetCode", u: PL("PLot-Xpze53ldVwtstag2TL4HQhAnC8ATf"), q: "NeetCode 150", k: "playlist" },
+  neetcode_150: { t: "NeetCode: Blind 75 solutions (playlist; every problem page also links its own NeetCode video)", c: "NeetCode", u: PL("PLot-Xpze53ldVwtstag2TL4HQhAnC8ATf"), q: "NeetCode 150", k: "playlist" },
   neetcode_channel: { t: "NeetCode (channel)", c: "NeetCode", u: CH("NeetCode"), q: "NeetCode", k: "channel" },
   striver_channel: { t: "take U forward (Striver): recursion, DP, trees, graphs", c: "take U forward", u: CH("takeUforward"), q: "take U forward Striver", k: "channel" },
   striver_dp: { t: "Striver DP Series (playlist)", c: "take U forward", u: PL("PLgUwDviBIf0qUlt5H_kiKYaNSqJ81PMMY"), q: "Striver dynamic programming playlist take U forward", k: "playlist" },
