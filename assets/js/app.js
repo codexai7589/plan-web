@@ -502,7 +502,7 @@
           <section class="panel"><h3>${icon("cal")} Today · ${sched[0]} (${sched[1]})</h3><p>${esc(sched[2])}</p>
             <p class="small muted">Daily: 15 min flashcards · 5 min journal · 30 min non-AI video. Bad week? Protect only the flashcards, the Sunday rebuild and the Saturday build.</p>
             <div class="btn-row"><a class="btn ghost sm" href="#/journal/${isoWeekKey(t)}">This week's journal</a><a class="btn ghost sm" href="#/flashcards">Review cards</a></div></section>
-          ${TOPICS.length ? `<section class="panel"><h3>${icon("flag")} Interview topic map</h3><p class="small">${TOPICS.filter((x) => Store.isChecked("tp:" + x.id)).length}/${TOPICS.length} topics ready to answer out loud · ${TOPICS.filter((x) => x.demand === "now").length} asked now · ${TOPICS.filter((x) => x.demand === "next").length} next wave</p><a class="btn ghost sm" href="#/topics">Open the topic map</a></section>` : ""}
+          ${TOPICS.length ? `<section class="panel"><h3>${icon("flag")} Interview topic map</h3><p class="small">${TOPICS.filter((x) => Store.isChecked("tp:" + x.id)).length}/${TOPICS.length} topics ready to answer out loud · ${TOPICS.filter((x) => x.demand === "now").length} asked now · ${TOPICS.filter((x) => x.demand === "next").length} next wave</p><div class="btn-row"><a class="btn ghost sm" href="#/topics">Open the topic map</a><a class="btn ghost sm" href="#/companies">Company loops: what each lab tests</a></div></section>` : ""}
           ${k !== "0" ? `<section class="panel"><h3>${icon("bolt")} Sunday blank-file rebuild</h3><ul class="plain">
             ${a1 ? `<li>1 week ago: <a href="${learnHref(a1)}">${esc(W[a1].title)}</a></li>` : ""}${a4 ? `<li>4 weeks ago: <a href="${learnHref(a4)}">${esc(W[a4].title)}</a></li>` : ""}${!a1 && !a4 ? "<li>Your first rebuild is next Sunday.</li>" : ""}</ul>
             <p class="small muted">Empty file, timer on, no notes. Can't do it? Re-study it.</p></section>` : ""}
@@ -938,6 +938,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <p class="small muted">Requirements arrive in stages. Write tests as you go; talk out loud; refactor between stages. Don't read stage N+1 before finishing stage N. Channel: ${MD.videoLink("arjancodes")}</p>
         ${P.practical.map((p) => `<details class="pr"><summary><strong>${esc(p.t)}</strong> · ${p.min} min · ${p.stages.filter((_, i) => Store.isChecked(`pr:${p.id}:${i}`)).length}/${p.stages.length} stages</summary>
           <div class="timer" data-timer="pr:${p.id}" data-min="${p.min}"></div>
+          ${p.kit && asgForKit(p.kit) ? `<p class="small">${icon("code")} Tests for this problem are in a starter kit: <a href="#/assignment/${asgForKit(p.kit).id}">${esc(asgForKit(p.kit).title)}</a></p>` : ""}
           ${p.stages.map((s, i) => `<details class="stage"><summary>Stage ${i + 1}</summary>${chk(`pr:${p.id}:${i}`, esc(s))}</details>`).join("")}
           ${askBtn("Act as the interviewer", `Act as the interviewer for a practical coding round: "${p.t}". Give me stage 1 only, wait for my code, then reveal the next stage. Stages: ${p.stages.join(" | ")}`, "interviewer")}</details>`).join("")}
       </section>
@@ -1014,6 +1015,39 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       <section class="panel"><h3>How the demand tags were set</h3>
         <p class="small">From interview-question roundups, job-posting analyses and serving-engine release notes read in December 2026. "Next wave" is a forecast: RL environments and verifiers, disaggregated serving, agent evals, graph and agentic retrieval, interpretability.</p>
         <ul class="small">${(P.topicSources || []).map((x) => `<li>${ext(x.u, esc(x.t))}</li>`).join("")}</ul></section>`;
+  };
+
+  /* ---- company loops: what each target lab tests, mapped to this site */
+  pages.companies = function (focus) {
+    const CO = P.companies || [];
+    const topic = (id) => TOPICS.find((t) => t.id === id);
+    const design = (id) => (P.sysDesign.drills || []).find((d) => d.id === id);
+    const prog = (c) => c.checklist.filter((_, i) => Store.isChecked(`co:${c.id}:${i}`)).length;
+    setContext("Company interview loops", CO.map((c) => `${c.name}: ${c.rounds.map((r) => r.r + " (" + r.what + ")").join("; ")}`).join("\n"));
+    const block = (c) => `<section class="panel co" id="co-${esc(c.id)}">
+        <div class="panel-h"><h2>${esc(c.name)}</h2><span class="pill">${prog(c)}/${c.checklist.length} ready</span></div>
+        <p class="small muted">${esc(c.roles)}</p>
+        <p>${inl(c.summary)}</p>
+        <div class="tablewrap"><table class="co-rounds"><thead><tr><th>Round</th><th>What it tests</th><th>Prepare here</th></tr></thead><tbody>
+          ${c.rounds.map((r) => `<tr><td><strong>${esc(r.r)}</strong></td><td>${inl(r.what)}</td><td>${r.prep.map(([t, h]) => `<a class="chip" href="${esc(h)}">${esc(t)}</a>`).join(" ")}</td></tr>`).join("")}
+        </tbody></table></div>
+        <h4>Interview topics to have ready</h4>
+        <div class="topic-chips">${c.topics.map(topic).filter(Boolean).map((t) => `<a class="chip${Store.isChecked("tp:" + t.id) ? " done" : ""}" href="#/topics/${t.id}">${demandTag(t.demand)} ${esc(t.t)}</a>`).join("")}</div>
+        <h4>Design drills to run under the timer</h4>
+        <div class="topic-chips">${c.designs.map(design).filter(Boolean).map((d) => `<a class="chip" href="#/drills/${d.id}">${icon("flag")} ${esc(d.t)}</a>`).join("")}</div>
+        <h4>Watch before the loop</h4>
+        <div class="vchips">${c.videos.map(vchip).join("")}</div>
+        ${(c.readings || []).length ? `<h4>Read</h4><ul class="small">${c.readings.map((x) => `<li>${ext(x.u, esc(x.t))}</li>`).join("")}</ul>` : ""}
+        <h4>Readiness checklist</h4>
+        ${c.checklist.map((x, i) => chk(`co:${c.id}:${i}`, esc(x))).join("")}
+        <div class="btn-row">${askBtn(`Run a mock ${c.name} loop`, `Act as an interviewer running a ${c.name} loop for this role: ${c.roles}. Rounds: ${c.rounds.map((r) => r.r + " — " + r.what).join(" | ")}. Start with the first round, one question at a time, and score me at the end of each round.`, "interviewer", "primary")}
+          <a class="btn ghost sm" href="#/applications">Write "why ${esc(c.name.split(" and ")[0])}"</a></div>
+      </section>`;
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Company loops</h1>
+        <p class="lead">What Google DeepMind, Meta, OpenAI and Anthropic test, round by round, and where on this site you prepare for each round. Tick the checklist when you can do each item cold.</p>
+        <p class="small muted">Loops differ by team, role and level, and they change. This page summarizes commonly reported structure as of late 2026, not official descriptions: confirm your loop with the recruiter.</p>
+        <div class="topic-chips">${CO.map((c) => `<a class="chip" href="#/companies/${c.id}">${esc(c.name)} · ${prog(c)}/${c.checklist.length}</a>`).join("")}</div></section>
+      ${CO.map(block).join("")}`;
   };
 
   /* ---- flashcards */
@@ -1260,7 +1294,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <a href="#/projects" data-nav="projects">Projects</a>
         <a href="#/assignments" data-nav="assignments">Assignments</a>
         <a href="#/dsa" data-nav="dsa">DSA</a>
-        <details class="dd"><summary data-nav="practice">Practice ${icon("chevD")}</summary><div class="dd-panel"><a href="#/topics">Topic map: every interview topic</a><a href="#/drills">Drills: ML coding, practical, system design</a><a href="#/flashcards">Flashcards</a></div></details>
+        <details class="dd"><summary data-nav="practice">Practice ${icon("chevD")}</summary><div class="dd-panel"><a href="#/companies">Company loops: Google DeepMind, Meta, OpenAI, Anthropic</a><a href="#/topics">Topic map: every interview topic</a><a href="#/drills">Drills: ML coding, practical, system design</a><a href="#/flashcards">Flashcards</a></div></details>
         <a href="#/library" data-nav="library">Library</a>
         <details class="dd"><summary data-nav="more">More ${icon("chevD")}</summary><div class="dd-panel dd-wide">
           <div><div class="dd-h">The plan</div>${["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map(sec).join("")}</div>
@@ -1272,7 +1306,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode" title="Light / dark">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button>
     </div>`;
   }
-  const NAV_OF = { "": "home", course: "course", module: "course", learn: "course", projects: "projects", project: "projects", assignments: "assignments", assignment: "assignments", dsa: "dsa", topics: "practice", drills: "practice", flashcards: "practice", library: "library" };
+  const NAV_OF = { "": "home", course: "course", module: "course", learn: "course", projects: "projects", project: "projects", assignments: "assignments", assignment: "assignments", dsa: "dsa", topics: "practice", companies: "practice", drills: "practice", flashcards: "practice", library: "library" };
 
   let keepScroll = false;
   function route() {
@@ -1304,6 +1338,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "assignment": html = pages.assignment(arg); break;
         case "dsa": html = pages.dsa(); break;
         case "topics": html = pages.topics(arg); break;
+        case "companies": html = pages.companies(arg); break;
         case "drills": html = pages.drills(arg); break;
         case "flashcards": html = pages.flashcards(); break;
         case "library": html = pages.library(); break;
@@ -1337,8 +1372,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     document.title = (h1 ? h1.textContent.trim() + " · " : "") + "RE Plan 2027";
     if (!keepScroll) window.scrollTo(0, 0);
     keepScroll = false;
-    if ((p === "topics" || p === "drills") && arg) { // deep link to one topic or design drill
-      const el = document.getElementById((p === "topics" ? "t-" : "") + arg);
+    if ((p === "topics" || p === "drills" || p === "companies") && arg) { // deep link to one topic, design drill or company
+      const el = document.getElementById((p === "topics" ? "t-" : p === "companies" ? "co-" : "") + arg);
       if (el) { el.open = true; el.scrollIntoView({ block: "start" }); }
     }
   }

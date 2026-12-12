@@ -140,6 +140,16 @@ for (const d of P.mlDrills || []) {
   if (d.kit) kitRef(d.kit, `drill ${d.id}`);
 }
 
+// --- practical (multi-stage) coding problems
+const prIds = new Set();
+for (const p of P.practical || []) {
+  const where = `practical ${p.id}`;
+  if (!/^p-[a-z0-9-]+$/.test(p.id || "") || prIds.has(p.id)) err(`${where}: id must be unique and look like "p-name"`);
+  prIds.add(p.id);
+  if (!p.t || !(p.min > 0) || !(p.stages || []).length) err(`${where}: needs t, min and stages`);
+  if (p.kit) kitRef(p.kit, where);
+}
+
 // --- structured system-design drills (answer keys) and the design template
 const SD = P.sysDesign || {};
 if (!(SD.framework || []).length || !(SD.prompts || []).length) err("drills.js sysDesign: needs framework and prompts");
@@ -175,6 +185,34 @@ for (const t of P.topics || []) {
 }
 for (const a of areas) if (!(P.topics || []).some((t) => t.area === a)) warn.push(`topics.js: area "${a}" has no topics`);
 (P.topicSources || []).forEach((x, i) => (x.t && isUrl(x.u)) || err(`topicSources[${i}]: needs t and a valid u`));
+
+// --- company loops (companies.js): every prep link must point at something that exists
+const asgIds = new Set((P.assignments || []).map((a) => a.id));
+const siteHref = (h, where) => {
+  if (["#/dsa", "#/drills", "#/applications", "#/topics", "#/flashcards"].includes(h)) return;
+  const m = /^#\/(assignment|topics|drills|flashcards)\/(.+)$/.exec(h || "");
+  if (!m) return err(`${where}: "${h}" is not a known site link`);
+  const [, kind, id] = m;
+  const ok = kind === "assignment" ? asgIds.has(id) : kind === "topics" ? topicIds.has(id) : kind === "drills" ? designIds.has(id) : decks.has(decodeURIComponent(id));
+  if (!ok) err(`${where}: "${h}" points to a missing ${kind === "flashcards" ? "deck" : kind}`);
+};
+const coIds = new Set();
+for (const c of P.companies || []) {
+  const where = `companies.js ${c.id}`;
+  if (!/^[a-z0-9-]+$/.test(c.id || "") || coIds.has(c.id)) err(`${where}: id must be unique, lowercase letters, digits and dashes`);
+  coIds.add(c.id);
+  for (const f of ["name", "roles", "summary"]) if (!c[f]) err(`${where}: missing ${f}`);
+  if (!(c.rounds || []).length) err(`${where}: needs rounds`);
+  (c.rounds || []).forEach((r, i) => {
+    if (!r.r || !r.what) err(`${where} round ${i + 1}: needs r and what`);
+    (r.prep || []).forEach(([t, h]) => (t ? siteHref(h, `${where} round ${i + 1}`) : err(`${where} round ${i + 1}: prep link without a label`)));
+  });
+  (c.topics || []).forEach((id) => topicIds.has(id) || err(`${where}: unknown topic "${id}"`));
+  (c.designs || []).forEach((id) => designIds.has(id) || err(`${where}: unknown design "${id}"`));
+  (c.videos || []).forEach((id) => need(id, `${where}.videos`));
+  (c.readings || []).forEach((x, i) => (x.t && isUrl(x.u)) || err(`${where}.readings[${i}]: needs t and a valid u`));
+  if (!(c.checklist || []).length) err(`${where}: needs a readiness checklist`);
+}
 
 // --- generated kits must be up to date, and every kit folder bundled
 for (const f of kitFolders) if (!P.kits?.[f]) err(`${f} is not in kits.generated.js: run node scripts/build.mjs`);
@@ -223,4 +261,4 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${Object.values(P.readings).flat().length} readings, ${Object.keys(V).length} channels/playlists, ${P.months.length} months, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
-  `${P.mlDrills.length} drills, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics`);
+  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics, ${(P.companies || []).length} company loops`);

@@ -98,11 +98,14 @@ PLAN.dsa = [
     "Insert Interval|insert-interval|M", "Merge Intervals|merge-intervals|M", "Non-overlapping Intervals|non-overlapping-intervals|M" ] },
   { m: 7, w: 2, topic: "Tries", items: [
     "Implement Trie (Prefix Tree)|implement-trie-prefix-tree|M", "Design Add and Search Words Data Structure|design-add-and-search-words-data-structure|M", "Word Search II|word-search-ii|H" ] },
-  { m: 7, w: 3, topic: "Greedy", items: [
-    "Maximum Subarray|maximum-subarray|M", "Jump Game|jump-game|M", "Gas Station|gas-station|M" ] },
+  { m: 7, w: 3, topic: "Greedy + math & geometry", items: [
+    "Maximum Subarray|maximum-subarray|M", "Jump Game|jump-game|M", "Gas Station|gas-station|M",
+    "Rotate Image|rotate-image|M", "Spiral Matrix|spiral-matrix|M", "Set Matrix Zeroes|set-matrix-zeroes|M",
+    "Pow(x, n)|powx-n|M", "Multiply Strings|multiply-strings|M" ] },
   { m: 7, w: 4, topic: "Greedy + bit manipulation", items: [
     "Jump Game II|jump-game-ii|M", "Hand of Straights|hand-of-straights|M", "Partition Labels|partition-labels|M",
-    "Single Number|single-number|E", "Number of 1 Bits|number-of-1-bits|E", "Counting Bits|counting-bits|E" ] },
+    "Single Number|single-number|E", "Number of 1 Bits|number-of-1-bits|E", "Counting Bits|counting-bits|E",
+    "Reverse Bits|reverse-bits|E", "Missing Number|missing-number|E" ] },
 
   { m: 8, w: 1, topic: "Company-tagged (Meta-style, 2 in 45 min)", items: [
     "Minimum Remove to Make Valid Parentheses|minimum-remove-to-make-valid-parentheses|M", "Valid Palindrome II|valid-palindrome-ii|E",
@@ -113,8 +116,9 @@ PLAN.dsa = [
   { m: 8, w: 3, topic: "Company-tagged (Google-style)", items: [
     "Snapshot Array|snapshot-array|M", "Stock Price Fluctuation|stock-price-fluctuation|M",
     "Step-By-Step Directions From a Binary Tree Node to Another|step-by-step-directions-from-a-binary-tree-node-to-another|M", "Detonate the Maximum Bombs|detonate-the-maximum-bombs|M" ] },
-  { m: 8, w: 4, topic: "Company-tagged mixed", items: [
-    "Range Sum Query 2D - Immutable|range-sum-query-2d-immutable|M", "Insert Delete GetRandom O(1)|insert-delete-getrandom-o1|M", "Sliding Window Maximum|sliding-window-maximum|H" ] },
+  { m: 8, w: 4, topic: "Company-tagged mixed + math & bit tricks", items: [
+    "Range Sum Query 2D - Immutable|range-sum-query-2d-immutable|M", "Insert Delete GetRandom O(1)|insert-delete-getrandom-o1|M", "Sliding Window Maximum|sliding-window-maximum|H",
+    "Sum of Two Integers|sum-of-two-integers|M", "Reverse Integer|reverse-integer|M", "Happy Number|happy-number|E", "Plus One|plus-one|E", "Detect Squares|detect-squares|M" ] },
 
   { m: 9, w: 1, topic: "Company-tagged + mocks", items: [
     "Largest Rectangle in Histogram|largest-rectangle-in-histogram|H", "Serialize and Deserialize Binary Tree|serialize-and-deserialize-binary-tree|H",
@@ -150,4 +154,5 @@ PLAN.patterns = [
   { p: "Intervals", when: "Merging, inserting, overlap counting", tpl: "Sort by start (or end for greedy max non-overlap); sweep and compare with the last kept interval." },
   { p: "Trie", when: "Prefix queries, word dictionaries, word search on boards", tpl: "Node = {children: {}, end: False}; insert walks/creates; search walks; DFS for wildcards." },
   { p: "Bit manipulation", when: "XOR tricks, counting bits, subsets as masks", tpl: "x & (x-1) drops lowest set bit; a ^ a = 0; mask over range(1 << n)." },
+  { p: "Math & geometry (matrices)", when: "Rotate/spiral/zero a matrix in place; big-number arithmetic; fast power; cycle detection on a number sequence", tpl: "Matrix: transpose then reverse rows (rotate), or shrink four boundaries (spiral). Use the first row/column as markers for O(1) space. pow: square the base, halve n. Digits: simulate grade-school arithmetic from the right with a carry." },
 ];

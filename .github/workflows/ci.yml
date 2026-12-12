@@ -31,10 +31,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install numpy, pytest and CPU-only torch
+      - name: Install numpy, pytest, CPU-only torch and CPU JAX
         run: |
           python -m pip install --upgrade pip
-          pip install numpy pytest
+          pip install numpy pytest "jax[cpu]"
           pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Compile every kit file
         run: python -m compileall -q assignments

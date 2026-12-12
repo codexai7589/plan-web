@@ -12,7 +12,8 @@ window.PLAN = window.PLAN || {};
 PLAN.topicAreas = [
   "Foundations", "Classical ML & statistics", "Transformers & LLM internals", "Training at scale",
   "Fine-tuning & post-training", "Inference & serving", "Retrieval & RAG", "Agents", "Evals",
-  "Safety & guardrails", "Production ML", "Vision & multimodal", "Interpretability", "System design",
+  "Safety & guardrails", "Production ML", "Recommendations & ads", "Vision & multimodal", "Interpretability", "System design",
+  "Coding & behavioral rounds",
 ];
 
 PLAN.topics = [
@@ -45,7 +46,7 @@ PLAN.topics = [
     ask: ["Fraud is 0.1% of transactions: why is accuracy useless and what do you report?", "When is PR-AUC more informative than ROC-AUC?", "Class weights vs resampling (SMOTE) vs moving the threshold: trade-offs?"] },
   { id: "stats", area: "Classical ML & statistics", t: "Statistics: hypothesis tests, confidence intervals, A/B tests", demand: "core", week: "6.4",
     why: "Error bars on evals and A/B tests of model changes are where research and product meet.",
-    kit: "assignments/m06-w4-eval-stats", videos: ["qrTLZ1fOXBM", "A2syTqforPM", "mhX9ktDPZrw"], drills: ["d-abtest"], deck: "Evals",
+    kit: "assignments/m06-w4-eval-stats", videos: ["phbw9r1iUDI", "qrTLZ1fOXBM", "A2syTqforPM", "mhX9ktDPZrw"], drills: ["d-abtest"], deck: "Evals",
     ask: ["z-test vs t-test vs chi-square vs ANOVA: when do you use each?", "Model A beats B by 2 points on 500 questions. Is that significant?", "How many users do you need to detect a 1-point lift in conversion?"] },
   { id: "unsup", area: "Classical ML & statistics", t: "PCA, k-means, autoencoders and VAEs (anomaly detection)", demand: "core", week: "2.2",
     why: "Unsupervised tools come up as anomaly and fraud detection designs.",
@@ -105,13 +106,13 @@ PLAN.topics = [
     ask: ["ZeRO stages 1/2/3: what is sharded at each and what does it cost in communication?", "Why keep tensor parallelism inside a node?", "One GPU in 512 runs 20% slower. What happens to the job and what do you do?"] },
   { id: "mixedprec", area: "Training at scale", t: "Mixed precision: fp16, bf16, FP8 and block-scaled FP4", demand: "now", week: "5.3",
     why: "FP8 training and FP4 inference are now in production; precision questions follow.",
-    kit: "assignments/m05-w3-distill-mixedprec", videos: ["hHpC9Sywh4U", "xftka2aXnm4", "FxDbrWBENy8"], deck: "Systems",
+    kit: "assignments/m05-w3-distill-mixedprec", videos: ["Qg_3N8pdK9s", "hHpC9Sywh4U", "xftka2aXnm4", "FxDbrWBENy8"], deck: "Systems",
     ask: ["fp16 vs bf16: why does fp16 need a dynamic loss scaler?", "What stays in higher precision during FP8 training?", "Block scaling (MX/NVFP4) vs per-tensor scaling?"] },
 
   /* ---- Fine-tuning & post-training */
   { id: "lora", area: "Fine-tuning & post-training", t: "SFT, LoRA and QLoRA", demand: "now", week: "5.3",
     why: "The default way companies adapt models; parameter and memory math is asked.",
-    kit: "assignments/m05-w3-lora", videos: ["PXWYUTMt-AU", "DhRoTONcyZE", "6l8GZDPbFn8", "1bLhvqZzdaQ"], drills: ["d-lora"], deck: "Fine-tuning",
+    kit: "assignments/m05-w3-lora", videos: ["Dfu7vC9jo4w", "PXWYUTMt-AU", "DhRoTONcyZE", "6l8GZDPbFn8", "1bLhvqZzdaQ"], drills: ["d-lora"], deck: "Fine-tuning",
     ask: ["Trainable parameters of rank-16 LoRA on a 4096×4096 projection?", "QLoRA: what are NF4 and double quantization for?", "Fine-tuning vs RAG vs prompting: how do you decide?"] },
   { id: "distill", area: "Fine-tuning & post-training", t: "Knowledge distillation and pruning", demand: "now", week: "5.3",
     why: "Cheaper models for production: distill a large model into a small one, prune what you can.",
@@ -167,7 +168,7 @@ PLAN.topics = [
     ask: ["Retrieval metrics vs answer metrics: which do you fix first, and why?", "How do you build a golden set for a RAG system?", "Your RAG bot still hallucinates. Walk through the fixes."] },
   { id: "vectordb", area: "Retrieval & RAG", t: "Vector databases: HNSW, IVF, product quantization", demand: "now", week: "7.1",
     why: "'How does the vector DB work?' is now a standard follow-up to any RAG answer.",
-    kit: "assignments/m07-w1-vector-index", videos: ["aI_ia-8tjSs", "kdtkuN1jgVw", "9fw5u_fUd6A"], deck: "RAG", designs: ["sd-search"],
+    kit: "assignments/m07-w1-vector-index", videos: ["PjST2n7abAY", "aI_ia-8tjSs", "kdtkuN1jgVw", "9fw5u_fUd6A"], deck: "RAG", designs: ["sd-search"],
     ask: ["Why is HNSW search roughly logarithmic?", "Memory for 1B 768-dim float32 vectors, and with 64-byte PQ codes?", "IVF nprobe: what does raising it trade?"] },
   { id: "adv-rag", area: "Retrieval & RAG", t: "Advanced RAG: query rewriting, GraphRAG, agentic retrieval, freshness", demand: "next", week: "6.4",
     why: "Where RAG questions are heading: multi-hop, global questions, indexes that change hourly.",
@@ -213,7 +214,7 @@ PLAN.topics = [
   /* ---- Vision & multimodal */
   { id: "cnn", area: "Vision & multimodal", t: "CNNs: convolution, pooling, ResNet", demand: "core", week: "2.4",
     why: "Still asked for vision roles and as an inductive-bias question.",
-    kit: "assignments/m02-w4-conv-im2col", videos: ["cpkTudT8DDw", "5e_fBHUfdLw", "OE3XNTBy0hA"], deck: "DL",
+    kit: "assignments/m02-w4-conv-im2col", videos: ["LxfUGhug-iQ", "cpkTudT8DDw", "5e_fBHUfdLw", "OE3XNTBy0hA"], deck: "DL",
     ask: ["Why do CNNs need fewer parameters than MLPs on images?", "Output shape and parameter count of a 3×3 conv from 64 to 128 channels, stride 2?", "What does im2col turn a convolution into?"] },
   { id: "detection", area: "Vision & multimodal", t: "Object detection: IoU, NMS, mAP, YOLO, DETR; shipping CV models", demand: "core", week: "9.4",
     why: "The production-CV loop: detection metrics, export to an inference runtime, real-time video.",
@@ -248,6 +249,19 @@ PLAN.topics = [
     videos: ["9KUC_nHydZg", "7_E4wnZGJKo", "GncgOIiMII8"], deck: "Systems",
     designs: ["sd-rag", "sd-agent", "sd-serving", "sd-gateway", "sd-eval", "sd-rlenv", "sd-posttrain", "sd-data", "sd-search", "sd-moderation", "sd-recsys", "sd-code", "sd-voice", "sd-docs"],
     ask: ["Clarify: what do you ask in the first five minutes?", "Give the back-of-envelope numbers: QPS, tokens, GPUs, cost per 1M tokens.", "What do you monitor after launch, and what makes you roll back?"] },
+  // Interview-readiness additions (company-specific rounds)
+  { id: "prob-quiz", area: "Classical ML & statistics", t: "Probability and statistics quiz questions", demand: "core", week: "1.3", why: "Google DeepMind and other research loops include rapid-fire probability, estimation and information-theory questions. Fast, exact answers signal strong fundamentals.", kit: "assignments/m01-w3-prob-sampling", videos: ["rVfZHWTwXSA","LX2q356N2rU","XepXtl9YKwc"], drills: ["d-reservoir","d-em"], deck: "Probability", ask: ["Derive the MLE of a Gaussian's mean and variance. Is the variance estimator biased?","Expected number of fair-coin flips until two heads in a row?","Why does EM never decrease the likelihood?","When does importance sampling give a terrible estimate?"] },
+  { id: "ml-theory", area: "Classical ML & statistics", t: "ML theory screen: SVMs, kernels, bias-variance, generative vs discriminative", demand: "core", week: "2.3", why: "Classic theory questions still open many research-scientist and GDM screens, and they test whether you understand models beyond deep learning.", kit: "assignments/m02-w3-classical-ml", videos: ["lDwow4aOrtg","8NYoQiRANpg","iVOxMcumR4A"], deck: "Classical ML", ask: ["Write the SVM primal, explain the dual, and say why only support vectors matter.","What is the kernel trick, and what makes a function a valid kernel?","Decompose expected test error into bias, variance and noise.","When does naive Bayes beat logistic regression?"] },
+  { id: "ml-debugging", area: "Coding & behavioral rounds", t: "ML debugging round: find the silent bugs", demand: "now", week: "3.3", why: "Research-engineer loops (OpenAI and Anthropic especially) hand you broken training code. The bugs never crash; you have to read the code and reason from the loss curve.", kit: "assignments/m03-w3-bug-hunt", videos: ["ORrStCArmP4","BvdAs20rOw4"], drills: ["d-bugfix"], deck: "DL", ask: ["Your loss drops to near zero in 200 steps on a language model. Name three bugs that cause it.","Training loss is fine but eval loss is much worse than expected. What do you check first?","How do you tell an optimization problem from a bug from a data problem?"] },
+  { id: "jax-tpu", area: "Training at scale", t: "JAX and TPUs: jit, vmap, pytrees, sharding", demand: "now", week: "4.3", why: "Google DeepMind trains in JAX on TPUs, and its scaling book is how its engineers reason about parallelism. Knowing the functional style is a clear plus there.", kit: "assignments/m04-w3-jax", videos: ["SstuvS-tVc0","wADzdMOZbF8","JC84GCU7zqA"], drills: ["d-jax-dp"], deck: "JAX & TPUs", ask: ["Why does JAX make you pass PRNG keys explicitly?","What triggers a jit recompilation, and how do you avoid it?","Shard a batch across 8 devices and compute data-parallel gradients. Where is the all-reduce?","When is a matmul compute-bound on a TPU?"] },
+  { id: "pretrain-run", area: "Training at scale", t: "Running a large pretraining job: parallelism, failures, checkpoints", demand: "now", week: "4.3", why: "Labs ask how you would actually run a 70B-scale job: the compute math, the parallelism layout, and what happens when GPUs fail every few hours.", kit: "assignments/m04-w3-ring-allreduce", videos: ["1E8GDR8QXKw","LHpr5ytssLo","xmkSf5IS-zw"], designs: ["sd-pretrain"], deck: "Systems", ask: ["Estimate the GPU-days to train 70B parameters on 15T tokens at 40% MFU on H100s.","Lay out TP, PP and DP for 4,000 GPUs and justify each choice.","How often should you checkpoint, and how do you keep checkpointing from eating training time?"] },
+  { id: "recsys", area: "Recommendations & ads", t: "Recommender systems: retrieval, ranking, re-ranking", demand: "now", week: "8.1", why: "Meta's ML design rounds are mostly feed, reels and ads ranking, and Google's include YouTube and Search. Everyone expects the funnel and its trade-offs.", kit: "assignments/m08-w1-recsys", videos: ["4KP20UPdG-U","XSh40oNcL3c","WK_Nr4tUtl8"], drills: ["d-twotower"], designs: ["sd-recsys","sd-pymk"], deck: "Recsys", ask: ["Walk through the retrieval → ranking → re-ranking funnel with numbers for each stage.","Why do in-batch negatives need a logQ correction?","How do you handle cold-start users and items?","Your offline nDCG went up but the A/B test is flat. Why might that be?"] },
+  { id: "ads-ranking", area: "Recommendations & ads", t: "Ads ranking: CTR prediction, calibration, normalized entropy, position bias", demand: "now", week: "8.1", why: "Ads pay for Meta and Google. Interviewers probe calibration, NE and logged-data biases, which pure deep-learning prep never covers.", kit: "assignments/m08-w1-recsys", videos: ["HMo9fQMVB4w","AunotauS5yI","dVNMKeGF5Do"], designs: ["sd-ads"], deck: "Recsys", ask: ["Why does an ads model have to be calibrated, and how do you fix it after down-sampling negatives?","Define normalized entropy. What does NE = 0.98 mean?","How do you correct for position bias in click logs?"] },
+  { id: "practical-coding", area: "Coding & behavioral rounds", t: "Practical coding: multi-level OA and growing requirements", demand: "now", week: "6.2", why: "OpenAI and Anthropic test practical coding more than puzzles: a timed multi-level assessment and onsite rounds that add requirements as you go.", kit: "assignments/m06-w2-practical-oa", videos: ["fODT0ldeBiU","C3Z9lJXI6Qw","EIV_ixKGPmc"], deck: "Coding rounds", ask: ["Add TTLs to your key-value store without breaking levels 1 and 2. What changes in the data model?","How do you make an iterator resumable after a crash?","Reject a spreadsheet formula that creates a cycle and leave the sheet unchanged."] },
+  { id: "concurrency", area: "Coding & behavioral rounds", t: "Concurrency: threads, locks, asyncio, profiling", demand: "now", week: "7.2", why: "Serving, data loading and eval harnesses are concurrent programs, and practical rounds ask you to write one live and explain why it deadlocks.", kit: "assignments/m07-w2-concurrency", videos: ["oAkLSJNr5zY","IEEhzQoKtQU","d8rmosXttTE"], drills: ["d-bbq"], deck: "Coding rounds", ask: ["Implement a bounded blocking queue. Why must wait() sit inside a while loop?","Two threads transfer money in opposite directions and hang. Why, and how do you fix it?","Threads, processes or asyncio for tokenizing 1 TB of text? For calling an API 10k times?"] },
+  { id: "alignment", area: "Safety & guardrails", t: "Alignment and safety research literacy", demand: "now", week: "10.2", why: "Anthropic interviews ask why safety matters to you and expect you to know its research; OpenAI and GDM ask about reward hacking and evaluation of risky capabilities.", videos: ["pYXy-A4siMw","9eXV64O2Xp8","fGKNUvivvnc"], deck: "Safety", ask: ["Give two real examples of reward hacking and how you would detect them in an RL run.","What did the alignment-faking paper show, and why does it matter for training?","Explain Constitutional AI in two minutes."] },
+  { id: "behavioral", area: "Coding & behavioral rounds", t: "Behavioral rounds: STAR stories per company", demand: "core", week: "10.1", why: "Every loop has one, and at senior levels it decides the level. Google scores Googleyness and leadership, Meta looks for scope and ownership, Anthropic has a values conversation.", videos: ["CAda15Tawlg","bBvPQZmPXwQ","3YHrPO8U2Ek"], deck: "Behavioral", ask: ["Tell me about a time you disagreed with a senior colleague.","Tell me about a failure and what you changed afterwards.","Why this lab, and why now?"] },
+  { id: "lab-context", area: "Coding & behavioral rounds", t: "Know the lab: research direction, recent papers, leaders' views", demand: "now", week: "10.1", why: "Interviewers notice when you know their recent work and can say where you would contribute. It also sharpens your 'why us' answer.", videos: ["PqVbypvxDto","n1E9IZfvGMA","aR20FWCCjAs","rYXeQbTuVl0"], deck: "Behavioral", ask: ["Name two recent papers or releases from this lab and what you would build on them.","Where do this lab's leaders disagree with other labs about scaling or safety?","Which team would you join first, and why?"] },
 ];
 
 /* Where the demand tags come from (read in December 2026). */

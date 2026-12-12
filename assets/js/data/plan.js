@@ -80,10 +80,12 @@ These come from candidate reports and prep guides, not official documentation. L
 
 | Company | What the RE loop usually looks like | What to prioritize |
 |---|---|---|
-| **Google DeepMind / Google** | Recruiter call → 2 coding interviews (LeetCode medium, sometimes framed around ML/probability) + 1 ML fundamentals interview → ML design + conversation with a lead researcher. Some teams use quizzes on CS/math/ML/stats | DSA (yes, still), ML fundamentals (optimization, regularization, losses, transformers), linear algebra and probability, ML design |
-| **Meta (MSL / FAIR / GenAI)** | Classic Meta coding rounds (2 problems in 45 min, speed matters) + ML design + behavioral; research roles add a project deep-dive | DSA speed, ML system design, behavioral stories |
-| **OpenAI** | Recruiter screen → front-loaded ML/stats depth → practical coding (reports mention pandas data cleaning, writing a data loader with tests) → hiring manager project deep-dive | Practical, production-quality Python; ML debugging; project depth |
+| **Google DeepMind / Google** | Recruiter call → 2 coding interviews (LeetCode medium, sometimes framed around ML/probability) + 1 ML fundamentals interview → ML design + conversation with a lead researcher. Some teams use quizzes on CS/math/ML/stats | DSA (yes, still), ML fundamentals (optimization, regularization, losses, transformers), linear algebra and probability (quiz speed), ML design, JAX and TPUs |
+| **Meta (MSL / FAIR / GenAI)** | Classic Meta coding rounds (2 problems in 45 min, speed matters) + ML design + behavioral; research roles add a project deep-dive | DSA speed, ML system design (mostly ranking and recommendations: feed, ads, friend suggestions), behavioral stories |
+| **OpenAI** | Recruiter screen → front-loaded ML/stats depth → practical coding (reports mention pandas data cleaning, writing a data loader with tests) → hiring manager project deep-dive | Practical, production-quality Python; concurrency; ML debugging; project depth |
 | **Anthropic** | Recruiter → async coding (CodeSignal, multi-part problems that build on each other) and/or a take-home → onsite (coding, deep technical dive, system design, research discussion) → values/mission ("Why Anthropic?", AI safety views). Some roles ask for a writing sample. Postings say credentials and publications are not required | Clean practical coding under time pressure, writing, safety literacy, RL/evals |
+
+The **Company loops** page (Practice → Company loops) maps every round above to the kits, drills, designs, videos and flashcards on this site, with a readiness checklist for each lab.
 
 **Demand right now:** analyses of 2026 job boards point to **post-training and RL** (SFT, RLHF, DPO, GRPO, reward models, RL for reasoning) as the largest area, followed by **evals** and **inference/GPU kernels** (Triton/CUDA). Anthropic's postings list Python, distributed systems, RL, evals, large-scale training, PyTorch and JAX. The plan covers every domain, and post-training/RL gets the most weeks because that's where most of the hiring is.
 
@@ -120,7 +122,7 @@ Going from where you are now to a frontier-lab RE offer in 10 months at ~18 hrs/
 - **Inference and GPU:** roofline model, quantization, KV cache, speculative decoding, Triton kernels, FlashAttention.
 - **Interpretability:** TransformerLens, probing, activation patching, sparse autoencoders.
 - **Breadth:** ViT/CLIP and diffusion (DDPM). You already touched both; one week of refresh is enough.
-- **Interview skills:** DSA (~170 problems), practical multi-part coding, ML coding drills, ML system design, behavioral and "why us" stories.
+- **Interview skills:** DSA (~190 problems), practical multi-part coding, ML coding drills, ML system design, behavioral and "why us" stories.
 
 ## Skip for the next 10 months
 
@@ -312,7 +314,7 @@ print((a @ a).float().abs().mean())            # should run without error
     md: `
 # 9. Interview-prep track (runs alongside every month)
 
-## A. DSA: ~170 problems by Sep
+## A. DSA: ~190 problems by Sep
 
 You're comfortable with arrays, hashmaps, and two pointers. Build up from there using the NeetCode 150 order, then Google/Meta company-tagged problems. Every problem, with its LeetCode link and a NeetCode video link, is on the **DSA** page.
 
@@ -326,25 +328,27 @@ Videos: [[v:neetcode_150]] (watch only after your 25-min attempt) · [[v:striver
 | 4 | Graphs (BFS/DFS, grids), backtracking | 20 |
 | 5 | DP 1D, DP 2D | 20 |
 | 6 | DP 2D, graphs advanced (topo sort, Dijkstra, union-find) | 20 |
-| 7 | Intervals, greedy, tries, bit manipulation | 15 |
-| 8 | Company-tagged mixed + timed mocks | 15 |
+| 7 | Intervals, greedy, tries, bit manipulation, math and geometry (matrices) | 22 |
+| 8 | Company-tagged mixed, math and bit tricks + timed mocks | 20 |
 | 9–10 | Company-tagged + mocks only | 20 |
 
 **DSA method:** for each pattern, learn the template → solve 3 problems → write the *pattern* (not the solution) on an Anki card → re-solve one problem from a blank file 1 week later. If stuck for 25 min, read the solution, close it, re-implement it, and add it to the "redo in 7 days" list (the DSA page tracks this for you).
 
 ## B. Practical coding (OpenAI/Anthropic style): from Month 6
 
-Multi-part problems where requirements arrive in stages, in 60–90 min, with clean OOP and tests. All of them are on the **Drills** page with staged requirements. Rule: write tests as you go; talk out loud; refactor between stages.
+Multi-part problems where requirements arrive in stages, in 60–90 min, with clean OOP and tests. All of them are on the **Drills** page with staged requirements. Rule: write tests as you go; talk out loud; refactor between stages. Two starter kits test you the same way: the **practical-coding kit** (Month 6, week 2: a 4-level online-assessment problem, a spreadsheet, resumable iterators, an expiring-credits ledger) and the **concurrency kit** (Month 7, week 2: blocking queue, lock ordering, an asyncio crawler, profiler traces).
 
 Video: [[v:arjancodes]]: clean Python design, OOP, dataclasses, pytest. This is the code quality OpenAI/Anthropic practical rounds look for.
 
 ## C. ML coding drills: from Month 3, one a week from a blank file, timed
 
-All 13 drills are on the **Drills** page with a built-in timer. After each timed attempt, compare with [[v:umar_channel]]'s from-scratch coding videos to see a clean reference implementation.
+All 27 ML coding drills are on the **Drills** page with a built-in timer. For the "find the bugs in this training code" round, do the **bug-hunt kit** (Month 3, week 3): 14 silent bugs in a GPT training script. After each timed attempt, compare with [[v:umar_channel]]'s from-scratch coding videos to see a clean reference implementation.
 
 ## D. ML fundamentals Q&A: Anki deck from Month 2
 
 Bias/variance, regularization, why Adam over SGD, BatchNorm vs LayerNorm, vanishing gradients, why residuals, attention complexity, why √d, RoPE, KV cache, scaling laws, MoE tradeoffs, RLHF vs DPO, reward hacking, eval pitfalls, overfitting a batch as a debug tool. Also reuse your LLM INTERVIEW QUESTIONS.ipynb, turned into cards. The **Flashcards** page ships with a starter deck of these.
+
+For Google DeepMind's quiz-style rounds, add the **Probability** and **Classical ML** flashcard decks and the probability kit (Month 1, week 3: MLE, sampling, bootstrap, KL, EM).
 
 Video: [[v:sq_channel]] for 10-minute refreshers before interviews (bias/variance, regularization, ROC/AUC, PCA, cross-entropy).
 
@@ -354,6 +358,8 @@ Video: [[v:sq_channel]] for 10-minute refreshers before interviews (bias/varianc
 
 Practice 8 designs: LLM inference service, RLHF/RL training pipeline, eval platform, pretraining data pipeline, RAG at scale (your strength), a content moderation classifier, a recommendation feed (Meta), a distributed checkpointing system. (Templates on the **Drills** page.)
 
+The Drills page also has 17 structured designs with answer keys, including ads click prediction, people you may know and a 70B pretraining run on thousands of GPUs. For Meta, do the recommendation kit (Month 8, week 1) before the ranking designs.
+
 Videos: [[v:hello_interview]] (system-design interview frameworks; apply the same structure to ML designs) · [[v:exponent_mlsd]].
 
 ## F. Behavioral + mission
@@ -362,6 +368,7 @@ Videos: [[v:hello_interview]] (system-design interview frameworks; apply the sam
 - "Why Anthropic / OpenAI / GDM / Meta": one page each, referencing their recent papers/products and your related project
 - **AI safety literacy** (essential for Anthropic): read Anthropic's [Core Views on AI Safety](https://www.anthropic.com/news/core-views-on-ai-safety) and its [Responsible Scaling Policy](https://www.anthropic.com/news/announcing-our-updated-responsible-scaling-policy), the [Constitutional AI paper](https://arxiv.org/abs/2212.08073), and a few [Alignment Science blog](https://alignment.anthropic.com) posts; form your own views
 - **Writing:** your monthly READMEs/threads double as writing samples
+- **Per company:** the Company loops page lists what each lab's behavioral or values round looks for, plus lab-context videos to watch before each loop
 
 Video: [[v:ugvHCXCOmm4]] before any Anthropic loop.
 `,

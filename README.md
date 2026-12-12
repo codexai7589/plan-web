@@ -3,22 +3,26 @@
 A personal course website for the 10-month plan, laid out like an online course: the week-by-week outline on the
 left, the lesson (a video, the readings, the assignment, a project, the DSA set) on the right.
 
-- **The course:** 442 videos placed week by week, in watching order (230 core, about 200 hours, plus optional depth),
-  from a library of 685. **Vizuara** is the core teacher (258 of the course videos), with Karpathy, Stanford CS336,
+- **The course:** 544 videos placed week by week, in watching order (266 core, about 230 hours, plus optional depth),
+  from a library of 799. **Vizuara** is the core teacher (258 of the course videos), with Karpathy, Stanford CS336,
   GPU MODE, 3Blue1Brown, Umar Jamil and others where they are the best source. Every video has a note on why to
-  watch it and what to focus on, and plays inside the site (except 16 Stanford lectures, see the end of this page).
+  watch it and what to focus on, and plays inside the site (except 24 Stanford lectures, see the end of this page). Every week and every applied
+  track has at least one long, in-depth lecture (40+ minutes) among its core videos, not only short explainers.
 - **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
   (8 builds, 11 paper replications, a classic and the flagship), each with milestones, targets and a "teach it" step.
-- **63 assignments** and **39 Python starter kits** with tests (signatures and docstrings only, no solutions).
-- **Applied track:** 14 weeks carry a second assignment on what AI-engineer interviews ask now: classical ML, long
-  context, compression, decoding, agents, RAG, vector search, serving, VLMs, RL environments, guardrails, MLOps,
-  detection and ML system design. 13 of them come with a from-scratch kit.
-- **Interview topic map** (`#/topics`): 51 topics in 14 areas, each tagged *asked now*, *next wave* or *core*, and linked
+- **69 assignments** and **45 Python starter kits** with tests (signatures and docstrings only, no solutions).
+- **Applied track:** 20 weeks carry a second assignment on what lab and AI-engineer interviews ask now: probability
+  and sampling, classical ML, an ML debugging round, JAX and TPUs, long context, compression, decoding, practical
+  online-assessment coding, agents, RAG, vector search, concurrency, serving, recommender systems, VLMs,
+  RL environments, guardrails, MLOps, detection and ML system design. 19 of them come with a from-scratch kit.
+- **Interview topic map** (`#/topics`): 63 topics in 16 areas, each tagged *asked now*, *next wave* or *core*, and linked
   to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck, plus
   questions to answer out loud.
-- **DSA:** 180 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
-- 21 timed ML coding drills, 14 system-design drills with answer keys and a 16-checkpoint template, 136 flashcards in
-  15 decks, a journal, an application tracker, and an **AI tutor** chat on every page.
+- **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round: what each round
+  tests, where on this site you prepare for it, videos and readings, and a readiness checklist per company.
+- **DSA:** 192 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
+- 27 timed ML coding drills, 14 staged practical-coding problems, 17 system-design drills with answer keys and a
+  16-checkpoint template, 194 flashcards in 20 decks, a journal, an application tracker, and an **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
 Your progress is saved in your browser (localStorage). Use **Settings → Export** to back it up or move it to another computer.
@@ -45,7 +49,7 @@ Every push to `main` runs GitHub Actions:
 
 | Workflow | What it does |
 |---|---|
-| `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (every video ID is in the library, week keys, assignment/project/kit links, DSA format), checks JS syntax, compiles every kit and collects its tests. |
+| `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (every video ID is in the library, week keys, assignment/project/kit links, DSA format), checks JS syntax, compiles every kit and collects its tests (CPU-only PyTorch and CPU JAX are installed for that). |
 | `deploy.yml` | Builds, validates and publishes the site to the `gh-pages` branch, which **GitHub Pages** serves. |
 | `links.yml` | Weekly, and whenever `library.js` or `videos.js` changes: checks every video with YouTube oEmbed, lists dead ones and videos whose owners turned off embedding. Never blocks a deploy. |
 
@@ -105,6 +109,7 @@ All content lives in `assets/js/data/`:
 | `dsa.js` | DSA problems per week as `"Name\|leetcode-slug\|E/M/H"`, plus pattern templates. |
 | `dsa-videos.js` | Pattern lectures per DSA week (`dsaLearn`) and one solution video per problem slug (`dsaVideo`). |
 | `drills.js` | ML coding drills (each `ref` is a video ID to re-watch if stuck), practical coding, system design prompts and structured design drills (`sysDesign.drills`: prompt, scale, must-cover, pitfalls, outline), STAR stories. |
+| `companies.js` | The company-loops page: for each lab, its rounds (what each tests, and `prep` links into the site), topics, design drills, videos, readings and a readiness checklist. `validate.mjs` checks every link. |
 | `topics.js` | The interview topic map: areas, topics (`demand`: now / next / core; `week`, `kit`, `videos`, `drills`, `designs`, `deck`, `ask`) and the demand sources it is based on. |
 | `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
 | `plan.js` | Read-first, labs, method, retention, schedule, hardware, interview, applications, masters, resources, non-AI themes, scorecard, flagships. Markdown text. |
@@ -123,10 +128,11 @@ a malformed line, an unknown week, a kit that doesn't exist).
 
 ## About the videos
 
-All 724 YouTube links (685 videos plus channels and playlists) were checked with YouTube's oEmbed on Dec 12, 2026:
-none were dead. 16 Stanford CS336 lectures
+All 838 YouTube links (799 videos plus channels and playlists) were checked with YouTube's oEmbed on Dec 12, 2026:
+none were dead. 24 Stanford lectures (16 from CS336, 8 from CS229)
 have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there instead of
 showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
 
-Reading links that are not on YouTube (arXiv, blogs, docs) could not be checked from the environment this site was
-built in. If one has moved, search its title.
+Reading links that are not on YouTube (arXiv, blogs, docs, company pages) could not be checked from the environment
+this site was built in. If one has moved, search its title. The company-loops page summarizes commonly reported
+interview structure, not official descriptions: confirm each loop with your recruiter.

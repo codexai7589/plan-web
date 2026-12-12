@@ -6,6 +6,8 @@ Each folder has:
 - a starter module: function signatures + docstrings with shapes. **No solutions.** Every function raises `NotImplementedError`.
 - `test_*.py`: pytest tests that check your code against PyTorch / NumPy references or hand-computed numbers.
 
+One exception: `m03-w3-bug-hunt` ships complete-looking code with 14 planted bugs instead of stubs. Your job there is to find and fix them.
+
 How to use one:
 
 ```bash
