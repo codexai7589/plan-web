@@ -3,15 +3,22 @@
 A personal course website for the 10-month plan, laid out like an online course: the week-by-week outline on the
 left, the lesson (a video, the readings, the assignment, a project, the DSA set) on the right.
 
-- **The course:** 376 videos placed week by week, in watching order (209 core, about 180 hours, plus optional depth),
-  from a library of 619. **Vizuara** is the core teacher (208 of the course videos), with Karpathy, Stanford CS336,
+- **The course:** 442 videos placed week by week, in watching order (230 core, about 200 hours, plus optional depth),
+  from a library of 685. **Vizuara** is the core teacher (258 of the course videos), with Karpathy, Stanford CS336,
   GPU MODE, 3Blue1Brown, Umar Jamil and others where they are the best source. Every video has a note on why to
   watch it and what to focus on, and plays inside the site (except 16 Stanford lectures, see the end of this page).
 - **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
   (8 builds, 11 paper replications, a classic and the flagship), each with milestones, targets and a "teach it" step.
-- **49 assignments** and **26 Python starter kits** with tests (signatures and docstrings only, no solutions).
+- **63 assignments** and **39 Python starter kits** with tests (signatures and docstrings only, no solutions).
+- **Applied track:** 14 weeks carry a second assignment on what AI-engineer interviews ask now: classical ML, long
+  context, compression, decoding, agents, RAG, vector search, serving, VLMs, RL environments, guardrails, MLOps,
+  detection and ML system design. 13 of them come with a from-scratch kit.
+- **Interview topic map** (`#/topics`): 51 topics in 14 areas, each tagged *asked now*, *next wave* or *core*, and linked
+  to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck, plus
+  questions to answer out loud.
 - **DSA:** 180 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
-- ML coding drills, flashcards, a journal, an application tracker, and an **AI tutor** chat on every page.
+- 21 timed ML coding drills, 14 system-design drills with answer keys and a 16-checkpoint template, 136 flashcards in
+  15 decks, a journal, an application tracker, and an **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
 Your progress is saved in your browser (localStorage). Use **Settings → Export** to back it up or move it to another computer.
@@ -93,11 +100,12 @@ All content lives in `assets/js/data/`:
 | `course.js` | **The course:** for each week (`"0"` = setup, `"m.w"`), the videos in watching order as `"YouTubeID \| why to watch it"` (a leading `?` makes one optional), and the week's readings. |
 | `library.js` | Every YouTube video: `"ID": [title, channel, seconds]`. Add a line here before using a new ID anywhere. A 4th element `"noembed"` marks a video whose owner disabled playback on other sites (the site then shows a "Watch on YouTube" card). |
 | `months.js` | Setup phase + 10 months → 4 weeks each: goals, core tasks, stretch, DSA topic, done-when, exit tests, papers. |
-| `assignments.js` | All assignments. `kit:` (or `kits: [...]`) points to folders in `assignments/`. |
+| `assignments.js` | All assignments. `kit:` (or `kits: [...]`) points to folders in `assignments/`. `track: true` marks an applied-track assignment; the week that holds it says `track: "<id>"` in `months.js`. |
 | `projects.js` | The Karpathy-path projects: milestones, targets, what to teach, papers, videos and kits. |
 | `dsa.js` | DSA problems per week as `"Name\|leetcode-slug\|E/M/H"`, plus pattern templates. |
 | `dsa-videos.js` | Pattern lectures per DSA week (`dsaLearn`) and one solution video per problem slug (`dsaVideo`). |
-| `drills.js` | ML coding drills (each `ref` is a video ID to re-watch if stuck), practical coding, system design prompts, STAR stories. |
+| `drills.js` | ML coding drills (each `ref` is a video ID to re-watch if stuck), practical coding, system design prompts and structured design drills (`sysDesign.drills`: prompt, scale, must-cover, pitfalls, outline), STAR stories. |
+| `topics.js` | The interview topic map: areas, topics (`demand`: now / next / core; `week`, `kit`, `videos`, `drills`, `designs`, `deck`, `ask`) and the demand sources it is based on. |
 | `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
 | `plan.js` | Read-first, labs, method, retention, schedule, hardware, interview, applications, masters, resources, non-AI themes, scorecard, flagships. Markdown text. |
 | `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). |
@@ -115,6 +123,10 @@ a malformed line, an unknown week, a kit that doesn't exist).
 
 ## About the videos
 
-All 619 video IDs were checked with YouTube's oEmbed on Dec 11, 2026: none were dead. 16 Stanford CS336 lectures
+All 724 YouTube links (685 videos plus channels and playlists) were checked with YouTube's oEmbed on Dec 12, 2026:
+none were dead. 16 Stanford CS336 lectures
 have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there instead of
 showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
+
+Reading links that are not on YouTube (arXiv, blogs, docs) could not be checked from the environment this site was
+built in. If one has moved, search its title.

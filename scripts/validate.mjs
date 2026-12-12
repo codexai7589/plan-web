@@ -11,7 +11,7 @@ const err = (m) => errors.push(m);
 const { PLAN: P } = loadPlan();
 
 for (const k of ["lib", "watch", "readings", "videos", "meta", "sections", "setup", "months", "assignments", "projects",
-  "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "cards", "kits"])
+  "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "sysDesign", "cards", "kits", "topics"])
   if (!P[k]) err(`PLAN.${k} is missing`);
 
 const LIB = P.lib || {};
@@ -98,10 +98,21 @@ for (const a of P.assignments || []) {
 }
 const asgRef = (id, where) => id && !ids.has(id) && err(`${where}: unknown assignment "${id}"`);
 asgRef(P.setup?.assignment, "setup.assignment");
+const trackUsed = new Set();
 (P.months || []).forEach((m) => {
   asgRef(m.exitAssignment, `month ${m.n}.exitAssignment`);
-  (m.weeks || []).forEach((w) => asgRef(w.assignment, `month ${m.n} week ${w.n}.assignment`));
+  (m.weeks || []).forEach((w) => {
+    asgRef(w.assignment, `month ${m.n} week ${w.n}.assignment`);
+    if (!w.track) return;
+    // the applied-track assignment of a week: a second assignment, marked track: true, for the same m and w
+    asgRef(w.track, `month ${m.n} week ${w.n}.track`);
+    const a = (P.assignments || []).find((x) => x.id === w.track);
+    if (a && (!a.track || a.m !== m.n || a.w !== w.n)) err(`month ${m.n} week ${w.n}.track: assignment ${a.id} needs track: true, m: ${m.n}, w: ${w.n}`);
+    if (w.track === w.assignment) err(`month ${m.n} week ${w.n}: track and assignment are the same (${w.track})`);
+    trackUsed.add(w.track);
+  });
 });
+(P.assignments || []).filter((a) => a.track && !trackUsed.has(a.id)).forEach((a) => err(`assignment ${a.id} has track: true but no week's track points to it (months.js)`));
 
 // --- projects
 const pids = new Set();
@@ -120,10 +131,50 @@ for (const p of P.projects || []) {
 }
 
 // --- drills
+const drillIds = new Set();
 for (const d of P.mlDrills || []) {
+  if (!d.id || drillIds.has(d.id)) err(`drill "${d.id}": missing or duplicate id`);
+  drillIds.add(d.id);
+  if (!d.t || !d.spec || !(d.min > 0)) err(`drill ${d.id}: needs t, spec and min (minutes)`);
   if (d.ref) need(d.ref, `drill ${d.id}.ref`);
   if (d.kit) kitRef(d.kit, `drill ${d.id}`);
 }
+
+// --- structured system-design drills (answer keys) and the design template
+const SD = P.sysDesign || {};
+if (!(SD.framework || []).length || !(SD.prompts || []).length) err("drills.js sysDesign: needs framework and prompts");
+if (SD.drills && !(SD.template || []).length) err("drills.js sysDesign.template: the checkpoint list is missing");
+const designIds = new Set();
+for (const d of SD.drills || []) {
+  const where = `sysDesign.drills ${d.id}`;
+  if (!/^sd-[a-z0-9-]+$/.test(d.id || "") || designIds.has(d.id)) err(`${where}: id must be unique and look like "sd-name"`);
+  designIds.add(d.id);
+  for (const f of ["t", "prompt", "scale"]) if (!d[f]) err(`${where}: missing ${f}`);
+  for (const f of ["mustCover", "pitfalls", "outline"]) if (!Array.isArray(d[f]) || !d[f].length) err(`${where}: ${f} must be a non-empty list`);
+}
+
+// --- interview topic map (topics.js)
+const decks = new Set((P.cards || []).map((c) => c.d));
+const areas = new Set(P.topicAreas || []);
+const topicIds = new Set();
+for (const t of P.topics || []) {
+  const where = `topics.js ${t.id}`;
+  if (!/^[a-z0-9-]+$/.test(t.id || "") || topicIds.has(t.id)) err(`${where}: id must be unique, lowercase letters, digits and dashes`);
+  topicIds.add(t.id);
+  if (!t.t || !t.why) err(`${where}: needs t (title) and why`);
+  if (!areas.has(t.area)) err(`${where}: area "${t.area}" is not in PLAN.topicAreas`);
+  if (!["now", "next", "core"].includes(t.demand)) err(`${where}: demand must be now, next or core`);
+  if (!WEEKS.has(t.week)) err(`${where}: unknown week "${t.week}"`);
+  if (t.kit) kitRef(t.kit, where);
+  (t.videos || []).forEach((id) => need(id, `${where}.videos`));
+  (t.drills || []).forEach((id) => drillIds.has(id) || err(`${where}: unknown drill "${id}" (drills.js mlDrills)`));
+  (t.designs || []).forEach((id) => designIds.has(id) || err(`${where}: unknown design "${id}" (drills.js sysDesign.drills)`));
+  if (t.deck && !decks.has(t.deck)) err(`${where}: no flashcards in deck "${t.deck}"`);
+  if (!(t.ask || []).length) err(`${where}: needs at least one question in ask`);
+  if (!(t.videos || []).length && !t.kit) warn.push(`${where}: no videos and no kit`);
+}
+for (const a of areas) if (!(P.topics || []).some((t) => t.area === a)) warn.push(`topics.js: area "${a}" has no topics`);
+(P.topicSources || []).forEach((x, i) => (x.t && isUrl(x.u)) || err(`topicSources[${i}]: needs t and a valid u`));
 
 // --- generated kits must be up to date, and every kit folder bundled
 for (const f of kitFolders) if (!P.kits?.[f]) err(`${f} is not in kits.generated.js: run node scripts/build.mjs`);
@@ -172,4 +223,4 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${Object.values(P.readings).flat().length} readings, ${Object.keys(V).length} channels/playlists, ${P.months.length} months, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
-  `${P.mlDrills.length} drills, ${P.cards.length} cards`);
+  `${P.mlDrills.length} drills, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics`);

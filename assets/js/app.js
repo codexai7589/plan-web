@@ -115,7 +115,7 @@
     const key = m.n + "." + w.n;
     W[key] = {
       key, mn: m.n, n: w.n, m, title: w.title, dates: w.dates, start: w.start, end: w.end, core: w.core, stretch: w.stretch || [],
-      dsa: w.dsa, done: w.done, assignment: w.assignment,
+      dsa: w.dsa, done: w.done, assignment: w.assignment, track: w.track,
       tid: (i) => `m${m.n}w${w.n}:c:${i}`, sid: (i) => `m${m.n}w${w.n}:s:${i}`, dd: (i) => `m${m.n}w${w.n}:dd:${i}`,
     };
     WEEKS.push(key);
@@ -147,6 +147,11 @@
   const dsaGroups = (k) => P.dsa.filter((g) => g.m === W[k].mn && g.w === W[k].n);
   const allProbs = () => P.dsa.flatMap((g) => g.items.map((s) => Object.assign({ m: g.m, w: g.w, topic: g.topic }, parseProb(s))));
   const asgWeekKey = (a) => (a.m === 0 ? "0" : a.w >= 1 && a.w <= 4 ? a.m + "." + a.w : a.m + ".4");
+  const TOPICS = P.topics || [];
+  const DEMAND = { now: ["now", "Asked now"], next: ["next", "Next wave"], core: ["base", "Core"] };
+  const demandTag = (d) => `<span class="tag ${(DEMAND[d] || DEMAND.core)[0]}">${(DEMAND[d] || DEMAND.core)[1]}</span>`;
+  const topicsForKits = (kits) => TOPICS.filter((t) => t.kit && kits.includes(t.kit));
+  const topicLinks = (ts) => ts.map((t) => `<a href="#/topics/${t.id}">${esc(t.t)}</a>`).join(" · ");
 
   function weekItems(k) {
     const w = W[k], it = [];
@@ -163,6 +168,8 @@
     if (readings(k).length) it.push({ t: "read", slug: "read", title: "Readings", ic: "book", meta: plural(readings(k).length, "item") });
     const a = findAssign(w.assignment);
     if (a) it.push({ t: "asg", slug: "asg", pre: "Assignment", title: a.title, ic: "code", meta: "≈ " + a.hours + " h", a });
+    const ta = findAssign(w.track);
+    if (ta) it.push({ t: "asg", slug: "asg2", pre: "Applied track", title: ta.title, ic: "code", meta: "≈ " + ta.hours + " h", a: ta });
     (PROJ_BY_WEEK[k] || []).forEach((p) => it.push({ t: "proj", slug: "p/" + p.id, pre: "Project", title: p.title, ic: "tool", p }));
     it.push({ t: "dsa", slug: "dsa", pre: "DSA", title: w.dsa || "practice", ic: "puzzle" });
     if (w.m && w.n === w.m.weeks.length) it.push({ t: "exit", slug: "exit", title: `Month ${w.mn} exit test`, ic: "flag" });
@@ -194,6 +201,7 @@
     WATCH[k].forEach((v) => { if (!v.opt) ids.push("y:" + v.id); });
     w.core.forEach((_, i) => ids.push(w.tid(i)));
     if (w.assignment) ids.push("a:" + w.assignment + ":done");
+    if (w.track) ids.push("a:" + w.track + ":done");
     ids.push("wk:" + k + ":wrap");
     return ids;
   }
@@ -368,7 +376,8 @@
     const exitTest = a.w === 5 || /exit/i.test(a.title);
     return `<section class="panel asg">
         <p class="lead">${inl(a.goal)}</p>
-        <div class="meta-row"><span>${icon("clock")} ≈ ${a.hours} h</span>${kits.length ? `<span>${icon("code")} ${kits.length > 1 ? kits.length + " starter kits" : "Starter kit"} with tests</span>` : ""}${!inCourse && a.m >= 0 ? `<a href="${learnHref(asgWeekKey(a), a.w === 5 ? "exit" : "asg")}">${icon("list")} Open in the course</a>` : ""}</div>
+        <div class="meta-row">${a.track ? '<span class="tag track">Applied track</span>' : ""}<span>${icon("clock")} ≈ ${a.hours} h</span>${kits.length ? `<span>${icon("code")} ${kits.length > 1 ? kits.length + " starter kits" : "Starter kit"} with tests</span>` : ""}${!inCourse && a.m >= 0 ? `<a href="${learnHref(asgWeekKey(a), a.w === 5 ? "exit" : a.track ? "asg2" : "asg")}">${icon("list")} Open in the course</a>` : ""}</div>
+        ${topicsForKits(kits).length ? `<p class="small asg-topics">${icon("flag")} Interview topics this covers: ${topicLinks(topicsForKits(kits))}</p>` : ""}
         ${list("Tasks", a.tasks, "t")}
         ${list("Deliverables", a.deliverables)}
         ${list("Acceptance criteria", a.acceptance)}
@@ -486,13 +495,14 @@
             <a class="stat" href="#/library"><b>${watched}</b><span>of ${allCore.length} core videos</span></a>
             <a class="stat" href="#/assignments"><b>${asgDone}</b><span>of ${P.assignments.length} assignments</span></a>
             <a class="stat" href="#/projects"><b>${projDone}</b><span>of ${P.projects.length} projects</span></a>
-            <a class="stat" href="#/dsa"><b>${dsaDone}</b><span>of 170 DSA problems</span></a>
+            <a class="stat" href="#/dsa"><b>${dsaDone}</b><span>of ${probs.length} DSA problems</span></a>
             <a class="stat" href="#/flashcards"><b>${dc.due.length + dc.fresh.length}</b><span>flashcards due</span></a>
             <div class="stat"><b>${streak(Store.state.activity)}</b><span>day streak</span></div>
           </div>
           <section class="panel"><h3>${icon("cal")} Today · ${sched[0]} (${sched[1]})</h3><p>${esc(sched[2])}</p>
             <p class="small muted">Daily: 15 min flashcards · 5 min journal · 30 min non-AI video. Bad week? Protect only the flashcards, the Sunday rebuild and the Saturday build.</p>
             <div class="btn-row"><a class="btn ghost sm" href="#/journal/${isoWeekKey(t)}">This week's journal</a><a class="btn ghost sm" href="#/flashcards">Review cards</a></div></section>
+          ${TOPICS.length ? `<section class="panel"><h3>${icon("flag")} Interview topic map</h3><p class="small">${TOPICS.filter((x) => Store.isChecked("tp:" + x.id)).length}/${TOPICS.length} topics ready to answer out loud · ${TOPICS.filter((x) => x.demand === "now").length} asked now · ${TOPICS.filter((x) => x.demand === "next").length} next wave</p><a class="btn ghost sm" href="#/topics">Open the topic map</a></section>` : ""}
           ${k !== "0" ? `<section class="panel"><h3>${icon("bolt")} Sunday blank-file rebuild</h3><ul class="plain">
             ${a1 ? `<li>1 week ago: <a href="${learnHref(a1)}">${esc(W[a1].title)}</a></li>` : ""}${a4 ? `<li>4 weeks ago: <a href="${learnHref(a4)}">${esc(W[a4].title)}</a></li>` : ""}${!a1 && !a4 ? "<li>Your first rebuild is next Sunday.</li>" : ""}</ul>
             <p class="small muted">Empty file, timer on, no notes. Can't do it? Re-study it.</p></section>` : ""}
@@ -517,12 +527,14 @@
     const nVids = WEEKS.reduce((s, kk) => s + WATCH[kk].length, 0);
     const nCore = WEEKS.reduce((s, kk) => s + WATCH[kk].filter((v) => !v.opt).length, 0);
     const hrs = WEEKS.reduce((s, kk) => s + coreVideoHours(kk), 0);
+    const nDsa = allProbs().filter((p) => p.m > 0).length;
+    const nTrack = P.assignments.filter((a) => a.track).length;
     setContext("Course outline", MODS.map((n) => `${n === 0 ? "Setup" : "Month " + n}: ${modTitle(n)}`).join("\n"));
     return `
       <section class="hero"><div class="hero-in">
         <div class="eyebrow">Course</div>
         <h1>Become an AI Research Engineer, from scratch</h1>
-        <p class="lead">Setup + 10 monthly modules · 41 weeks · ${nCore} core videos (${Math.round(hrs)} h) + ${nVids - nCore} optional · ${P.assignments.length} assignments · ${P.projects.length} projects · 170 DSA problems</p>
+        <p class="lead">Setup + 10 monthly modules · 41 weeks · ${nCore} core videos (${Math.round(hrs)} h) + ${nVids - nCore} optional · ${P.assignments.length} assignments (${nTrack} applied) · ${P.projects.length} projects · ${nDsa} DSA problems · ${TOPICS.length} interview topics mapped</p>
         <div class="hero-prog">${progressBar(cp.p)}<span>${cp.p}% complete</span></div>
         <a class="btn primary lg" href="${resume}">${icon("play")} ${cp.done ? "Resume" : "Start the course"}</a>
       </div></section>
@@ -532,7 +544,8 @@
           <div>${icon("code")}<b>Assignment</b><span>From a blank file. Most come with a starter kit: function stubs plus pytest tests against PyTorch or paper numbers.</span></div>
           <div>${icon("tool")}<b>Projects</b><span>The Karpathy path: micrograd → GPT-2 → six paper replications → your flagship.</span></div>
           <div>${icon("puzzle")}<b>DSA</b><span>Learn the pattern from a video, solve the problems, watch the solution only after 25 minutes.</span></div>
-        </div></section>
+        </div>
+        ${nTrack ? `<div class="callout track-callout">${icon("flag")}<div><b>Applied track: what AI-engineer interviews ask now</b><p>${nTrack} weeks carry a second, applied assignment: classical ML, long context, compression, decoding, agents, RAG, vector search, serving, VLMs, RL environments, guardrails, MLOps, detection and system design. Most come with a from-scratch kit. The <a href="#/topics">topic map</a> links every interview topic to its week, kit, videos, drills and flashcards.</p></div></div>` : ""}</section>
       <h2 class="sec-h">Modules</h2>
       <div class="mods">${MODS.map((n) => {
         const mp = modProg(n), wks = modWeeks(n), cur = W[k].mn === n;
@@ -545,7 +558,7 @@
             <div class="eyebrow">${n === 0 ? esc(P.setup.dates) : esc(P.months[n - 1].name) + " · " + esc(P.months[n - 1].dates)}${cur ? ' · <span class="tag core">You are here</span>' : ""}</div>
             <h3><a href="${n === 0 ? learnHref("0") : "#/module/" + n}">${esc(modTitle(n))}</a></h3>
             ${n ? `<p class="small">${inl(P.months[n - 1].goal)}</p>` : `<p class="small">Finish Vizuara's neural-networks series (L21–31 + projects), rebuild it blind, set up your machine.</p>`}
-            <div class="meta-row small"><span>${icon("play")} ${nv} videos · ${fmtH(h)}</span><span>${icon("code")} ${plural(wks.filter((kk) => W[kk].assignment).length + (n && P.months[n - 1].exitAssignment ? 1 : 0), "assignment")}</span>${ps.length ? `<span>${icon("tool")} ${ps.map((p) => esc(p.title.split(/[:(]/)[0].trim())).join(", ")}</span>` : ""}</div>
+            <div class="meta-row small"><span>${icon("play")} ${nv} videos · ${fmtH(h)}</span><span>${icon("code")} ${plural(wks.filter((kk) => W[kk].assignment).length + wks.filter((kk) => W[kk].track).length + (n && P.months[n - 1].exitAssignment ? 1 : 0), "assignment")}</span>${ps.length ? `<span>${icon("tool")} ${ps.map((p) => esc(p.title.split(/[:(]/)[0].trim())).join(", ")}</span>` : ""}</div>
             <div class="wk-chips">${wks.map((kk) => { const wp = weekProg(kk); return `<a class="wk-chip${wp.p === 100 ? " done" : ""}${kk === k ? " cur" : ""}" href="${learnHref(kk)}"><span>${kk === "0" ? "Dec 14–31" : "Week " + W[kk].n}</span><b>${esc(W[kk].title)}</b><i style="width:${wp.p}%"></i></a>`; }).join("")}</div>
           </div></section>`; }).join("")}</div>`;
   };
@@ -575,9 +588,9 @@
       <div class="two-col">
         <div>
           <h2 class="sec-h">Weeks</h2>
-          ${wks.map((kk) => { const w = W[kk], wp = weekProg(kk), a = findAssign(w.assignment), core = WATCH[kk].filter((v) => !v.opt);
+          ${wks.map((kk) => { const w = W[kk], wp = weekProg(kk), a = findAssign(w.assignment), ta = findAssign(w.track), core = WATCH[kk].filter((v) => !v.opt);
             return `<a class="week-row" href="${learnHref(kk)}">${ring(wp.p)}<div class="wr-b"><div class="eyebrow">Week ${w.n} · ${esc(w.dates)}</div><h3>${esc(w.title)}</h3>
-              <div class="meta-row small"><span>${icon("play")} ${core.length} videos · ${fmtH(coreVideoHours(kk))}</span>${a ? `<span>${icon("code")} ${esc(a.title)}</span>` : ""}<span>${icon("puzzle")} ${esc(w.dsa)}</span></div></div>${icon("chevR", "wr-go")}</a>`; }).join("")}
+              <div class="meta-row small"><span>${icon("play")} ${core.length} videos · ${fmtH(coreVideoHours(kk))}</span>${a ? `<span>${icon("code")} ${esc(a.title)}</span>` : ""}${ta ? `<span><span class="tag track">Applied</span> ${esc(ta.title.split(":")[0])}</span>` : ""}<span>${icon("puzzle")} ${esc(w.dsa)}</span></div></div>${icon("chevR", "wr-go")}</a>`; }).join("")}
           ${ps.length ? `<h2 class="sec-h">Projects</h2><div class="pgrid">${ps.map(projCard).join("")}</div>` : ""}
         </div>
         <div>
@@ -687,16 +700,17 @@
   function lessonOverview(k, items, next, prev) {
     const w = W[k], wp = weekProg(k);
     const coreV = WATCH[k].filter((v) => !v.opt), optV = WATCH[k].filter((v) => v.opt);
-    const a = findAssign(w.assignment);
+    const a = findAssign(w.assignment), ta = findAssign(w.track);
     const ps = PROJ_BY_WEEK[k] || [];
+    const wtp = TOPICS.filter((t) => t.week === k);
     const first = items.find((x) => x.t === "video" && !x.opt) || items[1];
-    setContext(`${wkLabel(k)}: ${w.title}`, `${w.m ? "Theme: " + w.m.theme + "\n" : ""}Tasks:\n- ${w.core.join("\n- ")}\nDone when: ${w.done || ""}\nVideos:\n- ${coreV.map((v) => v.title + " (" + v.ch + ")").join("\n- ")}\nAssignment: ${a ? a.title + " — " + a.goal : "-"}`);
+    setContext(`${wkLabel(k)}: ${w.title}`, `${w.m ? "Theme: " + w.m.theme + "\n" : ""}Tasks:\n- ${w.core.join("\n- ")}\nDone when: ${w.done || ""}\nVideos:\n- ${coreV.map((v) => v.title + " (" + v.ch + ")").join("\n- ")}\nAssignment: ${a ? a.title + " — " + a.goal : "-"}` + (ta ? `\nApplied-track assignment: ${ta.title} — ${ta.goal}` : ""));
     return `${crumbs(k)}
       <div class="ov-head">
         <div class="eyebrow">${k === "0" ? "Setup phase" : wkLabel(k)} · ${esc(w.dates)}</div>
         <h1>${esc(w.title)}</h1>
         <p class="lead">${w.m ? esc(w.m.theme) : "Finish Vizuara's Building Neural Networks from Scratch, rebuild it blind, and set up your machine before January 4."}</p>
-        <div class="meta-row"><span>${icon("play")} ${plural(coreV.length, "core video")} · ${fmtH(coreVideoHours(k))}</span>${optV.length ? `<span>+ ${optV.length} optional</span>` : ""}${a ? `<span>${icon("code")} assignment ≈ ${a.hours} h</span>` : ""}<span>${icon("puzzle")} ${esc(w.dsa)}</span></div>
+        <div class="meta-row"><span>${icon("play")} ${plural(coreV.length, "core video")} · ${fmtH(coreVideoHours(k))}</span>${optV.length ? `<span>+ ${optV.length} optional</span>` : ""}${a ? `<span>${icon("code")} assignment ≈ ${a.hours} h</span>` : ""}${ta ? `<span>${icon("code")} applied track ≈ ${ta.hours} h</span>` : ""}<span>${icon("puzzle")} ${esc(w.dsa)}</span></div>
         <div class="hero-prog">${progressBar(wp.p)}<span>${wp.done}/${wp.total} steps</span></div>
         ${first ? `<a class="btn primary" href="${learnHref(k, first.slug)}">${icon("play")} ${wp.done ? "Continue" : "Start"} this week</a>` : ""}
       </div>
@@ -707,9 +721,11 @@
         ${coreV.length ? videoList(k, coreV) : '<p class="muted">No core videos this week: it is all building.</p>'}
         ${optV.length ? `<details class="optlist"><summary>${icon("plus")} Optional videos (${optV.length}): depth and other angles</summary>${videoList(k, optV)}</details>` : ""}</section>` : ""}
       ${readings(k).length ? `<section class="panel"><div class="panel-h"><h2>Readings</h2><a href="${learnHref(k, "read")}">Open ${icon("chevR")}</a></div>${readingsList(readings(k))}</section>` : ""}
-      ${a || ps.length ? `<section class="panel"><h2>Build</h2><div class="build-links">
+      ${a || ta || ps.length ? `<section class="panel"><h2>Build</h2><div class="build-links">
         ${a ? `<a class="blink" href="${learnHref(k, "asg")}">${icon("code")}<span><b>Assignment</b>${esc(a.title)}</span></a>` : ""}
+        ${ta ? `<a class="blink" href="${learnHref(k, "asg2")}">${icon("code")}<span><b>Applied track</b>${esc(ta.title)}</span></a>` : ""}
         ${ps.map((p) => `<a class="blink" href="${learnHref(k, "p/" + p.id)}">${icon("tool")}<span><b>${KIND[p.kind]}</b>${esc(p.title)}</span></a>`).join("")}</div></section>` : ""}
+      ${wtp.length ? `<section class="panel"><div class="panel-h"><h2>Interview topics this week</h2><a href="#/topics">Topic map ${icon("chevR")}</a></div><div class="topic-chips">${wtp.map((t) => `<a class="chip" href="#/topics/${t.id}">${demandTag(t.demand)} ${esc(t.t)}</a>`).join("")}</div></section>` : ""}
       <section class="panel method"><h3>How to use this week</h3><ol><li><b>Watch once</b> with a paper notebook (1.25× is fine): draw the shapes, don't code along.</li><li><b>Within 24 hours</b>, close the video and rebuild from a blank file.</li><li><b>Stuck for 20+ minutes?</b> Re-watch only that segment, or ask the tutor about that one idea.</li><li><b>Only then</b> compare your code with the instructor's.</li></ol></section>
       ${pager(prev, next)}`;
   }
@@ -752,8 +768,8 @@
     const a = it.a, kits = asgKits(a);
     const kit = kits[0] && P.kits && P.kits[kits[0]];
     setContext(`Assignment: ${a.title}`, `Goal: ${a.goal}\nTasks:\n- ${a.tasks.join("\n- ")}\nAcceptance: ${(a.acceptance || []).join("; ")}\nBreak it: ${(a.breakIt || []).join("; ")}` + (kit ? "\nStarter kit function signatures:\n" + ((kit.files.find((f) => /\.py$/.test(f.name) && !/^test_/.test(f.name)) || {}).content || "") : ""));
-    return `${crumbs(k, "Assignment")}
-      <div class="eyebrow">Assignment</div><h1 class="lesson-title">${esc(a.title)}</h1>
+    return `${crumbs(k, esc(it.pre || "Assignment"))}
+      <div class="eyebrow">${esc(it.pre || "Assignment")}</div><h1 class="lesson-title">${esc(a.title)}</h1>
       ${assignmentBody(a, true)}
       ${pager(prev, next)}`;
   }
@@ -844,14 +860,14 @@
     setContext("Assignments", P.assignments.map((a) => a.title).join("\n"));
     const done = P.assignments.filter((a) => Store.isChecked("a:" + a.id + ":done")).length;
     return `<section class="page-head"><div class="eyebrow">Assignments</div><h1>Assignments</h1>
-        <p class="lead">One per week plus each month's exit test, ${done}/${P.assignments.length} done. Those marked <span class="pill">kit</span> include a starter kit: a Python file with function signatures and docstrings (no solutions) and a pytest file that checks your code against PyTorch / NumPy or numbers from the paper.</p>
+        <p class="lead">One per week plus each month's exit test; ${P.assignments.filter((a) => a.track).length} weeks also carry an <span class="pill track">applied</span> assignment on what AI-engineer interviews ask now (RAG, agents, serving, guardrails, MLOps…). ${done}/${P.assignments.length} done. Those marked <span class="pill">kit</span> include a starter kit: a Python file with function signatures and docstrings (no solutions) and a pytest file that checks your code against PyTorch / NumPy or numbers from the paper.</p>
         <p class="small muted">How to use a kit: copy the folder into <code>from-scratch-ml/</code>, run <code>pytest</code> (everything fails), fill in the TODOs from a blank mind, re-run until green. Don't read the tests to reverse-engineer the answer.</p></section>
       ${MODS.map((g) => {
-        const list = P.assignments.filter((a) => a.m === g);
+        const list = P.assignments.filter((a) => a.m === g).sort((x, y) => (x.w || 0) - (y.w || 0) || (x.track ? 1 : 0) - (y.track ? 1 : 0));
         if (!list.length) return "";
         return `<section class="panel"><h2>${g === 0 ? "Setup" : `Month ${g} · ${esc(P.months[g - 1].theme)}`}</h2>
           <div class="alist">${list.map((a) => { const d = Store.isChecked("a:" + a.id + ":done"); return `<a class="arow${d ? " done" : ""}" href="#/assignment/${a.id}">
-            <span class="st">${icon("check")}</span><span class="ar-t">${a.w === 5 ? "<b>Exit test:</b> " : a.w ? `<span class="muted">W${a.w}</span> ` : ""}${esc(a.title)}</span>${asgKits(a).length ? '<span class="pill">kit</span>' : ""}<span class="pill">${a.hours} h</span></a>`; }).join("")}</div></section>`;
+            <span class="st">${icon("check")}</span><span class="ar-t">${a.w === 5 ? "<b>Exit test:</b> " : a.w ? `<span class="muted">W${a.w}</span> ` : ""}${esc(a.title)}</span>${a.track ? '<span class="pill track">applied</span>' : ""}${asgKits(a).length ? '<span class="pill">kit</span>' : ""}<span class="pill">${a.hours} h</span></a>`; }).join("")}</div></section>`;
       }).join("")}`;
   };
   pages.assignment = function (id) {
@@ -861,13 +877,15 @@
     const kits = asgKits(a);
     const kit = kits[0] && P.kits && P.kits[kits[0]];
     setContext(`Assignment: ${a.title}`, `Goal: ${a.goal}\nTasks:\n- ${a.tasks.join("\n- ")}\nAcceptance: ${(a.acceptance || []).join("; ")}` + (kit ? "\nStarter kit:\n" + ((kit.files.find((f) => /\.py$/.test(f.name) && !/^test_/.test(f.name)) || {}).content || "") : ""));
-    const core = WATCH[k].filter((v) => !v.opt);
+    const isTrack = (n) => /^Applied track/.test(n || "");
+    const core = a.track ? WATCH[k].filter((v) => isTrack(v.note)) : WATCH[k].filter((v) => !v.opt);
+    const reads = a.track ? readings(k).filter((r) => isTrack(r.n)) : readings(k);
     return `<nav class="crumbs"><a href="#/assignments">Assignments</a> › ${a.m ? `<a href="#/module/${a.m}">Month ${a.m}</a> › ` : ""}${a.w === 5 ? "Exit test" : a.m ? `<a href="${learnHref(k)}">Week ${a.w}</a>` : `<a href="${learnHref("0")}">Setup</a>`}</nav>
-      <section class="page-head"><div class="eyebrow">${a.w === 5 ? "Exit test" : "Assignment"} · ${wkLabel(k)}</div><h1>${esc(a.title)}</h1></section>
+      <section class="page-head"><div class="eyebrow">${a.w === 5 ? "Exit test" : a.track ? "Applied track" : "Assignment"} · ${wkLabel(k)}</div><h1>${esc(a.title)}</h1></section>
       <div class="two-col wide-left">
         <div>${assignmentBody(a, false)}</div>
-        <div>${core.length ? `<section class="panel"><h3>${icon("play")} This week's videos</h3>${videoRows(core.map((v) => v.id))}</section>` : ""}
-          ${readings(k).length ? `<section class="panel"><h3>${icon("book")} Readings</h3>${readingsList(readings(k))}</section>` : ""}</div>
+        <div>${core.length ? `<section class="panel"><h3>${icon("play")} ${a.track ? "Videos for this assignment" : "This week's videos"}</h3>${videoRows(core.map((v) => v.id))}</section>` : ""}
+          ${reads.length ? `<section class="panel"><h3>${icon("book")} Readings</h3>${readingsList(reads)}</section>` : ""}</div>
       </div>`;
   };
 
@@ -883,7 +901,7 @@
       return `<tr><td><a href="#dsa-m${m.n}">Month ${m.n}</a></td><td>${d}/${ps.length}</td><td>${cum} / ${targets[m.n]}</td><td class="pcell">${progressBar(pct(d, ps.length))}</td></tr>`;
     }).join("");
     setContext("DSA track", "DSA method: template → 3 problems → pattern card → re-solve 1 week later. Problems: " + probs.map((p) => p.name).join(", "));
-    return `<section class="page-head"><div class="eyebrow">DSA</div><h1>DSA track: ~170 problems</h1>
+    return `<section class="page-head"><div class="eyebrow">DSA</div><h1>DSA track: ${probs.filter((p) => p.m > 0).length} problems</h1>
         <p class="lead">NeetCode-150 order, then Google/Meta-style company problems. Each week: watch the pattern lectures, solve, and only then watch the solution video.</p></section>
       <div class="two-col">
         <section class="panel"><h3>Method</h3>${MD.render(`For each pattern: learn the template → solve 3 problems → write the **pattern** (not the solution) on a card → re-solve one problem from a blank file 1 week later.
@@ -903,7 +921,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   /* ---- drills */
   function fmtSec(s) { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-  pages.drills = function () {
+  pages.drills = function (focus) {
     setContext("Drills: ML coding, practical coding, system design", P.mlDrills.map((d) => d.t + ": " + d.spec).join("\n"));
     const asgForKit = (kit) => P.assignments.find((a) => asgKits(a).includes(kit));
     return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Drills</h1>
@@ -926,7 +944,76 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       <section class="panel"><h2>ML system design</h2>
         <h4>Framework</h4><ol>${P.sysDesign.framework.map((f) => `<li>${esc(f)}</li>`).join("")}</ol>
         <h4>Practice designs</h4>${P.sysDesign.prompts.map((p, i) => `<div class="sd">${chk("sd:" + i, esc(p))} ${askBtn("Interview me", `Run an ML system design interview: "${p}". Use the framework: ${P.sysDesign.framework.join(" → ")}. Ask clarifying-question style prompts and push back on my numbers.`, "interviewer")}</div>`).join("")}
-        <p>${MD.videoLink("hello_interview")} · ${MD.videoLink("exponent_mlsd")}</p></section>`;
+        <p>${MD.videoLink("hello_interview")} · ${MD.videoLink("exponent_mlsd")}</p></section>
+      ${sdDrills(focus)}`;
+  };
+  function sdDrills(focus) {
+    const D = P.sysDesign.drills || [], tpl = P.sysDesign.template || [];
+    if (!D.length) return "";
+    const done = D.filter((d) => Store.isChecked("sdd:" + d.id)).length;
+    const li = (xs) => xs.map((x) => `<li>${inl(x)}</li>`).join("");
+    return `<section class="panel" id="sd-drills"><h2>Structured design drills, with answer keys</h2>
+        <p class="small muted">${done}/${D.length} done. Start the 40-minute timer and talk the design through out loud (or let the tutor interview you). Only then open the answer key and score yourself against "a strong answer covers".</p>
+        ${tpl.length ? `<details class="sdd-tpl"><summary><b>The ${tpl.length}-checkpoint template</b>: use it for every design</summary><ol class="tpl">${li(tpl)}</ol></details>` : ""}
+        ${D.map((d) => `<details class="sdd${Store.isChecked("sdd:" + d.id) ? " done" : ""}" id="${esc(d.id)}" data-st="sdd:${esc(d.id)}"${d.id === focus ? " open" : ""}>
+          <summary><span class="st">${icon("check")}</span><span class="sdd-t">${esc(d.t)}</span>${icon("chevD", "topic-chev")}</summary>
+          <div class="sdd-b">
+            <p>${inl(d.prompt)}</p>
+            <p class="small"><b>Scale:</b> ${inl(d.scale)}</p>
+            <div class="timer" data-timer="sdd:${esc(d.id)}" data-min="40"></div>
+            <div class="btn-row">${askBtn("Interview me", `Run a 40-minute ML system design interview. Problem: ${d.t}. ${d.prompt} Scale: ${d.scale}. Follow this structure: ${tpl.join(" → ")}. Let me ask clarifying questions first, push back on my numbers and trade-offs, and don't give me the answer.`, "interviewer", "primary")}
+              ${askBtn("Grade my design", `Grade my design for "${d.t}". A strong answer covers: ${d.mustCover.join("; ")}. Common pitfalls: ${d.pitfalls.join("; ")}. Score each point and tell me what I missed. My design:\n\n`, "review")}</div>
+            <details class="key"><summary>Answer key: open after you have answered</summary>
+              <h4>A strong answer covers</h4><ul>${li(d.mustCover)}</ul>
+              <h4>Pitfalls</h4><ul>${li(d.pitfalls)}</ul>
+              <h4>One possible outline</h4><ol>${li(d.outline)}</ol></details>
+            ${chk("sdd:" + d.id, "I covered every point in the key")}
+            <textarea class="note" data-text="sdd:${esc(d.id)}" placeholder="Your numbers, your design, what you missed…">${esc(Store.getText("sdd:" + d.id))}</textarea>
+          </div></details>`).join("")}
+      </section>`;
+  }
+
+  /* ---- interview topic map */
+  pages.topics = function (focus) {
+    const T = TOPICS;
+    const ready = T.filter((t) => Store.isChecked("tp:" + t.id)).length;
+    const cnt = (d) => T.filter((t) => t.demand === d).length;
+    const mlDrill = (id) => P.mlDrills.find((d) => d.id === id);
+    const design = (id) => (P.sysDesign.drills || []).find((d) => d.id === id);
+    const asgFor = (kit) => P.assignments.find((x) => asgKits(x).includes(kit));
+    setContext("Interview topic map", T.map((t) => `${t.t} [${(DEMAND[t.demand] || DEMAND.core)[1]}] (${wkShort(t.week)}): ${t.ask.join(" | ")}`).join("\n"));
+    const card = (t) => {
+      const a = t.kit && asgFor(t.kit), on = Store.isChecked("tp:" + t.id);
+      return `<details class="topic${on ? " done" : ""}" id="t-${esc(t.id)}" data-d="${esc(t.demand)}" data-st="tp:${esc(t.id)}"${t.id === focus ? " open" : ""}>
+        <summary><span class="st">${icon("check")}</span><span class="topic-t">${esc(t.t)}</span>${demandTag(t.demand)}<span class="topic-wk">${W[t.week] ? wkShort(t.week) : ""}</span>${icon("chevD", "topic-chev")}</summary>
+        <div class="topic-b">
+          <p class="topic-why">${inl(t.why)}</p>
+          <div class="topic-links">
+            ${W[t.week] ? `<a class="chip" href="${learnHref(t.week)}">${icon("cal")} Learn: ${wkLabel(t.week)}</a>` : ""}
+            ${a ? `<a class="chip" href="#/assignment/${a.id}">${icon("code")} Build: ${esc(a.title.split(":")[0])}</a>` : ""}
+            ${(t.drills || []).map(mlDrill).filter(Boolean).map((d) => `<a class="chip" href="#/drills">${icon("clock")} Drill: ${esc(d.t.split(/[:(]/)[0].trim())} · ${d.min} min</a>`).join("")}
+            ${(t.designs || []).map(design).filter(Boolean).map((d) => `<a class="chip" href="#/drills/${d.id}">${icon("flag")} Design: ${esc(d.t.split(/[:(]/)[0].trim())}</a>`).join("")}
+            ${t.deck ? `<a class="chip" href="#/flashcards/${encodeURIComponent(t.deck)}">${icon("bolt")} Cards: ${esc(t.deck)}</a>` : ""}
+          </div>
+          ${(t.videos || []).length ? `<div class="vchips">${t.videos.map(vchip).join("")}</div>` : ""}
+          <h4>Answer out loud</h4><ol class="topic-q">${t.ask.map((q) => `<li>${inl(q)}</li>`).join("")}</ol>
+          <div class="btn-row">${askBtn("Interview me on this", `Interview me on "${t.t}" like an interviewer at a frontier lab or an AI-engineering team. Start with: ${t.ask[0]} Then follow up on my answers one question at a time; push for numbers, trade-offs and production details.`, "interviewer", "primary")}
+            ${askBtn("Explain it", `Explain "${t.t}" from intuition to math to production trade-offs. Then check me with: ${t.ask.join(" | ")}`, "explain")}</div>
+          ${chk("tp:" + t.id, "I can answer these out loud, without notes")}
+        </div></details>`;
+    };
+    const filters = [["all", "All", T.length], ["now", "Asked now", cnt("now")], ["next", "Next wave", cnt("next")], ["core", "Core", cnt("core")], ["todo", "Not ready yet", T.length - ready]];
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Interview topic map</h1>
+        <p class="lead">${T.length} topics that AI research-engineer and AI-engineer interviews ask about, each linked to the week that teaches it, its from-scratch kit, videos, a timed drill or design, and a flashcard deck. ${ready}/${T.length} marked ready.</p>
+        <p class="small muted">${demandTag("now")} heavily tested in late-2026 loops · ${demandTag("next")} rising: expect more of it in 2027 · ${demandTag("core")} fundamentals every loop still checks. Sources at the bottom.</p></section>
+      <div class="panel topic-filters" role="group" aria-label="Filter topics">${filters.map(([f, l, n]) => `<button class="btn ghost sm${f === "all" ? " on" : ""}" data-tf="${f}" aria-pressed="${f === "all"}">${l} <span class="muted">${n}</span></button>`).join("")}</div>
+      <div class="topics" id="topics" data-f="all">
+      ${(P.topicAreas || Array.from(new Set(T.map((t) => t.area)))).map((area) => { const ts = T.filter((t) => t.area === area); if (!ts.length) return "";
+        return `<section class="topic-area"><h2 class="sec-h">${esc(area)} <span class="muted small">${ts.filter((t) => Store.isChecked("tp:" + t.id)).length}/${ts.length}</span></h2>${ts.map(card).join("")}</section>`; }).join("")}
+      </div>
+      <section class="panel"><h3>How the demand tags were set</h3>
+        <p class="small">From interview-question roundups, job-posting analyses and serving-engine release notes read in December 2026. "Next wave" is a forecast: RL environments and verifiers, disaggregated serving, agent evals, graph and agentic retrieval, interpretability.</p>
+        <ul class="small">${(P.topicSources || []).map((x) => `<li>${ext(x.u, esc(x.t))}</li>`).join("")}</ul></section>`;
   };
 
   /* ---- flashcards */
@@ -1173,7 +1260,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <a href="#/projects" data-nav="projects">Projects</a>
         <a href="#/assignments" data-nav="assignments">Assignments</a>
         <a href="#/dsa" data-nav="dsa">DSA</a>
-        <details class="dd"><summary data-nav="practice">Practice ${icon("chevD")}</summary><div class="dd-panel"><a href="#/drills">Drills: ML coding, practical, system design</a><a href="#/flashcards">Flashcards</a></div></details>
+        <details class="dd"><summary data-nav="practice">Practice ${icon("chevD")}</summary><div class="dd-panel"><a href="#/topics">Topic map: every interview topic</a><a href="#/drills">Drills: ML coding, practical, system design</a><a href="#/flashcards">Flashcards</a></div></details>
         <a href="#/library" data-nav="library">Library</a>
         <details class="dd"><summary data-nav="more">More ${icon("chevD")}</summary><div class="dd-panel dd-wide">
           <div><div class="dd-h">The plan</div>${["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map(sec).join("")}</div>
@@ -1185,7 +1272,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       <button class="icon-btn" data-theme-toggle aria-label="Toggle dark mode" title="Light / dark">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button>
     </div>`;
   }
-  const NAV_OF = { "": "home", course: "course", module: "course", learn: "course", projects: "projects", project: "projects", assignments: "assignments", assignment: "assignments", dsa: "dsa", drills: "practice", flashcards: "practice", library: "library" };
+  const NAV_OF = { "": "home", course: "course", module: "course", learn: "course", projects: "projects", project: "projects", assignments: "assignments", assignment: "assignments", dsa: "dsa", topics: "practice", drills: "practice", flashcards: "practice", library: "library" };
 
   let keepScroll = false;
   function route() {
@@ -1199,6 +1286,11 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (p === "month") { location.replace("#/module/" + arg); return; }
     if (p === "videos") { location.replace("#/library"); return; }
     if (p === "learn" && !arg) { const k = currentKey(); location.replace(learnHref(k, resumeItem(k).slug)); return; }
+    if (p === "flashcards" && arg) { // #/flashcards/<deck> opens the page on that deck
+      const d = decodeURIComponent(arg);
+      fcState.deck = allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
+      location.replace("#/flashcards"); return;
+    }
     let html;
     try {
       switch (p) {
@@ -1211,7 +1303,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "assignments": html = pages.assignments(); break;
         case "assignment": html = pages.assignment(arg); break;
         case "dsa": html = pages.dsa(); break;
-        case "drills": html = pages.drills(); break;
+        case "topics": html = pages.topics(arg); break;
+        case "drills": html = pages.drills(arg); break;
         case "flashcards": html = pages.flashcards(); break;
         case "library": html = pages.library(); break;
         case "s": html = pages.section(arg); break;
@@ -1244,6 +1337,10 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     document.title = (h1 ? h1.textContent.trim() + " · " : "") + "RE Plan 2027";
     if (!keepScroll) window.scrollTo(0, 0);
     keepScroll = false;
+    if ((p === "topics" || p === "drills") && arg) { // deep link to one topic or design drill
+      const el = document.getElementById((p === "topics" ? "t-" : "") + arg);
+      if (el) { el.open = true; el.scrollIntoView({ block: "start" }); }
+    }
   }
   const rerender = () => { keepScroll = true; const y = window.scrollY; route(); window.scrollTo(0, y); };
 
@@ -1315,6 +1412,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const ds = t.dataset;
     if (ds.vmClose !== undefined) { if (t.tagName !== "A") e.preventDefault(); closeVideo(); return; }
     if (ds.ask !== undefined) { e.preventDefault(); Tutor.ask(ds.ask, ds.mode); return; }
+    if (ds.tf) { const box = $("#topics"); if (box) box.dataset.f = ds.tf; $$("[data-tf]").forEach((b) => { b.classList.toggle("on", b === t); b.setAttribute("aria-pressed", b === t); }); return; }
     if (ds.watch !== undefined) { const id = "y:" + ds.watch; Store.setCheck(id, !Store.isChecked(id)); syncCheck(id); return; }
     if (ds.watchNext !== undefined) { Store.setCheck("y:" + ds.watchNext, true); return; }
     if (ds.olToggle !== undefined) { e.preventDefault(); document.body.classList.toggle("ol-open"); return; }

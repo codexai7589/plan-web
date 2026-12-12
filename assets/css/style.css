@@ -570,6 +570,47 @@ body.chat-open #chat-fab, body.modal-open #chat-fab { display: none; }
 .chat-empty { padding: 4px 2px; color: var(--text2); font-size: 14.5px; }
 
 /* ---------------------------------------------------------------- responsive */
+
+/* ---- applied track + interview topic map + structured design drills */
+.tag.track, .pill.track { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.tag.now { background: var(--accent-soft); color: var(--accent-ink); }
+.tag.next { background: var(--violet-soft); color: var(--violet); }
+.tag.base { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.track-callout { margin: 16px 0 0; background: var(--amber-soft); }
+.track-callout > .ic { color: var(--amber); }
+.asg-topics { margin: -4px 0 12px; color: var(--text2); }
+.asg-topics > .ic { color: var(--amber); vertical-align: -2px; }
+.topic-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-chips .chip, .topic-links .chip { white-space: normal; }
+.topic-filters { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: calc(var(--top) + 8px); z-index: 5; }
+.topic-filters .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.topics[data-f="now"] .topic:not([data-d="now"]), .topics[data-f="next"] .topic:not([data-d="next"]),
+.topics[data-f="core"] .topic:not([data-d="core"]), .topics[data-f="todo"] .topic.done { display: none; }
+.topics[data-f="now"] .topic-area:not(:has(.topic[data-d="now"])), .topics[data-f="next"] .topic-area:not(:has(.topic[data-d="next"])),
+.topics[data-f="core"] .topic-area:not(:has(.topic[data-d="core"])), .topics[data-f="todo"] .topic-area:not(:has(.topic:not(.done))) { display: none; }
+.topic-area { margin-bottom: 10px; }
+details.topic, details.sdd { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 8px; box-shadow: var(--shadow); scroll-margin-top: calc(var(--top) + 70px); }
+details.sdd { box-shadow: none; }
+details.topic > summary, details.sdd > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; list-style: none; border-radius: var(--radius); }
+details.topic > summary::-webkit-details-marker, details.sdd > summary::-webkit-details-marker { display: none; }
+details.topic > summary:hover, details.sdd > summary:hover { background: var(--hover); }
+.topic-t, .sdd-t { flex: 1; min-width: 0; font-weight: 650; }
+.topic.done .topic-t, .sdd.done .sdd-t { color: var(--muted); }
+.topic-wk { font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.topic-chev { flex: none; color: var(--muted); transition: transform .15s; }
+details[open] > summary .topic-chev { transform: rotate(180deg); }
+.topic-b, .sdd-b { padding: 2px 16px 16px 43px; }
+.topic-why { margin: 0 0 10px; color: var(--text2); }
+.topic-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.topic-b h4 { margin: 14px 0 6px; }
+.topic-q { margin: 0 0 10px; padding-left: 1.3em; }
+.topic-q li { margin: 4px 0; }
+.sdd-tpl { margin: 0 0 12px; padding: 10px 14px; background: var(--surface2); border-radius: var(--radius-sm); }
+.sdd-tpl .tpl { margin: 10px 0 2px; columns: 2; column-gap: 32px; }
+.sdd-tpl .tpl li { break-inside: avoid; margin: 0 0 4px; }
+details.key { margin: 12px 0; padding: 10px 14px; border: 1px dashed var(--border2); border-radius: var(--radius-sm); background: var(--surface2); }
+details.key > summary { font-weight: 650; color: var(--accent-ink); }
+details.key h4 { margin: 12px 0 4px; }
 @media (min-width: 1181px) {
   body.chat-open { padding-right: var(--chat); } /* the page makes room for the tutor */
 }
@@ -631,6 +672,12 @@ body.chat-open #chat-fab, body.modal-open #chat-fab { display: none; }
   .vm-box { padding: 10px; border-radius: 12px; }
   #vmodal { padding: 8px; }
   #chat-fab { right: 14px; bottom: 14px; padding: 11px 15px; }
+}
+@media (max-width: 560px) {
+  .topic-b, .sdd-b { padding: 2px 12px 14px; }
+  .sdd-tpl .tpl { columns: 1; }
+  .topic-filters { position: static; }
+  .topic-wk { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

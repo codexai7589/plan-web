@@ -1,7 +1,7 @@
 /* The 10 months, week by week: goals, tasks, DSA and the "done when" bar.
  * What to WATCH and READ each week lives in course.js (PLAN.watch / PLAN.readings).
  * Each core/stretch item becomes a checkbox; progress is saved in your browser.
- * Assignment ids point into assignments.js; projects.js says which weeks each project spans.
+ * Assignment ids point into assignments.js (track = the week's applied-track assignment); projects.js says which weeks each project spans.
  */
 window.PLAN = window.PLAN || {};
 
@@ -147,6 +147,7 @@ PLAN.months = [
         dsa: "Linked list (5)",
         done: "All six optimizers match torch.optim to 1e-6 over 100 steps",
         assignment: "m2w3",
+        track: "m2w3-ml",
       },
       {
         n: 4, dates: "Feb 22–28", start: "2027-02-22", end: "2027-02-28",
@@ -321,6 +322,7 @@ PLAN.months = [
         dsa: "Backtracking (5)",
         done: "MoE vs dense loss curves at equal active params; expert-load histogram",
         assignment: "m4w4",
+        track: "m4w4-longctx",
       },
     ],
     exit: "On a whiteboard, estimate memory and training time for a 7B model on 1T tokens on H100s, and choose a parallelism strategy.",
@@ -388,6 +390,7 @@ PLAN.months = [
         dsa: "DP 2D (5)",
         done: "Merged LoRA output == unmerged output (atol 1e-5); SFT before/after table",
         assignment: "m5w3",
+        track: "m5w3-compress",
       },
       {
         n: 4, dates: "May 22–31", start: "2027-05-22", end: "2027-05-31",
@@ -445,6 +448,7 @@ PLAN.months = [
         dsa: "DP 2D (5)",
         done: "One-page derivation of GRPO vs PPO-RLHF in your journal",
         assignment: "m6w1",
+        track: "m6w1-decoding",
       },
       {
         n: 2, dates: "Jun 8–14", start: "2027-06-08", end: "2027-06-14",
@@ -470,6 +474,7 @@ PLAN.months = [
         dsa: "Graphs (5)",
         done: "Reward + length curves, one reward-hack found and fixed, 3 ablations",
         assignment: "m6w3",
+        track: "m6w3-agents",
       },
       {
         n: 4, dates: "Jun 22–30", start: "2027-06-22", end: "2027-06-30",
@@ -486,6 +491,7 @@ PLAN.months = [
         dsa: "Mixed review (5)",
         done: "Eval harness reports mean ± 95% CI and paired differences",
         assignment: "m6w4",
+        track: "m6w4-rag",
       },
     ],
     exit: "In a mock \"research discussion,\" explain your GRPO project for 15 min and handle \"why did that happen?\" follow-ups.",
@@ -528,6 +534,7 @@ PLAN.months = [
         dsa: "Intervals + greedy (3) + 1 practical-coding drill",
         done: "Fused softmax beats the eager PyTorch version at long rows",
         assignment: "m7w1",
+        track: "m7w1-vector",
       },
       {
         n: 2, dates: "Jul 8–14", start: "2027-07-08", end: "2027-07-14",
@@ -565,6 +572,7 @@ PLAN.months = [
         dsa: "Practical drill (2) + 1 problem",
         done: "Three system designs written up with the 8-step framework",
         assignment: "m7w4",
+        track: "m7w4-serving",
       },
     ],
     exit: "Explain FlashAttention on a whiteboard (why it's faster although it does more FLOPs).",
@@ -643,6 +651,7 @@ PLAN.months = [
         dsa: "Mock interview #2",
         done: "Flagship proposal written; spike chosen",
         assignment: "m8w4",
+        track: "m8w4-vlm",
       },
     ],
     exit: "Two full mocks (coding + ML) passed with notes.",
@@ -665,13 +674,13 @@ PLAN.months = [
     papers: { deep: [], skim: [] },
     weeks: [
       { n: 1, dates: "Sep 1–7", start: "2027-09-01", end: "2027-09-07", title: "Flagship baseline",
-        core: ["Flagship baseline reproduced", "Experiment tracking set up", "Predictions written down before every run"], stretch: [], dsa: "2 mocks this week (trade with peers or self-record)", done: "Baseline number matches the paper/your earlier run", assignment: "m9w1" },
+        core: ["Flagship baseline reproduced", "Experiment tracking set up", "Predictions written down before every run"], stretch: [], dsa: "2 mocks this week (trade with peers or self-record)", done: "Baseline number matches the paper/your earlier run", assignment: "m9w1", track: "m9w1-rlenv" },
       { n: 2, dates: "Sep 8–14", start: "2027-09-08", end: "2027-09-14", title: "Main experiments",
-        core: ["Main experiments", "Daily research log", "Open-source: open a docs-fix or test PR on a repo you used (TRL, TransformerLens, nanochat/nanoGPT forks, vLLM docs/tests, SAELens)"], stretch: [], dsa: "2 mocks", done: "Main result plot exists", assignment: "m9w2" },
+        core: ["Main experiments", "Daily research log", "Open-source: open a docs-fix or test PR on a repo you used (TRL, TransformerLens, nanochat/nanoGPT forks, vLLM docs/tests, SAELens)"], stretch: [], dsa: "2 mocks", done: "Main result plot exists", assignment: "m9w2", track: "m9w2-guardrails" },
       { n: 3, dates: "Sep 15–21", start: "2027-09-15", end: "2027-09-21", title: "Ablations + analysis",
-        core: ["Ablations + analysis", "Contact one or two researchers whose work you build on (short, specific message with your result)"], stretch: [], dsa: "2 mocks", done: "3 ablations with error bars", assignment: "m9w3" },
+        core: ["Ablations + analysis", "Contact one or two researchers whose work you build on (short, specific message with your result)"], stretch: [], dsa: "2 mocks", done: "3 ablations with error bars", assignment: "m9w3", track: "m9w3-mlops" },
       { n: 4, dates: "Sep 22–30", start: "2027-09-22", end: "2027-09-30", title: "Flagship v1 write-up",
-        core: ["Flagship v1 write-up (blog-quality, arXiv-style if strong enough)", "Post #10 (big thread)", "Review every rejection for lessons"], stretch: [], dsa: "2 mocks", done: "Write-up published", assignment: "m9w4" },
+        core: ["Flagship v1 write-up (blog-quality, arXiv-style if strong enough)", "Post #10 (big thread)", "Review every rejection for lessons"], stretch: [], dsa: "2 mocks", done: "Write-up published", assignment: "m9w4", track: "m9w4-detect" },
     ],
     exit: "Flagship v1 published; at least one OSS PR opened.",
     exitAssignment: "m9exit",
@@ -687,7 +696,7 @@ PLAN.months = [
     papers: { deep: [], skim: [] },
     weeks: [
       { n: 1, dates: "Oct 1–7", start: "2027-10-01", end: "2027-10-07", title: "Final loops (1/2)",
-        core: ["Before each onsite: re-read your repos", "Redo the ML coding drill list (Drills page)", "Re-read the company's recent papers and blog posts; watch a Dwarkesh episode with researchers from that lab"], stretch: [], dsa: "Company-tagged problems + mocks", done: "", assignment: "m10w1" },
+        core: ["Before each onsite: re-read your repos", "Redo the ML coding drill list (Drills page)", "Re-read the company's recent papers and blog posts; watch a Dwarkesh episode with researchers from that lab"], stretch: [], dsa: "Company-tagged problems + mocks", done: "", assignment: "m10w1", track: "m10w1-sysdesign" },
       { n: 2, dates: "Oct 8–14", start: "2027-10-08", end: "2027-10-14", title: "Final loops (2/2)",
         core: ["Same prep routine before every onsite", "Before any Anthropic loop: Lex Fridman with Dario Amodei, Amanda Askell & Chris Olah"], stretch: [], dsa: "Company-tagged problems + mocks", done: "", assignment: "m10w1" },
       { n: 3, dates: "Oct 15–21", start: "2027-10-15", end: "2027-10-21", title: "Negotiation",
