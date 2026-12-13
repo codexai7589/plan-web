@@ -11,14 +11,21 @@ A personal course website laid out like an online course: the week-by-week outli
 - **Math first, from scratch:** every week opens with its math (linear algebra, calculus, probability, statistics,
   optimization, information theory, learning theory): videos, problems by hand, and one of 6 tested math kits,
   then the course part uses that math the same week.
-- **The course:** 1,334 video slots (1,230 different videos) from a library of 1,485: 420 core (about 321 hours) and 914
+- **The course:** 1,407 video slots (1,302 different videos) from a library of 1,557: 438 core (about 329 hours) and 969
   optional. **Every optional video is mapped to one concept** and tagged **Fix** (watch it if you're stuck on that
-  concept) or **Deepen** (to go further). Vizuara is the core teacher (392 videos), with Karpathy, 3Blue1Brown,
-  MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, David Silver, MacKay, Khan Academy (multivariable calculus), StatQuest, ritvikmath, GPU MODE and others where they are the best source.
-  Plus 222 readings: the papers interviewers expect you to know, from Attention Is All You Need to DeepSeek-V3,
+  concept) or **Deepen** (to go further). Vizuara is the core teacher (393 videos), with Karpathy, 3Blue1Brown,
+  MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, CMU Deep Learning Systems, the UvA deep
+  learning tutorials, David Silver, MacKay, Khan Academy (multivariable calculus), StatQuest, ritvikmath, Ben Lambert,
+  Meerkat Statistics, Jia-Bin Huang, Outlier, GPU MODE and others where they are the best source. Every generative model
+  (VAE, GAN and WGAN-GP, flows, DDPM, score models, flow matching), DQN and the GRPO reasoning model (nanoAhaMoment)
+  also has a build-from-scratch video. Plus 227 readings: the papers interviewers expect you to know, from Attention Is All You Need to DeepSeek-V3,
   process reward models, test-time compute and the jailbreak and sycophancy research.
-- **Self-check + ship it:** 5 questions at the end of every week (390 in all); a missed one shows its Fix videos and
-  the week that teaches it. Then one small LinkedIn post: the wrap-up page drafts it from the week's ship-it idea.
+- **Answers inside the app, nothing to look up elsewhere:** every one of the 230 math problems has a worked answer
+  (behind a toggle, so you try it first), and 155 of them link the video where that derivation is worked on screen.
+  Every self-check question has a model answer, and each example flagship has a full experiment plan (question,
+  hypothesis, baselines, three ablations, metrics, seeds and statistics, compute on 12 GB, success criteria).
+- **Self-check + ship it:** 5 questions at the end of every week (390 in all, each with a model answer); a missed one
+  shows its Fix videos and the week that teaches it. Then one small LinkedIn post: the wrap-up page drafts it from the week's ship-it idea.
 - **Depth library** (`#/depth`): 181 concepts in 21 areas, each with its Fix and Deepen videos, plus 48 full courses
   for when one video isn't enough.
 - **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
@@ -127,6 +134,7 @@ All content lives in `assets/js/data/`:
 | `topics.js` | The interview topic map: areas, topics (`demand`: now / next / core; `week`, `kit`, `videos`, `drills`, `designs`, `deck`, `ask`) and the demand sources it is based on. |
 | `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
 | `plan.js` | Read-first, labs, method, retention, the 20-hour schedule and the rules for falling behind, hardware, interview, applications, masters, resources, non-AI themes, the per-unit scorecard, flagships. Markdown text. |
+| `solutions.js` | Answers: `solutions` (week → one `[videoID or "", answer]` per math problem, in `math.p` order), `checkAnswers` (week → one model answer per self-check question) and `flagshipPlans` (one plan per `PLAN.flagships` entry). `validate.mjs` checks the counts match and every video is in the library. |
 | `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
 

@@ -12,7 +12,7 @@ const { PLAN: P } = loadPlan();
 
 for (const k of ["lib", "watch", "readings", "videos", "meta", "sections", "setup", "units", "assignments", "projects",
   "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "sysDesign", "cards", "kits", "topics",
-  "concepts", "conceptAreas", "depthCourses", "scorecard"])
+  "concepts", "conceptAreas", "depthCourses", "scorecard", "solutions", "checkAnswers", "flagshipPlans"])
   if (!P[k]) err(`PLAN.${k} is missing`);
 
 const LIB = P.lib || {};
@@ -300,6 +300,29 @@ for (const [slug, id] of Object.entries(P.dsaVideo || {})) {
 const noVideo = [...slugs].filter((s) => !(P.dsaVideo || {})[s]);
 if (noVideo.length) warn.push(`${noVideo.length} DSA problems have no solution video: ${noVideo.join(", ")}`);
 
+// --- answers (solutions.js): a worked answer per math problem, a model answer per self-check, a plan per example flagship
+const SOLS = P.solutions || {}, CHKA = P.checkAnswers || {};
+weekList.forEach((w) => {
+  const ps = w.math?.p || [], s = SOLS[w.k] || [], c = CHKA[w.k] || [], q = w.chk || [];
+  if (s.length !== ps.length) err(`solutions.js week ${w.k}: ${ps.length} math problems but ${s.length} worked answers (same order as math.p)`);
+  s.forEach((x, i) => {
+    if (!Array.isArray(x) || typeof x[0] !== "string" || !x[1]) err(`solutions.js week ${w.k} #${i + 1}: expected ["videoId" or "", "answer"]`);
+    else if (x[0] && !LIB[x[0]]) err(`solutions.js week ${w.k} #${i + 1}: video ${x[0]} is not in library.js`);
+  });
+  if (c.length !== q.length) err(`solutions.js checkAnswers week ${w.k}: ${q.length} self-check questions but ${c.length} answers`);
+  c.forEach((a, i) => { if (!a || typeof a !== "string") err(`solutions.js checkAnswers week ${w.k} #${i + 1}: empty`); });
+});
+for (const k of [...Object.keys(SOLS), ...Object.keys(CHKA)]) if (!weekList.some((w) => w.k === k)) err(`solutions.js: unknown week "${k}"`);
+if ((P.flagshipPlans || []).length !== (P.flagships || []).length) err(`solutions.js flagshipPlans: needs one plan per PLAN.flagships entry (${(P.flagships || []).length})`);
+(P.flagshipPlans || []).forEach((f, i) => {
+  const where = `solutions.js flagshipPlans[${i}]`;
+  if (f.spike !== P.flagships?.[i]?.spike) err(`${where}: spike "${f.spike}" must match PLAN.flagships[${i}].spike`);
+  for (const key of ["q", "hyp", "setup", "base", "main", "metric", "seeds", "compute", "success", "plots"]) if (!f[key]) err(`${where}: needs ${key}`);
+  if ((f.abl || []).length < 2) err(`${where}: needs at least two ablations`);
+  (f.v || []).forEach((v) => LIB[v] || err(`${where}: video ${v} is not in library.js`));
+  (f.r || []).forEach((r) => { if (!r.t || !isUrl(r.u)) err(`${where}: each reading needs t and a valid u`); });
+});
+
 // --- cards (card progress is keyed by position: add new cards at the END of cards.js)
 (P.cards || []).forEach((c, i) => { if (!c.d || !c.q || !c.a) err(`card #${i}: needs d (deck), q and a`); });
 
@@ -315,7 +338,8 @@ if (errors.length) { errors.forEach((e) => console.error("ERROR: " + e)); consol
 const watchLines = Object.values(P.watch).flat();
 console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.length} in the course, ${watchLines.filter((l) => !l.startsWith("?")).length} core), ` +
   `${Object.values(P.readings).flat().length} readings, ${Object.keys(V).length} channels/playlists, ${UNITS.length} units / ${weekList.length} weeks, ` +
-  `${Object.keys(CONCEPTS).length} concepts (${watchLines.filter((l) => /\{f:/.test(l)).length} Fix, ${watchLines.filter((l) => /\{d:/.test(l)).length} Deepen links), ${weekList.length * 5} self-check questions, ` +
+  `${Object.keys(CONCEPTS).length} concepts (${watchLines.filter((l) => /\{f:/.test(l)).length} Fix, ${watchLines.filter((l) => /\{d:/.test(l)).length} Deepen links), ${weekList.reduce((n, w) => n + (w.chk || []).length, 0)} self-check questions (${Object.values(CHKA).flat().length} model answers), ` +
+  `${Object.values(SOLS).flat().length} worked math answers (${Object.values(SOLS).flat().filter((x) => x[0]).length} with the video that works them), ${(P.flagshipPlans || []).length} flagship plans, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
   `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics, ${(P.companies || []).length} company loops`);

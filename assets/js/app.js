@@ -420,6 +420,28 @@
   }
   const vchip = (id) => { const L = lib(id); return `<a class="vchip${Store.isChecked("y:" + id) ? " done" : ""}" data-st="y:${esc(id)}" href="${ytUrl(id)}" data-play="${esc(id)}">${icon("play")}<span><b>${esc(L[0])}</b><small>${esc(L[1])}${L[2] ? " · " + dur(L[2]) : ""}</small></span></a>`; };
 
+  // Answers (solutions.js), each behind a toggle so the problem or question is tried first.
+  const ansLines = (a) => String(a).split("\n").map((l) => `<p>${inl(l)}</p>`).join("");
+  // Math problem i of week k: its checkbox, then the worked answer and the video where that derivation is worked on screen.
+  function mathProbRow(k, i, p) {
+    const s = ((P.solutions || {})[k] || [])[i];
+    return `<div class="mprob">${chk(W[k].mp(i), inl(p))}${s ? `<details class="sol"><summary>${icon("plus")} Worked answer${s[0] ? " + the video that works it" : ""}</summary><div class="sol-body">${s[0] ? `<div class="sol-v"><span class="small muted">Worked on screen in</span>${vchip(s[0])}</div>` : ""}${ansLines(s[1])}</div></details>` : ""}</div>`;
+  }
+  function checkAnswer(k, i) {
+    const a = ((P.checkAnswers || {})[k] || [])[i];
+    return a ? `<details class="sol sc-ans"><summary>${icon("plus")} Model answer</summary><div class="sol-body">${ansLines(a)}</div></details>` : "";
+  }
+  // The worked experiment plans for the example flagships (flagship page, flagship project, weeks 43–46).
+  function flagshipPlans() {
+    const row = (t, v) => `<dt>${t}</dt><dd>${v}</dd>`;
+    return (P.flagshipPlans || []).map((f, i) => `<details class="fplan"><summary>${icon("plus")} <span><b>${esc(f.spike)}:</b> ${esc((P.flagships[i] || {}).idea || f.q)}</span></summary>
+      <dl class="fplan-dl">${row("Question", inl(f.q))}${row("Hypothesis", inl(f.hyp))}${row("Setup", inl(f.setup))}${row("Baselines", inl(f.base))}${row("Main experiment", inl(f.main))}
+        ${row("Ablations", `<ol>${f.abl.map((a) => `<li>${inl(a)}</li>`).join("")}</ol>`)}${row("Metrics", inl(f.metric))}${row("Seeds and statistics", inl(f.seeds))}${row("Compute", inl(f.compute))}${row("Success looks like", inl(f.success))}${row("Plots for the write-up", inl(f.plots))}</dl>
+      ${(f.v || []).length ? `<div class="vchips">${f.v.map(vchip).join("")}</div>` : ""}
+      ${(f.r || []).length ? `<ul class="small fplan-r">${f.r.map((r) => `<li>${ext(r.u, esc(r.t))}</li>`).join("")}</ul>` : ""}
+      ${askBtn("Adapt this plan to my idea", `Here is an example flagship plan (${f.spike}). Question: ${f.q}\nSetup: ${f.setup}\nAblations: ${f.abl.join(" | ")}\nCompute: ${f.compute}\n\nAdapt it to my idea and my 12 GB GPU, keeping baselines, seeds and a success criterion. My idea: `, "review")}</details>`).join("");
+  }
+
   // videos.js entries (channels, playlists, talks): link rows with a search fallback
   function refRow(key) {
     const v = P.videos[key];
@@ -503,6 +525,7 @@
     const list = (title, items, prefix) => items && items.length ? `<section class="panel"><h2>${title}</h2>${items.map((t, i) => chk(`pj:${p.id}:${prefix}:${i}`, inl(t))).join("")}</section>` : "";
     return `<div class="proj">
       ${list("Build it, from a blank file", p.build, "b")}
+      ${p.kind === "flagship" && (P.flagshipPlans || []).length ? `<section class="panel"><h2>${icon("flag")} Worked experiment plans</h2><p class="small muted">One per example flagship. Start from the one in your spike.</p>${flagshipPlans()}</section>` : ""}
       <section class="panel targets"><h2>${icon("flag")} Targets: the numbers to hit</h2><ul>${p.target.map((t) => `<li>${inl(t)}</li>`).join("")}</ul></section>
       ${(p.paper || []).length ? `<section class="panel"><h2>${icon("book")} The paper</h2>${readingsList(p.paper)}</section>` : ""}
       ${(p.videos || []).length ? `<section class="panel"><h2>${icon("play")} Videos for this project</h2>${videoRows(p.videos)}</section>` : ""}
@@ -833,7 +856,7 @@
       ${w.math ? `<section class="panel mathbox"><div class="panel-h"><h2>${icon("sigma")} Math first: ${esc(w.math.t)}</h2><a href="${learnHref(k, "math")}">Open ${icon("chevR")}</a></div>
         <p>${inl(w.math.why)}</p>
         ${mathV.length ? videoList(k, mathV) : ""}
-        ${(w.math.p || []).length ? `<h3>Problems, by hand</h3>${w.math.p.map((p, i) => chk(w.mp(i), inl(p))).join("")}` : ""}
+        ${(w.math.p || []).length ? `<h3>Problems, by hand</h3>${w.math.p.map((p, i) => mathProbRow(k, i, p)).join("")}` : ""}
         ${mathO.length ? `<details class="optlist"><summary>${icon("plus")} Fix and Deepen videos for this math (${mathO.length})</summary>${videoList(k, mathO)}</details>` : ""}
         ${w.math.kit ? `<p class="small">${icon("code")} Math kit with tests: <a href="${learnHref(k, "math")}"><code>${esc(w.math.kit)}/</code></a></p>` : ""}</section>` : ""}
       <section class="panel"><h2>This week you will</h2>${w.core.map((c, i) => chk(w.tid(i), inl(c))).join("")}
@@ -848,6 +871,7 @@
         ${ta ? `<a class="blink" href="${learnHref(k, "asg2")}">${icon("code")}<span><b>Applied track</b>${esc(ta.title)}</span></a>` : ""}
         ${t2 ? `<a class="blink" href="${learnHref(k, "asg3")}">${icon("code")}<span><b>${t2.track ? "Applied track" : "Also this week"}</b>${esc(t2.title)}</span></a>` : ""}
         ${ps.map((p) => `<a class="blink" href="${learnHref(k, "p/" + p.id)}">${icon("tool")}<span><b>${KIND[p.kind]}</b>${esc(p.title)}</span></a>`).join("")}</div></section>` : ""}
+      ${["43", "44", "45", "46"].includes(k) && (P.flagshipPlans || []).length ? `<section class="panel"><div class="panel-h"><h2>${icon("flag")} Flagship experiment plans</h2><a href="#/flagship">Open ${icon("chevR")}</a></div><p class="small">Four worked example plans, each with baselines, three ablations, seeds, compute on 12 GB and a success criterion:</p><ul class="small">${P.flagshipPlans.map((f) => `<li><b>${esc(f.spike)}:</b> ${inl(f.q)}</li>`).join("")}</ul></section>` : ""}
       ${wtp.length ? `<section class="panel"><div class="panel-h"><h2>Interview topics this week</h2><a href="#/topics">Topic map ${icon("chevR")}</a></div><div class="topic-chips">${wtp.map((t) => `<a class="chip" href="#/topics/${t.id}">${demandTag(t.demand)} ${esc(t.t)}</a>`).join("")}</div></section>` : ""}
       ${k !== "0" ? `<section class="panel"><div class="panel-h"><h2>${icon("check")} Sunday: self-check + ship it</h2><a href="${learnHref(k, "wrap")}">Open ${icon("chevR")}</a></div><p class="small">${plural(w.chk.length, "question")}; a missed one links to its Fix videos.${w.ship ? ` Ship: ${inl(w.ship)}` : ""}</p></section>` : ""}
       <section class="panel method"><h3>How to use this week</h3><ol><li><b>Math first</b> (Monday): the math videos, then the problems by hand.</li><li><b>Watch the course videos once</b> with a paper notebook (1.25× is fine): draw the shapes, don't code along.</li><li><b>Within 24 hours</b>, close the video and rebuild from a blank file.</li><li><b>Stuck for 20+ minutes?</b> Open a Fix video for that concept, or ask the tutor about that one idea.</li><li><b>Sunday:</b> the self-check, then ship one small post.</li></ol></section>
@@ -857,12 +881,12 @@
   function lessonMath(k, prev, next) {
     const w = W[k], m = w.math;
     const mv = WATCH[k].filter((v) => v.math && !v.opt), mo = WATCH[k].filter((v) => v.math && v.opt);
-    setContext(`Math: ${m.t}`, `Week: ${wkLabel(k)}: ${w.title}\nWhy: ${m.why}\nProblems:\n- ${(m.p || []).join("\n- ")}\nVideos:\n- ${mv.map((v) => v.title).join("\n- ")}`);
+    setContext(`Math: ${m.t}`, `Week: ${wkLabel(k)}: ${w.title}\nWhy: ${m.why}\nProblems:\n- ${(m.p || []).join("\n- ")}\nWorked answers (don't reveal one unless I ask):\n- ${((P.solutions || {})[k] || []).map((x) => x[1].replace(/\n/g, " ")).join("\n- ")}\nVideos:\n- ${mv.map((v) => v.title).join("\n- ")}`);
     return `${crumbs(k, "Math")}
       <div class="eyebrow">Math first · ${wkLabel(k)}</div><h1 class="lesson-title">${esc(m.t)}</h1>
       <div class="callout">${icon("sigma")}<div><b>Why this math, this week</b><p>${inl(m.why)}</p></div></div>
       ${mv.length ? `<section class="panel"><h2>Math videos, in order</h2>${videoList(k, mv)}</section>` : ""}
-      ${(m.p || []).length ? `<section class="panel"><h2>Problems: by hand first</h2>${m.p.map((p, i) => chk(w.mp(i), inl(p))).join("")}<p class="small muted">Paper and pencil, then check the numbers in NumPy. Stuck for 20 minutes? Open the Fix videos below.</p></section>` : ""}
+      ${(m.p || []).length ? `<section class="panel"><h2>Problems: by hand first</h2>${m.p.map((p, i) => mathProbRow(k, i, p)).join("")}<p class="small muted">Paper and pencil first, then check the numbers in NumPy. Then open the worked answer and compare; where a video works the derivation on screen, its chip is inside. Stuck for 20 minutes? Open the Fix videos below.</p></section>` : ""}
       ${mo.length ? `<section class="panel"><h2>Fix and Deepen</h2><p class="small muted"><b>Fix:</b> watch it only if you're stuck on that concept. <b>Deepen:</b> after the week, to go further. Every concept has a page in the <a href="#/depth">Depth library</a>.</p>${videoList(k, mo)}</section>` : ""}
       <div class="btn-row">${askBtn("Explain this math", `Explain "${m.t}" from intuition to the formulas, with a small numeric example and the shapes. I'm stuck on: `, "explain")}${askBtn("Give me a practice problem", `Give me one practice problem on "${m.t}" at the level of: ${(m.p || []).join(" | ")}. Don't show the solution until I answer.`, "quiz")}${askBtn("Check my working", `Check my working on this problem about "${m.t}":\n\n`, "review")}</div>
       ${m.kit ? `<p class="small muted">The math kit covers the whole unit's math: do the functions this week's problems use now, and have every test green by the unit's review week.</p>${kitBlock(m.kit)}` : ""}
@@ -958,11 +982,12 @@
     const got = w.chk.filter((_, i) => Store.getText(`sc:${k}:${i}`) === "ok").length;
     const missed = w.chk.filter((_, i) => Store.getText(`sc:${k}:${i}`) === "miss").length;
     return `<section class="panel sc"><div class="panel-h"><h2>Self-check: ${w.chk.length} questions</h2><span class="pill">${got}/${w.chk.length} got it${missed ? ` · ${missed} to fix` : ""}</span></div>
-      <p class="small muted">Answer each one out loud or on paper first, no notes. Then mark it. A missed question shows its Fix videos and the week that teaches it.</p>
+      <p class="small muted">Answer each one out loud or on paper first, no notes. Then open the model answer, compare, and mark it honestly. A missed question shows its Fix videos and the week that teaches it.</p>
       ${w.chk.map(([q, c], i) => { const id = `sc:${k}:${i}`, v = Store.getText(id);
         return `<div class="scq${v ? " " + v : ""}"><div class="scq-q"><span class="scq-n">${i + 1}</span><span>${inl(q)}</span></div>
           <div class="scq-b"><button class="btn sm ${v === "ok" ? "ok" : "ghost"}" data-scset="${esc(id)}" data-v="ok">${icon("check")} Got it</button><button class="btn sm ${v === "miss" ? "bad" : "ghost"}" data-scset="${esc(id)}" data-v="miss">Missed it</button>
             ${askBtn("Check my answer", `Self-check question from week ${w.n} ("${w.title}"): ${q}\nGrade my answer, then tell me what to re-study. My answer: `, "review")}</div>
+          ${checkAnswer(k, i)}
           ${v === "miss" ? fixFor(c, k) : ""}</div>`; }).join("")}
     </section>`;
   }
@@ -1362,12 +1387,14 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const sp = Store.state.spike;
     const totals = DOMAINS.map((d) => CRIT.reduce((s, c) => s + (+(sp[d + "|" + c] || 0)), 0));
     const best = Math.max(...totals);
-    setContext("Flagship & spike decision", "Flagship examples: " + P.flagships.map((f) => f.spike + ": " + f.idea).join("; ") + "\nProposal draft:\n" + Store.getText("proposal"));
+    setContext("Flagship & spike decision", "Flagship examples: " + P.flagships.map((f) => f.spike + ": " + f.idea).join("; ") + "\nExample plans:\n" + (P.flagshipPlans || []).map((f) => `- ${f.spike}: ${f.q} Baselines: ${f.base} Ablations: ${f.abl.join(" | ")}`).join("\n") + "\nProposal draft:\n" + Store.getText("proposal"));
     return `<section class="page-head"><div class="eyebrow">Career</div><h1>Spike decision and flagship</h1><p class="lead">Decide your spike by Oct 31, 2027 (week 43), then build one original project that shows research taste (unit 8, weeks 44–46).</p></section>
       <section class="panel"><h3>Spike scorer (1–5 each)</h3><div class="tablewrap"><table><thead><tr><th>Domain</th>${CRIT.map((c) => `<th>${esc(c)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
         ${DOMAINS.map((d, i) => `<tr class="${totals[i] === best && best > 0 ? "best" : ""}"><td><strong>${esc(d)}</strong></td>${CRIT.map((c) => `<td><select data-spike="${esc(d + "|" + c)}">${["", 1, 2, 3, 4, 5].map((v) => `<option ${String(sp[d + "|" + c] || "") === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select></td>`).join("")}<td><strong>${totals[i]}</strong></td></tr>`).join("")}
       </tbody></table></div><p class="small muted">Input: your unit-6 spike notes (enjoyment, results, how your weekly posts landed).</p></section>
-      <section class="panel"><h3>Example flagships</h3><ul>${P.flagships.map((f) => `<li><strong>${esc(f.spike)}:</strong> ${esc(f.idea)}</li>`).join("")}</ul>
+      <section class="panel"><h3>Example flagships, each with a worked experiment plan</h3>
+        <p class="small muted">Concrete starting points: question, hypothesis, setup, baselines, the main experiment, three ablations, metrics, seeds and statistics, compute on 12 GB, and what success looks like. Pick the one in your spike, then change it into your own question.</p>
+        ${flagshipPlans()}
         <p><a href="#/project/p-flagship">Flagship project page ${icon("chevR")}</a></p></section>
       <section class="panel"><h3>1-page proposal</h3><textarea class="note tall" data-text="proposal" placeholder="Question:\nHypothesis:\nExperiments (with predictions):\nCompute budget (12 GB / Kaggle):\nWhat success looks like:\nRisks:">${esc(Store.getText("proposal"))}</textarea>
         ${askBtn("Critique my proposal", "Critique my flagship proposal as a research lead at a frontier lab would: is the question sharp, is it feasible on 12 GB, what's the single most informative experiment?\n\n", "review")}</section>

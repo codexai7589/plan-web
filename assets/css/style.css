@@ -738,3 +738,26 @@ a.ctag:hover { text-decoration: none; filter: brightness(.95); }
 .concept-b { padding: 4px 14px 12px; border-top: 1px solid var(--border); }
 .concept-b h4 { margin: 12px 0 6px; }
 .concept:target, .concept.flash { box-shadow: 0 0 0 2px var(--accent); }
+
+/* Worked answers, self-check model answers, flagship plans (solutions.js) */
+.mprob + .mprob { border-top: 1px dashed var(--border); }
+.sol { margin: 0 0 10px 28px; }
+.scq .sol { margin: 10px 0 0 34px; }
+.sol > summary, .fplan > summary { display: inline-flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 13.5px; font-weight: 600; color: var(--accent-ink); list-style: none; }
+.sol > summary::-webkit-details-marker, .fplan > summary::-webkit-details-marker { display: none; }
+.sol > summary:hover, .fplan > summary:hover { color: var(--accent); }
+.sol[open] > summary .ic, .fplan[open] > summary .ic { transform: rotate(45deg); }
+.sol-body { margin-top: 8px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--accent-soft); font-size: 14px; line-height: 1.6; overflow-x: auto; }
+.sol-body p { margin: 0 0 6px; }
+.sol-body p:last-child { margin-bottom: 0; }
+.sol-v { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.fplan { border-top: 1px dashed var(--border); padding: 8px 0; }
+.fplan > summary { font-size: 14.5px; color: var(--text); align-items: flex-start; }
+.fplan > summary .ic { margin-top: 4px; flex: none; }
+.fplan-dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 16px; margin: 12px 0; font-size: 14px; line-height: 1.55; }
+.fplan-dl dt { font-weight: 650; color: var(--text2); }
+.fplan-dl dd { margin: 0; }
+.fplan-dl ol { margin: 0; padding-left: 18px; }
+.fplan .vchips { margin: 8px 0; }
+.fplan-r { margin: 6px 0 10px; }
+@media (max-width: 700px) { .fplan-dl { grid-template-columns: 1fr; } .fplan-dl dd { margin-bottom: 6px; } .sol, .scq .sol { margin-left: 0; } }
