@@ -3,7 +3,7 @@
  *
  * Fields:
  *   id, title, kind: "build" | "replicate" | "classic" (optional extra) | "flagship"
- *   weeks: week keys this project belongs to ("0" = setup, "m.w") — it shows up in those weeks' outlines
+ *   weeks: week numbers (months.js) this project belongs to — it shows up in those weeks' outlines
  *   repo: suggested repo name · paper: [{t, u}] · refs: reference code to compare with AFTER your build
  *   why, build (milestones, each a checkbox), target (numbers to hit), teach (what to publish), stretch
  *   videos: YouTube IDs from library.js · kits: starter-kit folders with tests
@@ -22,7 +22,7 @@ PLAN.karpathyWay = [
 
 PLAN.projects = [
   {
-    id: "p-nnfs", title: "Your own neural-network library in NumPy", kind: "build", weeks: ["0"], repo: "nnfs-numpy",
+    id: "p-nnfs", title: "Your own neural-network library in NumPy", kind: "build", weeks: ["4", "5"], repo: "nnfs-numpy",
     why: "You stopped Vizuara's series at backprop. Finishing it means you own every piece of a training loop (layers, losses, five optimizers, regularization) before you touch PyTorch.",
     build: [
       "Dense layer, ReLU/softmax activations, cross-entropy loss, each with forward and backward",
@@ -39,7 +39,7 @@ PLAN.projects = [
     refs: [{ t: "Karpathy: Yes you should understand backprop", u: "https://karpathy.medium.com/yes-you-should-understand-backprop-e2f06eab496b" }],
   },
   {
-    id: "p-micrograd", title: "micrograd → a vectorized tensor autograd", kind: "build", weeks: ["1.4"], repo: "from-scratch-ml/autograd",
+    id: "p-micrograd", title: "micrograd → a vectorized tensor autograd", kind: "build", weeks: ["6"], repo: "from-scratch-ml/autograd",
     why: "The first Karpathy rite of passage. A 100-line scalar engine, then the same idea on NumPy arrays: you will never be confused by loss.backward() again.",
     build: [
       "Scalar Value class: +, *, pow, tanh/ReLU, topological sort, backward()",
@@ -55,7 +55,7 @@ PLAN.projects = [
     refs: [{ t: "karpathy/micrograd", u: "https://github.com/karpathy/micrograd" }],
   },
   {
-    id: "p-makemore", title: "makemore: character-level language models", kind: "build", weeks: ["2.1", "2.2"], repo: "makemore-from-scratch",
+    id: "p-makemore", title: "makemore: character-level language models", kind: "build", weeks: ["8", "9"], repo: "makemore-from-scratch",
     why: "Karpathy's makemore series is where training dynamics stop being magic: initialization, BatchNorm, dead neurons, and a full manual backward pass.",
     build: [
       "Bigram model two ways: counts and a one-layer net. Same loss?",
@@ -72,12 +72,12 @@ PLAN.projects = [
     refs: [{ t: "karpathy/makemore", u: "https://github.com/karpathy/makemore" }],
   },
   {
-    id: "p-resnet", title: "Replicate ResNet-20 on CIFAR-10", kind: "replicate", weeks: ["2.4"], repo: "resnet-cifar-from-scratch",
+    id: "p-resnet", title: "Replicate ResNet-20 on CIFAR-10", kind: "replicate", weeks: ["12"], repo: "resnet-cifar-from-scratch",
     why: "Your first paper replication with a real number to hit. Convolution is implemented by hand first (im2col), so the CNN is not a black box.",
     paper: [{ t: "He et al. 2015, Deep Residual Learning for Image Recognition (CIFAR-10 section)", u: "https://arxiv.org/abs/1512.03385" }],
     build: [
       "conv2d forward and backward with im2col in NumPy; max-pool forward and backward (kit)",
-      "The same ResNet-20 in PyTorch, trained with YOUR optimizers from Month 2 week 3",
+      "The same ResNet-20 in PyTorch, trained with YOUR optimizers from week 10",
       "Training-dynamics lab: no norm / no residual / bad init / lr too high, one plot each",
       "Overfit 1 batch, then the full run with the paper's recipe (SGD momentum, weight decay, step LR, flips + crops)",
     ],
@@ -88,7 +88,7 @@ PLAN.projects = [
     refs: [{ t: "CS231n notes: convolutional networks", u: "https://cs231n.github.io/convolutional-networks/" }, { t: "Karpathy: A Recipe for Training Neural Networks", u: "http://karpathy.github.io/2019/04/25/recipe/" }],
   },
   {
-    id: "p-charrnn", title: "char-RNN: an LSTM from scratch on Shakespeare", kind: "classic", weeks: ["2.4"], repo: "char-rnn-from-scratch",
+    id: "p-charrnn", title: "char-RNN: an LSTM from scratch on Shakespeare", kind: "classic", weeks: ["12"], repo: "char-rnn-from-scratch",
     why: "Optional. Karpathy's 2015 post made a whole generation want to do deep learning. Building the LSTM yourself is the best bridge from makemore to attention.",
     paper: [{ t: "Karpathy 2015, The Unreasonable Effectiveness of Recurrent Neural Networks", u: "http://karpathy.github.io/2015/05/21/rnn-effectiveness/" }],
     build: [
@@ -103,7 +103,7 @@ PLAN.projects = [
     refs: [{ t: "Karpathy's min-char-rnn (100 lines of NumPy)", u: "https://gist.github.com/karpathy/d4dee566867f8291f086" }],
   },
   {
-    id: "p-minbpe", title: "minbpe: the GPT tokenizer from scratch", kind: "build", weeks: ["3.1"], repo: "minbpe-from-scratch",
+    id: "p-minbpe", title: "minbpe: the GPT tokenizer from scratch", kind: "build", weeks: ["14"], repo: "minbpe-from-scratch",
     why: "Half of the weird LLM behaviors are tokenizer behaviors. Karpathy's minbpe exercise is the cleanest way to own this piece.",
     paper: [{ t: "Sennrich et al. 2016, Neural Machine Translation of Rare Words with Subword Units", u: "https://arxiv.org/abs/1508.07909" }],
     build: [
@@ -119,7 +119,7 @@ PLAN.projects = [
     refs: [{ t: "karpathy/minbpe (exercise.md)", u: "https://github.com/karpathy/minbpe" }],
   },
   {
-    id: "p-gpt", title: "GPT from scratch with modern components", kind: "build", weeks: ["3.2", "3.3"], repo: "gpt-from-scratch",
+    id: "p-gpt", title: "GPT from scratch with modern components", kind: "build", weeks: ["15", "16", "17"], repo: "gpt-from-scratch",
     why: "The centre of the whole year. Every later month (scaling, RL, inference, interp) runs on this model.",
     build: [
       "Causal multi-head attention, matched to F.scaled_dot_product_attention",
@@ -136,7 +136,7 @@ PLAN.projects = [
     refs: [{ t: "karpathy/nanoGPT", u: "https://github.com/karpathy/nanoGPT" }],
   },
   {
-    id: "p-gpt2", title: "Replicate GPT-2 (124M)", kind: "replicate", weeks: ["3.4"], repo: "gpt2-from-scratch",
+    id: "p-gpt2", title: "Replicate GPT-2 (124M)", kind: "replicate", weeks: ["18"], repo: "gpt2-from-scratch",
     why: "The replication Karpathy made famous. Real data (FineWeb-Edu), a real eval (HellaSwag), a published reference curve to compare against.",
     paper: [{ t: "Radford et al. 2019, Language Models are Unsupervised Multitask Learners (GPT-2)", u: "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" }],
     build: [
@@ -153,7 +153,7 @@ PLAN.projects = [
     refs: [{ t: "karpathy/build-nanogpt", u: "https://github.com/karpathy/build-nanogpt" }, { t: "karpathy/llm.c (GPT-2 in raw C/CUDA)", u: "https://github.com/karpathy/llm.c" }],
   },
   {
-    id: "p-chinchilla", title: "Replicate Chinchilla scaling laws (mini)", kind: "replicate", weeks: ["4.2"], repo: "scaling-laws-mini",
+    id: "p-chinchilla", title: "Replicate Chinchilla scaling laws (mini)", kind: "replicate", weeks: ["21"], repo: "scaling-laws-mini",
     why: "Every frontier lab plans runs with scaling laws. Fitting your own IsoFLOP curves is the fastest way to think like the people who do.",
     paper: [{ t: "Hoffmann et al. 2022, Training Compute-Optimal LLMs (Chinchilla)", u: "https://arxiv.org/abs/2203.15556" }, { t: "Kaplan et al. 2020, Scaling Laws for Neural Language Models", u: "https://arxiv.org/abs/2001.08361" }],
     build: [
@@ -168,7 +168,7 @@ PLAN.projects = [
     videos: ["6Q-ESEmDf4Q", "OSYuUqGBQxw", "PZXN7jm9IC0"], kits: ["assignments/m04-w2-scaling-laws"],
   },
   {
-    id: "p-ddp", title: "Data parallelism from scratch", kind: "build", weeks: ["4.3"], repo: "ddp-from-scratch",
+    id: "p-ddp", title: "Data parallelism from scratch", kind: "build", weeks: ["22", "23"], repo: "ddp-from-scratch",
     why: "Distributed training is the RE skill most candidates only know from diagrams. Simulate the collectives, then run real DDP on two free GPUs.",
     paper: [{ t: "Rajbhandari et al. 2019, ZeRO: Memory Optimizations Toward Training Trillion Parameter Models", u: "https://arxiv.org/abs/1910.02054" }],
     build: [
@@ -183,7 +183,7 @@ PLAN.projects = [
     videos: ["l1RJcDjzK8M", "LHpr5ytssLo", "toUSzwR0EV8", "By_O0k102PY"], kits: ["assignments/m04-w3-ring-allreduce"],
   },
   {
-    id: "p-moe", title: "Mixture of experts from scratch", kind: "replicate", weeks: ["4.4"], repo: "moe-from-scratch",
+    id: "p-moe", title: "Mixture of experts from scratch", kind: "replicate", weeks: ["23", "24"], repo: "moe-from-scratch",
     why: "Every frontier model is an MoE now. The router, the balancing loss and the capacity limit are where the real engineering is.",
     paper: [{ t: "Fedus et al. 2021, Switch Transformers", u: "https://arxiv.org/abs/2101.03961" }, { t: "Dai et al. 2024, DeepSeekMoE", u: "https://arxiv.org/abs/2401.06066" }],
     build: [
@@ -198,7 +198,7 @@ PLAN.projects = [
     videos: ["v7U21meXd6Y", "nRadcspta_8", "KnSIZ83iPKs", "W7ktPe1HfZs"], kits: ["assignments/m04-w4-moe"],
   },
   {
-    id: "p-ppo", title: "Replicate PPO from scratch", kind: "replicate", weeks: ["5.1", "5.2"], repo: "ppo-from-scratch",
+    id: "p-ppo", title: "Replicate PPO from scratch", kind: "replicate", weeks: ["26", "27"], repo: "ppo-from-scratch",
     why: "PPO is the algorithm under classic RLHF, and GRPO is a simplification of it. Writing it from a blank file is the entry ticket to post-training.",
     paper: [{ t: "Schulman et al. 2017, Proximal Policy Optimization", u: "https://arxiv.org/abs/1707.06347" }, { t: "Schulman et al. 2015, Generalized Advantage Estimation", u: "https://arxiv.org/abs/1506.02438" }],
     build: [
@@ -215,7 +215,7 @@ PLAN.projects = [
     refs: [{ t: "The 37 Implementation Details of PPO", u: "https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/" }, { t: "CleanRL ppo.py", u: "https://github.com/vwxyzjn/cleanrl" }],
   },
   {
-    id: "p-lora", title: "LoRA from scratch + SFT", kind: "replicate", weeks: ["5.3"], repo: "lora-sft-from-scratch",
+    id: "p-lora", title: "LoRA from scratch + SFT", kind: "replicate", weeks: ["28"], repo: "lora-sft-from-scratch",
     why: "Fine-tuning is the most common thing labs ask about from applied engineers. Owning LoRA and loss masking makes every later post-training project cheap.",
     paper: [{ t: "Hu et al. 2021, LoRA", u: "https://arxiv.org/abs/2106.09685" }, { t: "Dettmers et al. 2023, QLoRA", u: "https://arxiv.org/abs/2305.14314" }],
     build: [
@@ -230,7 +230,7 @@ PLAN.projects = [
     videos: ["PXWYUTMt-AU", "DhRoTONcyZE", "bkUkcyL_Xxc", "r7unILsP0Es"], kits: ["assignments/m05-w3-lora"],
   },
   {
-    id: "p-dpo", title: "Replicate DPO", kind: "replicate", weeks: ["5.4"], repo: "dpo-from-scratch",
+    id: "p-dpo", title: "Replicate DPO", kind: "replicate", weeks: ["29"], repo: "dpo-from-scratch",
     why: "DPO turned RLHF into a classification loss. Deriving it yourself is a classic interview question; training it is a classic portfolio piece.",
     paper: [{ t: "Rafailov et al. 2023, Direct Preference Optimization", u: "https://arxiv.org/abs/2305.18290" }],
     build: [
@@ -245,7 +245,7 @@ PLAN.projects = [
     videos: ["hvGa5Mba4c8", "qGyFrqc34yc"], kits: ["assignments/m05-w4-dpo"],
   },
   {
-    id: "p-grpo", title: "Replicate R1-Zero-style reasoning with GRPO", kind: "replicate", weeks: ["6.2", "6.3"], repo: "grpo-reasoning-small",
+    id: "p-grpo", title: "Replicate R1-Zero-style reasoning with GRPO", kind: "replicate", weeks: ["32", "33", "34"], repo: "grpo-reasoning-small",
     why: "The 2025–26 frontier technique. A small model learning to check its own work on Countdown is the most talked-about thing you can show in an interview.",
     paper: [{ t: "Shao et al. 2024, DeepSeekMath (GRPO)", u: "https://arxiv.org/abs/2402.03300" }, { t: "DeepSeek-AI 2025, DeepSeek-R1", u: "https://arxiv.org/abs/2501.12948" }, { t: "Liu et al. 2025, Understanding R1-Zero-Like Training (Dr. GRPO)", u: "https://arxiv.org/abs/2503.20783" }],
     build: [
@@ -262,7 +262,7 @@ PLAN.projects = [
     refs: [{ t: "TinyZero", u: "https://github.com/Jiayi-Pan/TinyZero" }],
   },
   {
-    id: "p-evals", title: "An eval harness with error bars", kind: "build", weeks: ["6.4"], repo: "evals-with-error-bars",
+    id: "p-evals", title: "An eval harness with error bars", kind: "build", weeks: ["35"], repo: "evals-with-error-bars",
     why: "Labs hire people who can tell a real improvement from noise. Confidence intervals and paired tests are the difference.",
     paper: [{ t: "Miller 2024, Adding Error Bars to Evals", u: "https://arxiv.org/abs/2411.00640" }],
     build: [
@@ -277,12 +277,12 @@ PLAN.projects = [
     videos: ["x-R5l2HsXqM", "3rlYBCDK0K4", "_UY49Q_qFhs"], kits: ["assignments/m06-w4-eval-stats"],
   },
   {
-    id: "p-flash", title: "Replicate FlashAttention (forward) in Triton", kind: "replicate", weeks: ["7.1", "7.2"], repo: "triton-flashattention",
+    id: "p-flash", title: "Replicate FlashAttention (forward) in Triton", kind: "replicate", weeks: ["33", "37", "38"], repo: "triton-flashattention",
     why: "The single most impressive systems project for an RE resume. Tiling + online softmax + SRAM, the idea that changed how attention is computed.",
     paper: [{ t: "Dao et al. 2022, FlashAttention", u: "https://arxiv.org/abs/2205.14135" }, { t: "Dao 2023, FlashAttention-2", u: "https://arxiv.org/abs/2307.08691" }],
     build: [
       "Triton warm-ups: vector add, fused softmax, tiled matmul with autotuning",
-      "Online softmax in NumPy first (from Month 4 week 1)",
+      "Online softmax in NumPy first (from week 20)",
       "FlashAttention forward: tiles of Q, K, V in SRAM, running max and sum, causal masking",
       "allclose against F.scaled_dot_product_attention; benchmark vs a naive PyTorch attention",
     ],
@@ -293,7 +293,7 @@ PLAN.projects = [
     refs: [{ t: "Triton tutorial: fused attention", u: "https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html" }],
   },
   {
-    id: "p-inference", title: "An inference engine from scratch", kind: "build", weeks: ["7.3", "7.4"], repo: "inference-from-scratch",
+    id: "p-inference", title: "An inference engine from scratch", kind: "build", weeks: ["39", "40"], repo: "inference-from-scratch",
     why: "Inference is where most of the compute goes now. KV caches, paging, speculative decoding and quantization are the four ideas every serving team uses.",
     paper: [{ t: "Kwon et al. 2023, PagedAttention / vLLM", u: "https://arxiv.org/abs/2309.06180" }, { t: "Leviathan et al. 2023, Speculative Decoding", u: "https://arxiv.org/abs/2211.17192" }, { t: "Dettmers et al. 2022, LLM.int8()", u: "https://arxiv.org/abs/2208.07339" }],
     build: [
@@ -309,7 +309,7 @@ PLAN.projects = [
     kits: ["assignments/m07-w3-paged-kv", "assignments/m07-w3-speculative-decoding", "assignments/m07-w3-quantization"],
   },
   {
-    id: "p-interp", title: "Induction heads + a sparse autoencoder on GPT-2", kind: "replicate", weeks: ["8.1", "8.2"], repo: "sae-gpt2",
+    id: "p-interp", title: "Induction heads + a sparse autoencoder on GPT-2", kind: "replicate", weeks: ["41", "42"], repo: "sae-gpt2",
     why: "Interpretability is a team at every lab, and SAEs are its workhorse. This is a replication you can extend into research.",
     paper: [{ t: "Olsson et al. 2022, In-context Learning and Induction Heads", u: "https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html" }, { t: "Bricken et al. 2023, Towards Monosemanticity", u: "https://transformer-circuits.pub/2023/monosemantic-features" }, { t: "Gao et al. 2024, Scaling and Evaluating Sparse Autoencoders (TopK)", u: "https://arxiv.org/abs/2406.04093" }],
     build: [
@@ -325,7 +325,7 @@ PLAN.projects = [
     refs: [{ t: "TransformerLens", u: "https://github.com/TransformerLensOrg/TransformerLens" }, { t: "ARENA interpretability exercises", u: "https://arena.education" }],
   },
   {
-    id: "p-clip-ddpm", title: "CLIP + DDPM from scratch", kind: "replicate", weeks: ["8.3"], repo: "multimodal-diffusion-from-scratch",
+    id: "p-clip-ddpm", title: "CLIP + DDPM from scratch", kind: "replicate", weeks: ["49", "50"], repo: "multimodal-diffusion-from-scratch",
     why: "Breadth that interviewers probe: contrastive learning and diffusion, each small enough to build in a week.",
     paper: [{ t: "Radford et al. 2021, CLIP", u: "https://arxiv.org/abs/2103.00020" }, { t: "Ho et al. 2020, DDPM", u: "https://arxiv.org/abs/2006.11239" }],
     build: [
@@ -340,7 +340,7 @@ PLAN.projects = [
     videos: ["TJzu36kqwkE", "ZRo74xnN2SI", "GxkR4EcrRVI", "1LBUgnoixNc"], kits: ["assignments/m08-w3-clip", "assignments/m08-w3-ddpm"],
   },
   {
-    id: "p-flagship", title: "Flagship research project", kind: "flagship", weeks: ["8.4", "9.1", "9.2", "9.3", "9.4", "10.4"], repo: "your-flagship",
+    id: "p-flagship", title: "Flagship research project", kind: "flagship", weeks: ["43", "44", "45", "46", "60"], repo: "your-flagship",
     why: "One piece of original work in your spike area. This is what turns 'did the tutorials' into 'does research'.",
     build: [
       "1-page proposal: question, hypothesis, experiments with predictions, compute budget",

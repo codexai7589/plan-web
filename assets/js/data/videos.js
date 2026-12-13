@@ -33,7 +33,7 @@ PLAN.videos = {
   sq_channel: { t: "StatQuest (channel): bias/variance, regularization, ROC/AUC, PCA refreshers", c: "StatQuest with Josh Starmer", u: CH("statquest"), q: "StatQuest", k: "channel" },
   vizuara_llm: { t: "Building LLMs from Scratch (playlist)", c: "Vizuara", u: PL("PLPTV0NXA_ZSgsLAr8YCgCwhPIJNNtexWu"), q: "Vizuara Building LLMs from scratch playlist", k: "playlist" },
   vizuara_channel: { t: "Vizuara (channel)", c: "Vizuara", u: CH("vizuara"), q: "Vizuara AI", k: "channel" },
-  vizuara_nnfs: { t: "Building Neural Networks from Scratch (the series you finished)", c: "Vizuara", u: PL("PLPTV0NXA_ZSj6tNyn_UadmUeU3Q3oR-hu"), q: "Vizuara Building Neural Networks from Scratch", k: "playlist" },
+  vizuara_nnfs: { t: "Building Neural Networks from Scratch (restart from lecture 1 in week 1)", c: "Vizuara", u: PL("PLPTV0NXA_ZSj6tNyn_UadmUeU3Q3oR-hu"), q: "Vizuara Building Neural Networks from Scratch", k: "playlist" },
   vizuara_fml: { t: "Foundations for Machine Learning: linear algebra, calculus, probability, optimization", c: "Vizuara", u: PL("PLPTV0NXA_ZSiLI0ZfZYbHM2FPHKIuMW6K"), q: "Vizuara Foundations for Machine Learning", k: "playlist" },
   vizuara_tbd: { t: "Machine Learning: Teach by Doing", c: "Vizuara", u: PL("PLPTV0NXA_ZSi-nLQ4XV2Mds8Z7bihK68L"), q: "Vizuara Machine Learning Teach by Doing", k: "playlist" },
   vizuara_cv: { t: "Computer Vision from Scratch", c: "Vizuara", u: PL("PLPTV0NXA_ZSgmWYoSpY_2EJzPJjkke4Az"), q: "Vizuara Computer vision from scratch", k: "playlist" },

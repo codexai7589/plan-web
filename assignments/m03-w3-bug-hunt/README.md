@@ -16,7 +16,7 @@ Rules:
 4. For every bug, write one line in `BUGS.md`: the symptom it would cause in a real training run
    (for example: "the loss drops to ~0 in 200 steps because the model can see the next token").
 
-Set a 45-minute timer the first time. Afterwards, plant three bugs of your own in your Month 3 GPT,
+Set a 45-minute timer the first time. Afterwards, plant three bugs of your own in your unit-3 GPT,
 give the file to a friend or to the tutor, and see how long they take.
 
 Watch: Stanford CS229 Lecture 12 (Andrew Ng, "Debugging ML Models and Error Analysis") and Josh Tobin's

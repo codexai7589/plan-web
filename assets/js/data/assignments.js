@@ -1,4 +1,5 @@
-/* Assignments: one per week + one per monthly exit test, plus the applied track (track: true) in 14 weeks.
+/* Assignments: one per week, one per unit exit test (the unit's last week), plus applied-track assignments (track: true).
+ * wk: the week number in months.js where the assignment sits (assignment, track or track2, or the unit's exitAssignment).
  * kit / kits: folder(s) under assignments/ with a starter file (function signatures only) and pytest tests.
  * The week's videos and readings are shown next to each assignment automatically (course.js).
  *      Copy the folder into from-scratch-ml/, fill in the TODOs from a blank mind, run `pytest`.
@@ -7,25 +8,23 @@
 window.PLAN = window.PLAN || {};
 
 PLAN.assignments = [
-  /* ---------------------------------------------------------------- setup */
-  { id: "m0setup", m: 0, w: 0, title: "Setup: finish NNFS, rebuild it blind, environment, repos", hours: 14,
-    goal: "Finish Vizuara's neural-networks-from-scratch series, prove you own it by rebuilding it without the videos, and have everything installed so January 4 starts with learning, not configuring.",
+  /* ---------------------------------------------------------------- unit 1, week 5 */
+  { id: "m0setup", wk: "5", title: "NNFS blind rebuild: your own NumPy network library from a blank file", hours: 10,
+    goal: "Prove you own the Vizuara series: rebuild the whole library with every video and notebook closed, test it, and train it on real data.",
     tasks: [
-      "Finish NNFS lectures 21–31 and both projects (the Setup videos, in order). Code along in your own repo, not in a copy of the lecture notebook.",
-      "Blind rebuild (the Karpathy test): close every video and notebook, then write from a blank file a NumPy library with Dense, ReLU, Softmax + cross-entropy (combined backward), SGD with momentum, Adam, L2 and dropout. Train it on the spiral dataset, then on Fashion-MNIST.",
-      "Install WSL2 Ubuntu (or native Linux), Python 3.11+, uv or conda.",
-      "Install a CUDA 12.8+ PyTorch build. Run the Blackwell check from the Hardware page and paste the output in journal/2026-W51.md.",
-      "Create from-scratch-ml with the layout from the Retention page, add pytest, a .gitignore, and a GitHub Actions workflow that runs pytest on push.",
-      "Copy assignments/m01-w1-shapes into from-scratch-ml/drills/ and run pytest: every test should FAIL (NotImplementedError). That's your starting line.",
-      "Create Anki decks: Math, DL, Transformers, RL, Systems, DSA patterns (or use this site's Flashcards page).",
-      "Write Post #0 and publish it.",
+      "Close every video and notebook. From a blank file write a NumPy library: Dense, ReLU, Softmax + cross-entropy (with the combined backward), SGD with momentum and decay, AdaGrad, RMSProp, Adam, L1/L2 regularization and inverted dropout.",
+      "Unit tests: check every layer's backward pass with finite differences (relative error < 1e-6 in float64).",
+      "Train on the spiral dataset, then Fashion-MNIST (MLP, no convolutions). Plot train and validation loss for SGD, momentum and Adam.",
+      "Write a README: what you had to look up, and the bug that took longest.",
+      "Only now open the NNFS 100-minute recap video and compare: what did you do differently?",
     ],
-    deliverables: ["nnfs/ folder in from-scratch-ml: your blind rebuild, with a README of what you had to look up", "from-scratch-ml repo on GitHub with CI running", "journal/2026-W51.md with the GPU check", "Post #0 link"],
-    acceptance: ["Blind rebuild: spiral accuracy > 90% and Fashion-MNIST test accuracy ≥ 88% (MLP, no convolutions), with every layer's backward checked by finite differences", "torch.cuda.is_available() is True and a bf16 matmul runs", "CI badge on the README", "10 warm-up DSA problems ticked on the DSA page"],
-    breakIt: [], stretch: ["Set up W&B and log a dummy run"] },
+    deliverables: ["nnfs/ folder in from-scratch-ml with tests and a README", "loss curves for three optimizers", "Post: the confusion matrix + the hardest bug"],
+    acceptance: ["Spiral accuracy > 90% and Fashion-MNIST test accuracy ≥ 85% (MLP, no convolutions)", "Every layer's backward passes the finite-difference check", "No line copied from the lecture code"],
+    breakIt: ["Forget the 1/(1−p) scaling in dropout: what happens to validation accuracy, and why?", "Set Adam's ε to 0 and feed a dead ReLU layer: watch the NaNs appear"],
+    stretch: ["Add batch normalization with its backward pass, checked by finite differences"] },
 
   /* ---------------------------------------------------------------- M1 */
-  { id: "m1w1", m: 1, w: 1, title: "Shape drills + linear model & MSE", hours: 9, kit: "assignments/m01-w1-shapes",
+  { id: "m1w1", wk: "1", title: "Shape drills + linear model & MSE", hours: 9, kit: "assignments/m01-w1-shapes",
     goal: "Think in shapes. Predict every output shape before you run the code.",
     tasks: [
       "Before writing any code, write the expected output shape of each drill in the docstring.",
@@ -37,7 +36,7 @@ PLAN.assignments = [
     acceptance: ["pytest passes", "You can answer 10 random drills on paper in 5 minutes"],
     breakIt: ["Pass w with shape (1, D) instead of (D, 1). Read the error message and explain it.", "Use np.dot on 3-D arrays and compare with @. Why different?"],
     stretch: ["Rewrite 10 drills with np.einsum"] },
-  { id: "m1w2", m: 1, w: 2, title: "Linear regression, complete", hours: 10, kit: "assignments/m01-w2-linear-regression",
+  { id: "m1w2", wk: "2", title: "Linear regression, complete", hours: 10, kit: "assignments/m01-w2-linear-regression",
     goal: "Every component of linear regression from scratch, verified against NumPy/sklearn.",
     tasks: [
       "Derive ∂MSE/∂w and ∂MSE/∂b on paper with shapes. Photo into the journal.",
@@ -50,7 +49,7 @@ PLAN.assignments = [
     acceptance: ["pytest passes", "|w_yours − w_sklearn| < 1e-6", "You can derive the gradient on paper in < 5 min"],
     breakIt: ["Flip the gradient sign: watch divergence.", "lr ×10 and lr ÷100: plot both.", "Skip standardization: count steps to converge.", "Add a duplicated column: inv fails, lstsq doesn't. Explain why."],
     stretch: ["Contour plot of the loss surface with the GD path drawn on it"] },
-  { id: "m1w3", m: 1, w: 3, title: "Probability → losses: logistic & softmax regression", hours: 10, kit: "assignments/m01-w3-logreg-softmax",
+  { id: "m1w3", wk: "3", title: "Probability → losses: logistic & softmax regression", hours: 10, kit: "assignments/m01-w3-logreg-softmax",
     goal: "Derive every classification loss from maximum likelihood, and make softmax numerically bulletproof.",
     tasks: [
       "On paper: Gaussian MLE → MSE, Bernoulli MLE → BCE, categorical MLE → softmax CE. Derive ∂CE/∂logits = softmax − onehot.",
@@ -61,20 +60,20 @@ PLAN.assignments = [
     acceptance: ["pytest passes (includes logits of 1e4: no NaN/inf)", "Closed-book derivation of ∂CE/∂logits"],
     breakIt: ["Compute softmax naively with logits ×1000: see NaN. Then fix with max-subtraction.", "Remove the 1/B in the gradient: what happens to the effective lr?"],
     stretch: ["Label smoothing: derive the new gradient"] },
-  { id: "m1w4", m: 1, w: 4, title: "Autograd: micrograd → vectorized tensor autograd", hours: 11, kit: "assignments/m01-w4-autograd",
+  { id: "m1w4", wk: "6", title: "Autograd: micrograd → vectorized tensor autograd", hours: 11, kit: "assignments/m01-w4-autograd",
     goal: "Build reverse-mode autodiff twice: scalar (micrograd) and vectorized (NumPy tensors).",
     tasks: [
       "Watch micrograd once. Close it. Rebuild Value with +, *, **, tanh, relu, exp, backward() via topological sort.",
       "Train a 2-16-16-1 MLP on two-moons (sklearn make_moons) to > 95% accuracy using your Value class.",
       "Build Tensor (NumPy-backed) with matmul, add (with broadcasting un-broadcast in backward!), relu, sum, mean, and a fused softmax_cross_entropy.",
       "Derive matmul backward from shapes: dX = dY Wᵀ, dW = Xᵀ dY.",
-      "Monthly exam (10 questions you wrote on Jan 1) + Post #1.",
+      "Unit exam (the 10 questions you wrote at the start of the unit) + Post #1.",
     ],
     deliverables: ["autograd/value.py and autograd/tensor.py passing tests", "two-moons decision-boundary plot", "Post #1"],
     acceptance: ["pytest passes (gradients vs finite differences)", "Two-moons accuracy > 95%"],
     breakIt: ["Remove the topological sort and backprop in insertion order: find a graph where it gives wrong gradients.", "Use = instead of += when accumulating grads: which test fails and why?"],
     stretch: ["Add conv2d via im2col to your Tensor"] },
-  { id: "m1exit", m: 1, w: 5, title: "Month 1 exit test: MLP with manual backprop in 60 min", hours: 1.5, kit: "assignments/m01-exit-mlp",
+  { id: "m1exit", wk: "7", title: "Unit 1 exit test: MLP with manual backprop in 60 min", hours: 1.5, kit: "assignments/m01-exit-mlp",
     goal: "From a blank file in 60 minutes: a 2-layer MLP with manual backprop in NumPy, gradient-checked and trained.",
     tasks: ["Start the 60-min timer on the Drills page. No notes, no AI.", "Implement init, forward, backward, sgd_step, grad_check.", "Train on the spiral dataset the test generates; accuracy > 90%."],
     deliverables: ["mlp.py written in one sitting", "Time taken in the journal"],
@@ -82,7 +81,7 @@ PLAN.assignments = [
     breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M2 */
-  { id: "m2w1", m: 2, w: 1, title: "makemore: bigram → MLP language model + initialization", hours: 10,
+  { id: "m2w1", wk: "8", title: "makemore: bigram → MLP language model + initialization", hours: 10,
     goal: "Build Karpathy's makemore bigram and MLP models from blank files, then understand initialization from first principles.",
     tasks: [
       "Bigram model on names.txt two ways: a count table, then a one-layer neural net. Both must reach the same loss (~2.45 nats).",
@@ -94,7 +93,7 @@ PLAN.assignments = [
     acceptance: ["Dev loss below 2.2", "You can explain why tanh saturates with N(0,1) init"],
     breakIt: ["Init all weights to zero: what happens and why (symmetry)?", "Scale init ×10: look at the tanh histograms."],
     stretch: ["Add BatchNorm after the hidden linear layer and compare dev loss"] },
-  { id: "m2w2", m: 2, w: 2, title: "Backprop ninja, normalization, residuals, SVD/PCA", hours: 11, kit: "assignments/m02-w2-norms-pca",
+  { id: "m2w2", wk: "9", title: "Backprop ninja, normalization, residuals, SVD/PCA", hours: 11, kit: "assignments/m02-w2-norms-pca",
     goal: "Write the whole backward pass of the makemore MLP by hand, implement every normalization layer with its backward pass, and see why residuals make depth trainable.",
     tasks: [
       "Backprop ninja (Karpathy makemore 4): compute every intermediate gradient manually (embedding, linear, BatchNorm, tanh, cross-entropy) and compare with autograd using a cmp() helper.",
@@ -106,7 +105,7 @@ PLAN.assignments = [
     acceptance: ["Every manual gradient matches autograd", "pytest passes", "You can explain why transformers use LayerNorm/RMSNorm"],
     breakIt: ["Use BatchNorm with batch size 1.", "Forget model.eval(): measure the accuracy drop."],
     stretch: ["Implement GroupNorm"] },
-  { id: "m2w3", m: 2, w: 3, title: "Optimizers from scratch, matched to torch.optim", hours: 10, kit: "assignments/m02-w3-optimizers",
+  { id: "m2w3", wk: "10", title: "Optimizers from scratch, matched to torch.optim", hours: 10, kit: "assignments/m02-w3-optimizers",
     goal: "SGD, momentum, Nesterov, RMSProp, Adam, AdamW as torch.optim.Optimizer subclasses matching PyTorch to 1e-6.",
     tasks: [
       "Write the update rules on paper first, with bias correction for Adam.",
@@ -118,7 +117,7 @@ PLAN.assignments = [
     acceptance: ["pytest passes (all optimizers within 1e-6 of torch.optim)"],
     breakIt: ["Remove Adam's bias correction: plot the first 100 steps.", "Adam without warmup at lr 3e-3 on your makemore MLP."],
     stretch: ["Muon (Newton–Schulz orthogonalization) and compare with AdamW on makemore"] },
-  { id: "m2w4", m: 2, w: 4, title: "PyTorch internals + CIFAR-10 training-dynamics lab", hours: 12, kit: "assignments/m02-w4-conv-im2col",
+  { id: "m2w4", wk: "12", title: "PyTorch internals + CIFAR-10 training-dynamics lab", hours: 12, kit: "assignments/m02-w4-conv-im2col",
     goal: "Know what PyTorch does under the hood, then break a ResNet in 5 ways and diagnose each from its curves.",
     tasks: [
       "Strides: show that .t() is a view with swapped strides; when .view() fails and .reshape() copies; .contiguous().",
@@ -126,18 +125,18 @@ PLAN.assignments = [
       "Kit: conv2d forward and backward with im2col, plus max-pool, matched to F.conv2d and autograd.",
       "Small ResNet on CIFAR-10 with your optimizers. Use bf16 autocast, torch.compile, and torch.profiler (screenshot the top ops).",
       "Ablations: no norm / no residual / bad init / lr ×10 / no warmup. One plot per failure mode + 'how I'd diagnose this in production'.",
-      "Monthly exam + Post #2.",
+      "Unit exam + Post #2.",
     ],
     deliverables: ["training-dynamics-lab README with 5 plots", "profiler trace screenshot", "Post #2"],
     acceptance: ["Kit tests pass", "Baseline ResNet-20 ≥ 91% CIFAR-10 test accuracy (the ResNet paper reports 91.25%)", "Each failure mode has a one-line diagnosis"],
     breakIt: ["The lab itself is the break-it exercise."], stretch: [] },
-  { id: "m2exit", m: 2, w: 5, title: "Month 2 exit test: diagnose a diverging run", hours: 1,
+  { id: "m2exit", wk: "13", title: "Unit 2 exit test: diagnose a diverging run", hours: 1,
     goal: "Given a diverging training run's loss and grad-norm plot, name three likely causes and the fix for each.",
     tasks: ["Ask the AI Tutor (Quiz mode) to describe 5 broken training runs in words (loss + grad-norm behaviour). Diagnose each in 2 minutes.", "Then reproduce one of them on purpose with your lab code."],
     deliverables: ["Journal entry with your 5 diagnoses"], acceptance: ["≥ 4/5 diagnoses correct"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M3 */
-  { id: "m3w1", m: 3, w: 1, title: "BPE tokenizer + causal multi-head attention", hours: 10, kit: "assignments/m03-w1-attention-bpe",
+  { id: "m3w1", wk: "14", title: "BPE tokenizer + causal multi-head attention", hours: 10, kit: "assignments/m03-w1-attention-bpe",
     goal: "A byte-level BPE tokenizer and causal MHA, both verified against references.",
     tasks: [
       "Draw the component tree of a decoder-only LM with shapes at every arrow.",
@@ -149,7 +148,7 @@ PLAN.assignments = [
     acceptance: ["pytest passes", "Attention allclose to SDPA at atol 1e-5"],
     breakIt: ["Drop the √d: plot attention entropy at init for d = 16, 64, 256.", "Forget the causal mask: watch val loss collapse suspiciously (it's cheating)."],
     stretch: ["Regex pre-tokenization like GPT-4's split pattern"] },
-  { id: "m3w2", m: 3, w: 2, title: "Modern components: RoPE, RMSNorm, SwiGLU, GQA, KV cache, sampling", hours: 10, kit: "assignments/m03-w2-modern-components",
+  { id: "m3w2", wk: "15", title: "Modern components: RoPE, RMSNorm, SwiGLU, GQA, KV cache, sampling", hours: 10, kit: "assignments/m03-w2-modern-components",
     goal: "Every Llama component from scratch, each with a test that proves its key property.",
     tasks: [
       "RoPE: implement and verify numerically that q·k depends only on relative position.",
@@ -162,7 +161,7 @@ PLAN.assignments = [
     acceptance: ["pytest passes"],
     breakIt: ["Post-norm without warmup on a 12-layer model.", "top_p = 0.0: does your code still return a token?"],
     stretch: ["Sliding-window attention mask"] },
-  { id: "m3w3", m: 3, w: 3, title: "Pretrain your GPT on TinyStories", hours: 12,
+  { id: "m3w3", wk: "16", title: "Pretrain your GPT on TinyStories", hours: 12,
     goal: "Assemble the model, overfit one batch, then pretrain a 10–30M model on your GPU with a clean training loop.",
     tasks: [
       "Assemble the model from your components. Overfit a single batch to loss < 0.1 first.",
@@ -174,7 +173,7 @@ PLAN.assignments = [
     acceptance: ["Val loss < 1.5 nats on TinyStories (≈ 25M params)", "Resume from checkpoint gives an identical next-step loss"],
     breakIt: ["Remove grad clipping and raise lr ×3.", "Kill the run and resume: does the LR schedule restart? (it shouldn't)"],
     stretch: ["Run CS336 Assignment 1 tests against your code"] },
-  { id: "m3w4", m: 3, w: 4, title: "Replication #1: GPT-2 (124M) mini-reproduction", hours: 14,
+  { id: "m3w4", wk: "18", title: "Replication #1: GPT-2 (124M) mini-reproduction", hours: 14,
     goal: "Reproduce GPT-2 small training dynamics on a FineWeb-Edu subset and evaluate on HellaSwag.",
     tasks: [
       "Follow the replication protocol (Method page): pass 1, invent-your-own, pass 2, smallest version first.",
@@ -186,13 +185,13 @@ PLAN.assignments = [
     deliverables: ["gpt2-from-scratch repo", "loss curve + HellaSwag number", "ablation plot"],
     acceptance: ["HellaSwag above random (0.25) and trending up", "README explains differences from the paper"],
     breakIt: ["Ablation is the break-it."], stretch: ["Muon optimizer run"] },
-  { id: "m3exit", m: 3, w: 5, title: "Month 3 exit test: attention + block + top-p in 45 min", hours: 1, kit: "assignments/m03-w2-modern-components",
+  { id: "m3exit", wk: "19", title: "Unit 3 exit test: attention + block + top-p in 45 min", hours: 1, kit: "assignments/m03-w2-modern-components",
     goal: "From a blank file in 45 minutes: causal multi-head attention + a transformer block + top-p sampling.",
     tasks: ["Timer on the Drills page. Blank file, no notes.", "Then run the m03-w1 and m03-w2 tests against it."],
     deliverables: ["Time + which tests failed"], acceptance: ["≤ 45 min and tests pass"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M4 */
-  { id: "m4w1", m: 4, w: 1, title: "Compute & memory math + online softmax", hours: 10, kit: "assignments/m04-w1-flops-online-softmax",
+  { id: "m4w1", wk: "20", title: "Compute & memory math + online softmax", hours: 10, kit: "assignments/m04-w1-flops-online-softmax",
     goal: "Predict FLOPs and memory before running anything; implement the online softmax at the heart of FlashAttention.",
     tasks: [
       "Write param_count(cfg), train_flops(N, D), kv_cache_bytes(cfg, ...), adam_memory_bytes(N).",
@@ -204,7 +203,7 @@ PLAN.assignments = [
     acceptance: ["pytest passes", "Memory prediction within 15%"],
     breakIt: ["fp16 without loss scaling on your GPT: watch gradients underflow."],
     stretch: ["Roofline plot for your 5060 Ti with your matmul/attention ops on it"] },
-  { id: "m4w2", m: 4, w: 2, title: "Replication #2: mini Chinchilla scaling laws", hours: 14, kit: "assignments/m04-w2-scaling-laws",
+  { id: "m4w2", wk: "21", title: "Replication #2: mini Chinchilla scaling laws", hours: 14, kit: "assignments/m04-w2-scaling-laws",
     goal: "Fit your own scaling law and compute-optimal tokens/param ratio.",
     tasks: [
       "Kit first: C = 6ND, power-law fit in log space, Chinchilla compute-optimal N and D. The tests use numbers from the paper.",
@@ -217,7 +216,7 @@ PLAN.assignments = [
     acceptance: ["Fitted exponents with bootstrap uncertainty"],
     breakIt: ["Fit only the 3 smallest models and extrapolate: how wrong is the prediction for the largest?"],
     stretch: ["muP: show lr transfers across widths"] },
-  { id: "m4w3", m: 4, w: 3, title: "Distributed training: DDP from scratch → DDP → FSDP", hours: 12, kit: "assignments/m04-w3-ring-allreduce",
+  { id: "m4w3", wk: "22", title: "Distributed training: DDP from scratch → DDP → FSDP", hours: 12, kit: "assignments/m04-w3-ring-allreduce",
     goal: "Understand data/tensor/pipeline parallelism on paper, implement DDP yourself on Kaggle 2×T4.",
     tasks: [
       "On paper: ring all-reduce for 4 GPUs; ZeRO 1/2/3 memory per GPU for a 7B model on 8 GPUs; column/row split of an MLP.",
@@ -230,24 +229,24 @@ PLAN.assignments = [
     acceptance: ["Your DDP matches single-GPU weights to 1e-5"],
     breakIt: ["Forget to divide by world size.", "Different seeds per rank without broadcasting initial weights."],
     stretch: ["FSDP memory-per-GPU vs DDP on your GPT"] },
-  { id: "m4w4", m: 4, w: 4, title: "MoE layer + data pipeline", hours: 11, kit: "assignments/m04-w4-moe",
+  { id: "m4w4", wk: "24", title: "MoE layer + data pipeline", hours: 11, kit: "assignments/m04-w4-moe",
     goal: "Top-k routed MoE with load balancing, and the basics of a pretraining data pipeline.",
     tasks: [
       "Kit: MoE router (linear → softmax → top-k), capacity factor with token dropping, Switch load-balancing loss, dispatch and combine.",
       "Swap into your GPT; compare dense vs MoE at equal active params; plot expert load.",
       "MinHash dedup on a TinyStories/FineWeb sample; a tiny quality classifier (fastText-style or logistic regression on embeddings).",
-      "Monthly exam + Post #5 (7B GPU math).",
+      "Unit exam + Post #5 (7B GPU math).",
     ],
     deliverables: ["moe.py", "dedup.py", "Post #5"],
     acceptance: ["Load-balancing loss decreases and no expert gets > 2× the mean load"],
     breakIt: ["Remove the aux loss: watch expert collapse."], stretch: ["Shared expert (DeepSeek-style)"] },
-  { id: "m4exit", m: 4, w: 5, title: "Month 4 exit test: 7B whiteboard estimate", hours: 1,
+  { id: "m4exit", wk: "25", title: "Unit 4 exit test: 7B whiteboard estimate", hours: 1,
     goal: "Estimate memory and training time for a 7B model on 1T tokens on H100s, and choose a parallelism strategy.",
     tasks: ["Do it on paper in 20 minutes: FLOPs (6ND), GPU-hours at 40% MFU, memory per GPU under ZeRO-3, activation memory with checkpointing.", "Then ask the AI Tutor (Review mode) to check your numbers."],
     deliverables: ["Photo of the whiteboard in the journal"], acceptance: ["Within 2× of the tutor-checked answer"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M5 */
-  { id: "m5w1", m: 5, w: 1, title: "RL foundations: value iteration, Q-learning, REINFORCE", hours: 10, kit: "assignments/m05-w2-gae-ppo",
+  { id: "m5w1", wk: "26", title: "RL foundations: value iteration, Q-learning, REINFORCE", hours: 10, kit: "assignments/m05-w2-gae-ppo",
     goal: "Bellman equations in code, then the policy gradient derived and implemented.",
     tasks: [
       "Value iteration + tabular Q-learning on FrozenLake (Gymnasium).",
@@ -258,7 +257,7 @@ PLAN.assignments = [
     acceptance: ["CartPole average return ≥ 475 over 100 episodes", "discounted_returns tests pass"],
     breakIt: ["γ = 1.0 on CartPole with no baseline.", "Normalize returns vs not."],
     stretch: ["DQN on CartPole"] },
-  { id: "m5w2", m: 5, w: 2, title: "Actor-critic, GAE, PPO from scratch", hours: 12, kit: "assignments/m05-w2-gae-ppo",
+  { id: "m5w2", wk: "27", title: "Actor-critic, GAE, PPO from scratch", hours: 12, kit: "assignments/m05-w2-gae-ppo",
     goal: "PPO from a blank file that solves LunarLander, with GAE and the clipped objective unit-tested.",
     tasks: [
       "Derive GAE as an exponentially weighted sum of TD errors.",
@@ -269,7 +268,7 @@ PLAN.assignments = [
     acceptance: ["Kit tests pass", "LunarLander ≥ 200 average return"],
     breakIt: ["Remove clipping.", "Remove advantage normalization.", "Ignore `done` when bootstrapping."],
     stretch: ["Continuous actions (Gaussian policy) on Pendulum"] },
-  { id: "m5w3", m: 5, w: 3, title: "SFT + LoRA from scratch", hours: 11, kit: "assignments/m05-w3-lora",
+  { id: "m5w3", wk: "28", title: "SFT + LoRA from scratch", hours: 11, kit: "assignments/m05-w3-lora",
     goal: "Supervised fine-tuning of a small open model with your own LoRA layer.",
     tasks: [
       "LoRALinear (kit): frozen base, A/B init, α/r scaling, merge/unmerge.",
@@ -281,7 +280,7 @@ PLAN.assignments = [
     acceptance: ["Merged == unmerged outputs (atol 1e-5)", "Loss masked correctly (check by printing which tokens have labels)"],
     breakIt: ["Init B randomly instead of zeros: what's the output at step 0?", "Don't mask the prompt: compare outputs."],
     stretch: ["QLoRA with bitsandbytes 4-bit base"] },
-  { id: "m5w4", m: 5, w: 4, title: "Reward models + Replication #3: DPO", hours: 14, kit: "assignments/m05-w4-dpo",
+  { id: "m5w4", wk: "29", title: "Reward models + Replication #3: DPO", hours: 14, kit: "assignments/m05-w4-dpo",
     goal: "Bradley–Terry reward model and DPO from scratch on Qwen 0.5B, evaluated with a judged win-rate.",
     tasks: [
       "Derive DPO from the KL-regularized RLHF objective on paper (closed-form optimal policy → implicit reward → BT).",
@@ -295,13 +294,13 @@ PLAN.assignments = [
     acceptance: ["Kit tests pass", "Rewards margin increases; win-rate CI reported"],
     breakIt: ["β = 0.01 vs β = 1.0.", "Use a reference model that isn't the SFT model."],
     stretch: ["IPO or KTO variant"] },
-  { id: "m5exit", m: 5, w: 5, title: "Month 5 exit test: derivations closed-book", hours: 1,
+  { id: "m5exit", wk: "31", title: "Unit 5 exit test: derivations closed-book", hours: 1,
     goal: "Derive the policy gradient and the DPO loss on paper, closed-book.",
     tasks: ["20 minutes each, closed book.", "Photograph; compare with your earlier derivation; Anki anything you missed."],
     deliverables: ["Photos in the journal"], acceptance: ["Both derivations complete without notes"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M6 */
-  { id: "m6w1", m: 6, w: 1, title: "PPO-RLHF for LLMs + GRPO math", hours: 9,
+  { id: "m6w1", wk: "30", title: "PPO-RLHF for LLMs + GRPO math", hours: 9,
     goal: "Understand the full RLHF stack and why GRPO simplifies it.",
     tasks: [
       "Diagram the 4-model PPO-RLHF setup with tensor shapes (per-token logprobs, values, KL penalty).",
@@ -311,7 +310,7 @@ PLAN.assignments = [
     deliverables: ["2-page derivation note (could become a post)"],
     acceptance: ["You can explain to the AI Tutor (Quiz mode) why GRPO needs no value model"],
     breakIt: [], stretch: ["Read DAPO and list its 4 changes"] },
-  { id: "m6w2", m: 6, w: 2, title: "GRPO from scratch", hours: 13, kit: "assignments/m06-w2-grpo",
+  { id: "m6w2", wk: "32", title: "GRPO from scratch", hours: 13, kit: "assignments/m06-w2-grpo",
     goal: "Your own GRPO loop on a small model with verifiable rewards, matched against TRL.",
     tasks: [
       "Kit: group_advantages(), k3 KL, grpo_loss() with token masks; tests with hand-computed numbers.",
@@ -322,7 +321,7 @@ PLAN.assignments = [
     deliverables: ["grpo.py passing tests", "reward curve vs TRL"],
     acceptance: ["Kit tests pass", "Reward increases on Countdown/GSM8K-style prompts"],
     breakIt: ["Std-normalize with G = 2.", "KL coefficient 0."], stretch: ["Dr. GRPO variant"] },
-  { id: "m6w3", m: 6, w: 3, title: "Replication #4: R1-Zero-style \"aha\" on a small model", hours: 14,
+  { id: "m6w3", wk: "34", title: "Replication #4: R1-Zero-style \"aha\" on a small model", hours: 14,
     goal: "Reproduce TinyZero-style emergent reasoning on Countdown and find reward hacking.",
     tasks: [
       "Countdown (or multiplication) with Qwen 0.5B/1.5B + LoRA. Track reward, response length, self-verification phrases.",
@@ -333,24 +332,24 @@ PLAN.assignments = [
     deliverables: ["grpo-reasoning-small repo", "3 ablation plots", "reward-hack write-up"],
     acceptance: ["Reward and length curves + at least one documented reward hack"],
     breakIt: ["Ablations are the break-it."], stretch: ["Eval on held-out harder Countdown instances"] },
-  { id: "m6w4", m: 6, w: 4, title: "Eval harness + portfolio checkpoint", hours: 12, kit: "assignments/m06-w4-eval-stats",
+  { id: "m6w4", wk: "35", title: "Eval harness + portfolio checkpoint", hours: 12, kit: "assignments/m06-w4-eval-stats",
     goal: "A rigorous eval harness with error bars, and your portfolio/resume ready for July.",
     tasks: [
       "Kit first: standard error, bootstrap CI, paired-difference CI, unbiased pass@k (Evan Miller's error-bars paper, Codex paper).",
       "Harness (Inspect or your own): MC + generative tasks, 95% CIs, paired comparisons, contamination check, LLM-as-judge + judge-agreement study (Cohen's κ vs your own labels on 50 items).",
       "Resume rewrite; portfolio page; spike notes; 8 STAR stories drafted (Interview page).",
-      "1 hour: what's new in post-training/RL; update Months 7–10 here if needed.",
+      "1 hour: what's new in post-training/RL; update the rest of the plan here if needed.",
     ],
     deliverables: ["eval-harness repo", "resume PDF", "spike notes"],
     acceptance: ["Every reported number has a CI"],
     breakIt: ["Evaluate the same model twice with different seeds: is the difference inside the CI?"], stretch: [] },
-  { id: "m6exit", m: 6, w: 5, title: "Month 6 exit test: mock research discussion", hours: 1,
+  { id: "m6exit", wk: "36", title: "Unit 6 exit test: mock research discussion", hours: 1,
     goal: "Explain your GRPO project for 15 min and handle 'why did that happen?' follow-ups.",
     tasks: ["Use the AI Tutor in Interviewer mode: paste your README and ask it to grill you.", "Record yourself; note weak answers."],
     deliverables: ["List of weak answers + fixes"], acceptance: ["No question left with 'I don't know' twice"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M7 */
-  { id: "m7w1", m: 7, w: 1, title: "GPU model + first Triton kernels", hours: 10,
+  { id: "m7w1", wk: "37", title: "GPU model + first Triton kernels", hours: 10,
     goal: "Know the GPU memory hierarchy and write your first fused kernels.",
     tasks: [
       "Draw the 5060 Ti roofline (peak bf16 FLOPs and memory bandwidth from the spec sheet).",
@@ -360,17 +359,17 @@ PLAN.assignments = [
     deliverables: ["kernels/add.py, kernels/softmax.py", "benchmark plot"],
     acceptance: ["allclose to torch; fused softmax faster than eager at long rows"],
     breakIt: ["BLOCK_SIZE smaller than the row: what breaks?"], stretch: ["Fused LayerNorm forward"] },
-  { id: "m7w2", m: 7, w: 2, title: "Replication #5: FlashAttention forward in Triton", hours: 14,
+  { id: "m7w2", wk: "38", title: "Replication #5: FlashAttention forward in Triton", hours: 14,
     goal: "Tiled matmul and a FlashAttention forward kernel, correct and benchmarked.",
     tasks: [
       "Tiled matmul in Triton with autotuning; compare with torch.matmul TFLOPs.",
-      "FlashAttention forward: tiles of Q, loop over K/V tiles, online softmax (from Month 4), causal masking with early exit.",
+      "FlashAttention forward: tiles of Q, loop over K/V tiles, online softmax (from week 20), causal masking with early exit.",
       "Check against SDPA (allclose); benchmark speed and memory for T = 512…16k.",
     ],
     deliverables: ["triton-flashattention repo", "speed/memory vs T plot"],
     acceptance: ["allclose to SDPA (atol 1e-2 in bf16)", "Memory grows linearly in T"],
     breakIt: ["Remove the rescaling of the accumulator when the max changes."], stretch: ["Backward pass"] },
-  { id: "m7w3", m: 7, w: 3, title: "Inference tricks: quantization, speculative decoding, vLLM", hours: 12, kits: ["assignments/m07-w3-quantization", "assignments/m07-w3-speculative-decoding", "assignments/m07-w3-paged-kv"],
+  { id: "m7w3", wk: "39", title: "Inference tricks: quantization, speculative decoding, vLLM", hours: 12, kits: ["assignments/m07-w3-quantization", "assignments/m07-w3-speculative-decoding", "assignments/m07-w3-paged-kv"],
     goal: "Quantize from scratch, decode speculatively, page a KV cache, and measure a real serving stack.",
     tasks: [
       "Kits: absmax/zero-point int8, per-channel, int4 group quantization; the speculative-sampling accept/resample rule (the tests prove it is exact); a paged KV-cache block allocator.",
@@ -381,61 +380,61 @@ PLAN.assignments = [
     deliverables: ["quant.py, speculative.py, paged_kv.py passing tests", "perplexity-vs-bits plot", "spec-decoding table"],
     acceptance: ["Kit tests pass", "Spec-decoding greedy output == target greedy output"],
     breakIt: ["Per-tensor int8 on a layer with one outlier channel."], stretch: ["GPTQ on one layer"] },
-  { id: "m7w4", m: 7, w: 4, title: "Wrap-up + ML system design practice", hours: 10,
+  { id: "m7w4", wk: "40", title: "Wrap-up + ML system design practice", hours: 10,
     goal: "Ship the inference repos and practice three system designs out loud.",
     tasks: ["Repos + Post #8.", "Three designs (Drills page → System design) using the 8-step framework, 45 min each, recorded.", "Ask the AI Tutor (Interviewer mode) to push back on each."],
     deliverables: ["3 design docs"], acceptance: ["Each design has numbers (QPS, GPUs, $)"], breakIt: [], stretch: [] },
-  { id: "m7exit", m: 7, w: 5, title: "Month 7 exit test: FlashAttention on a whiteboard", hours: 1,
+  { id: "m7exit", wk: "43", title: "Unit 7 exit test: FlashAttention on a whiteboard", hours: 1,
     goal: "Explain why FlashAttention is faster although it does more FLOPs.",
     tasks: ["5-minute explanation, recorded. Cover HBM vs SRAM, tiling, online softmax, recomputation in backward."],
     deliverables: ["Recording"], acceptance: ["A friend (or the AI Tutor) can repeat the idea back"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M8 */
-  { id: "m8w1", m: 8, w: 1, title: "Mech interp foundations with TransformerLens", hours: 10,
+  { id: "m8w1", wk: "41", title: "Mech interp foundations with TransformerLens", hours: 10,
     goal: "Logit lens, activation patching, induction heads and probes on GPT-2 small.",
     tasks: ["ARENA ch1 exercises (selected).", "Find induction heads with a repeated-random-tokens test; plot the head score map.", "Activation patching on an IOI-style prompt pair.", "Linear probe for a simple feature."],
     deliverables: ["interp notebook → .py", "induction score map"],
     acceptance: ["You can name GPT-2 small's main induction heads"], breakIt: ["Patch the wrong position and interpret the result."], stretch: [] },
-  { id: "m8w2", m: 8, w: 2, title: "Replication #6: SAE on GPT-2 small", hours: 14, kit: "assignments/m08-w2-topk-sae",
+  { id: "m8w2", wk: "42", title: "Replication #6: SAE on GPT-2 small", hours: 14, kit: "assignments/m08-w2-topk-sae",
     goal: "Train a sparse autoencoder on residual-stream activations and interpret its features.",
     tasks: ["Kit first: TopK SAE forward, loss, decoder-norm constraint, dead-latent tracking.", "Cache activations (layer 6 resid) to disk.", "SAE (ReLU+L1 or TopK), decoder norm constraint, dead-latent resampling.", "L0 vs reconstruction frontier; downstream CE loss with SAE spliced in.", "Label 20 features; one steering experiment.", "Repo sae-gpt2 + Post #9."],
     deliverables: ["sae-gpt2 repo"], acceptance: ["Frontier plot + 20 labelled features"], breakIt: ["No decoder norm constraint: watch L1 get gamed."], stretch: [] },
-  { id: "m8w3", m: 8, w: 3, title: "Breadth sprint: CLIP + DDPM", hours: 11, kits: ["assignments/m08-w3-clip", "assignments/m08-w3-ddpm"],
+  { id: "m8w3", wk: "50", title: "Breadth sprint: CLIP + DDPM", hours: 11, kits: ["assignments/m08-w3-clip", "assignments/m08-w3-ddpm"],
     goal: "Contrastive learning and diffusion from scratch, small scale.",
     tasks: ["InfoNCE (symmetric) with learnable temperature; tiny CLIP on a small image-caption set (e.g. Flickr8k).", "ViT rebuild from blank.", "DDPM on MNIST: closed-form q(x_t|x_0), noise-prediction loss, ancestral sampling."],
     deliverables: ["clip_loss.py, ddpm.py passing the kit tests", "sample grid"], acceptance: ["Kit tests pass", "Recognizable digits"], breakIt: ["Linear vs cosine noise schedule."], stretch: ["DDIM sampler"] },
-  { id: "m8w4", m: 8, w: 4, title: "Choose your spike + flagship proposal", hours: 8,
+  { id: "m8w4", wk: "43", title: "Choose your spike + flagship proposal", hours: 8,
     goal: "Decide your spike by Aug 31 and write a 1-page flagship proposal.",
     tasks: ["Score each domain on the Flagship page's Spike Scorer.", "1-page proposal: question, hypothesis, experiments, compute budget, success criteria.", "Recruiter replies; schedule loops; 'why this company' pages."],
     deliverables: ["proposal.md"], acceptance: ["Proposal reviewed by the AI Tutor (Review mode) and one human"], breakIt: [], stretch: [] },
-  { id: "m8exit", m: 8, w: 5, title: "Month 8 exit test: two full mocks", hours: 3,
+  { id: "m8exit", wk: "60", title: "Unit 9 exit test: two full mocks", hours: 3,
     goal: "Two full mocks (coding + ML) passed with notes.",
     tasks: ["Mock 1: 2 LeetCode mediums in 45 min.", "Mock 2: ML fundamentals + one ML coding drill. Use a peer or the AI Tutor in Interviewer mode."],
     deliverables: ["Notes"], acceptance: ["Both passed"], breakIt: [], stretch: [] },
 
   /* ---------------------------------------------------------------- M9/M10 */
-  { id: "m9w1", m: 9, w: 1, title: "Flagship: baseline", hours: 10, goal: "Reproduce the baseline your flagship builds on.",
+  { id: "m9w1", wk: "44", title: "Flagship: baseline", hours: 10, goal: "Reproduce the baseline your flagship builds on.",
     tasks: ["Baseline reproduced", "Tracking set up (W&B project, config files)", "Predictions file: one line per planned run"], deliverables: ["baseline result"], acceptance: ["Baseline matches the reference within noise"], breakIt: [], stretch: [] },
-  { id: "m9w2", m: 9, w: 2, title: "Flagship: main experiments", hours: 10, goal: "Run the main experiments with a daily research log.",
+  { id: "m9w2", wk: "45", title: "Flagship: main experiments", hours: 10, goal: "Run the main experiments with a daily research log.",
     tasks: ["Main experiments", "Daily log", "Open a first OSS PR (docs/test)"], deliverables: ["main plot", "PR link"], acceptance: [], breakIt: [], stretch: [] },
-  { id: "m9w3", m: 9, w: 3, title: "Flagship: ablations + analysis", hours: 10, goal: "Ablations with error bars; contact 1–2 researchers.",
+  { id: "m9w3", wk: "45", title: "Flagship: ablations + analysis", hours: 10, goal: "Ablations with error bars; contact 1–2 researchers.",
     tasks: ["3 ablations", "Seeds × 3 for the key comparison", "Short specific message to 1–2 researchers"], deliverables: ["ablation table"], acceptance: ["Error bars on every comparison"], breakIt: [], stretch: [] },
-  { id: "m9w4", m: 9, w: 4, title: "Flagship v1 write-up", hours: 10, goal: "Blog-quality write-up and Post #10.",
+  { id: "m9w4", wk: "46", title: "Flagship v1 write-up", hours: 10, goal: "Blog-quality write-up and Post #10.",
     tasks: ["Write-up (arXiv-style if strong)", "Post #10 thread", "Rejection review"], deliverables: ["write-up link"], acceptance: ["Someone outside ML can follow the intro"], breakIt: [], stretch: [] },
-  { id: "m9exit", m: 9, w: 5, title: "Month 9 exit: flagship v1 + OSS PR", hours: 1, goal: "Flagship v1 published; at least one OSS PR opened.",
+  { id: "m9exit", wk: "46", title: "Unit 8 exit: flagship v1 + OSS PR", hours: 1, goal: "Flagship v1 published; at least one OSS PR opened.",
     tasks: ["Check both boxes"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
-  { id: "m10w1", m: 10, w: 1, title: "Onsite prep routine", hours: 10, goal: "Before each onsite: repos, drills, company papers.",
+  { id: "m10w1", wk: "47", title: "Onsite prep routine", hours: 10, goal: "Before each onsite: repos, drills, company papers.",
     tasks: ["Re-read your repos", "Redo the 13 ML drills (Drills page)", "Read the company's last 3 papers/blog posts", "Dwarkesh episode with that lab's researchers"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
-  { id: "m10w3", m: 10, w: 3, title: "Negotiation", hours: 4, goal: "Negotiate level, not just salary.",
+  { id: "m10w3", wk: "58", title: "Negotiation", hours: 4, goal: "Negotiate level, not just salary.",
     tasks: ["Use your August negotiation script", "Re-watch Chris Voss the night before each offer call", "Competing offers in writing"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
-  { id: "m10w4", m: 10, w: 4, title: "Flagship v2 + next plan + retrospective", hours: 10, goal: "Close the loop and plan the next 6 months.",
+  { id: "m10w4", wk: "60", title: "Flagship v2 + next plan + retrospective", hours: 10, goal: "Close the loop and plan the next 6 months.",
     tasks: ["Flagship v2", "Next 6-month plan: (a) start at the lab (b) second round + Fellows/MATS (c) MS/MBA timing", "Retrospective post"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
   /* ---------------------------------------------------------------- Applied track
    * One extra assignment in 14 weeks (track: true). It covers what AI-engineer and research-engineer loops
    * ask most in 2026 (RAG, agents, evals, serving, guardrails, monitoring) and what is rising for 2027
    * (RL environments and verifiers, long context, multimodal). Each has a kit and a "then use it" project.
    */
-  { id: "m2w3-ml", m: 2, w: 3, track: true, title: "Classical ML from scratch: trees, forests, boosting, metrics", hours: 6, kit: "assignments/m02-w3-classical-ml",
+  { id: "m2w3-ml", wk: "11", track: true, title: "Classical ML from scratch: trees, forests, boosting, metrics", hours: 6, kit: "assignments/m02-w3-classical-ml",
     goal: "Build the classical-ML toolbox in NumPy and know when it beats a neural net: tabular data, small data, and anything where an interviewer says \"imbalanced\".",
     tasks: [
       "Make the kit's tests pass for the trees: gini, entropy, best_split, DecisionTree (CART), RandomForest, fit_stump, GradientBoostingRegressor.",
@@ -450,7 +449,7 @@ PLAN.assignments = [
     breakIt: ["Grow a tree with no depth limit on noisy labels. Predict the train/test gap first, then measure it.", "Run SMOTE before the CV split and watch validation PR-AUC jump. Explain the leak.", "Boosting with learning rate 1.0 and 200 stumps: what happens to validation loss?"],
     stretch: ["Histogram-based split finding (what LightGBM does), timed against your exact version", "SVM with an RBF kernel in scikit-learn: what C and gamma do, shown on a 2-D toy set"] },
 
-  { id: "m4w4-longctx", m: 4, w: 4, track: true, title: "Long context: ALiBi, sliding windows, sinks, RoPE scaling, MLA", hours: 6, kit: "assignments/m04-w4-long-context",
+  { id: "m4w4-longctx", wk: "23", track: true, title: "Long context: ALiBi, sliding windows, sinks, RoPE scaling, MLA", hours: 6, kit: "assignments/m04-w4-long-context",
     goal: "Answer \"how do you take a 4K model to 128K?\" by coding each trick and measuring it on your own GPT.",
     tasks: [
       "Make the kit's tests pass: ALiBi slopes and bias, sliding-window and sink masks, masked attention.",
@@ -465,7 +464,7 @@ PLAN.assignments = [
     breakIt: ["Drop the sink tokens from a streaming window and watch perplexity jump once the window fills.", "Use the NTK base without fine-tuning at 4× and then 16× the training length. Where does it break?"],
     stretch: ["Write the communication pattern of ring attention for a sequence that does not fit on one GPU"] },
 
-  { id: "m5w3-compress", m: 5, w: 3, track: true, title: "Distillation, mixed precision and pruning", hours: 6, kit: "assignments/m05-w3-distill-mixedprec",
+  { id: "m5w3-compress", wk: "50", track: true, title: "Distillation, mixed precision and pruning", hours: 6, kit: "assignments/m05-w3-distill-mixedprec",
     goal: "Make small models from big ones (distillation, mixed-precision training, pruning) and back each choice with a number.",
     tasks: [
       "Make the kit's tests pass for distillation: kd_loss with the T² factor, seq_kd_loss masked to response tokens, feature_loss.",
@@ -480,7 +479,7 @@ PLAN.assignments = [
     breakIt: ["Remove the T² factor and train at T = 4: watch the soft-target gradient shrink.", "Turn off loss scaling in fp16 and count gradients that underflow to zero."],
     stretch: ["FP8 and FP4: which tensors get E4M3, E5M2 or NVFP4, and why scaling blocks matter"] },
 
-  { id: "m6w1-decoding", m: 6, w: 1, track: true, title: "Decoding strategies and structured outputs", hours: 5, kit: "assignments/m06-w1-decoding",
+  { id: "m6w1-decoding", wk: "30", track: true, title: "Decoding strategies and structured outputs", hours: 5, kit: "assignments/m06-w1-decoding",
     goal: "Own every decoding knob a product exposes, and the grammar-constrained decoding behind JSON mode.",
     tasks: [
       "Make the kit's tests pass: log_softmax, sequence_logprob, greedy, beam_search with a length penalty.",
@@ -494,7 +493,7 @@ PLAN.assignments = [
     breakIt: ["Beam width 1 vs greedy: show they are identical.", "Repetition penalty 2.0 on a prompt that needs to repeat names or code identifiers: what breaks?"],
     stretch: ["Typical sampling or contrastive search, compared with min-p on the same prompts"] },
 
-  { id: "m6w3-agents", m: 6, w: 3, track: true, title: "An agent harness from scratch: tools, loop, state graph, evals", hours: 7, kit: "assignments/m06-w3-agents",
+  { id: "m6w3-agents", wk: "51", track: true, title: "An agent harness from scratch: tools, loop, state graph, evals", hours: 7, kit: "assignments/m06-w3-agents",
     goal: "Build the three ideas every agent framework wraps (tools, the loop, a state graph) and measure reliability, so no framework is a black box in an interview.",
     tasks: [
       "Make the kit's tests pass: validate_args, a ToolRegistry that never raises, and run_agent with its four stop reasons.",
@@ -509,7 +508,7 @@ PLAN.assignments = [
     breakIt: ["Remove the reducer on a fan-out key and watch one branch overwrite the other.", "Remove the repeat guard and script a model that calls the same tool forever: which stop reason fires?"],
     stretch: ["Context management for long runs: summarize old tool results past a token budget and measure pass^1 before and after", "Long-term memory: store facts with recency and importance scores and retrieve them in a later session"] },
 
-  { id: "m6w4-rag", m: 6, w: 4, track: true, title: "RAG retrieval from scratch: chunking, BM25, hybrid, metrics", hours: 7, kit: "assignments/m06-w4-rag-retrieval",
+  { id: "m6w4-rag", wk: "53", track: true, title: "RAG retrieval from scratch: chunking, BM25, hybrid, metrics", hours: 7, kit: "assignments/m06-w4-rag-retrieval",
     goal: "Build the retrieval half of RAG without a framework and measure it properly. Most RAG failures are retrieval failures.",
     tasks: [
       "Make the kit's tests pass: chunk_fixed (stride = size − overlap, keep the tail) and a lossless chunk_recursive.",
@@ -524,7 +523,7 @@ PLAN.assignments = [
     breakIt: ["Chunk size 64 vs 1024 tokens: predict which wins on recall@5 and which on answer quality, then measure.", "Put the gold chunk in the middle of 20 retrieved chunks: does accuracy drop (lost in the middle)?"],
     stretch: ["Query rewriting or HyDE, with the change in recall", "Late interaction (ColBERT-style MaxSim) over your chunks"] },
 
-  { id: "m7w1-vector", m: 7, w: 1, track: true, title: "Vector search internals: IVF, PQ, HNSW", hours: 6, kit: "assignments/m07-w1-vector-index",
+  { id: "m7w1-vector", wk: "54", track: true, title: "Vector search internals: IVF, PQ, HNSW", hours: 6, kit: "assignments/m07-w1-vector-index",
     goal: "Answer \"which index for 100M vectors, and why?\" from code you wrote.",
     tasks: [
       "Make the kit's tests pass: brute force + recall, kmeans, IVF with nprobe, PQ (encode, decode, ADC tables), pq_rerank, NSW search with ef.",
@@ -537,7 +536,7 @@ PLAN.assignments = [
     breakIt: ["Train IVF on 1% of the data from a different distribution: what happens to recall?", "PQ with 4 sub-quantizers vs 32: recall and memory."],
     stretch: ["Filtered search: why pre-filtering vs post-filtering changes recall, and how vector databases handle it"] },
 
-  { id: "m7w4-serving", m: 7, w: 4, track: true, title: "LLM serving engineering: caches, limits, retries, batching, cascades", hours: 7, kit: "assignments/m07-w4-serving-eng",
+  { id: "m7w4-serving", wk: "55", track: true, title: "LLM serving engineering: caches, limits, retries, batching, cascades", hours: 7, kit: "assignments/m07-w4-serving-eng",
     goal: "Build the plumbing around an LLM, then ship a real service and load-test it.",
     tasks: [
       "Make the kit's tests pass: LRUCache with TTL, SemanticCache, TokenBucket, backoff + retry, bounded_gather.",
@@ -552,7 +551,7 @@ PLAN.assignments = [
     breakIt: ["Retry on 4xx too and replay a bad request 5 times: what did it cost?", "Set the semantic-cache threshold to 0.8 and find a false hit."],
     stretch: ["Prefix caching: share the system prompt's KV across requests and measure time to first token"] },
 
-  { id: "m8w4-vlm", m: 8, w: 4, track: true, title: "Vision-language models: projector, loss masking, VQ, guidance", hours: 7, kit: "assignments/m08-w4-vlm",
+  { id: "m8w4-vlm", wk: "49", track: true, title: "Vision-language models: projector, loss masking, VQ, guidance", hours: 7, kit: "assignments/m08-w4-vlm",
     goal: "Connect a vision encoder to an LLM (LLaVA-style) and know the generative tricks multimodal interviews ask about.",
     tasks: [
       "Make the kit's tests pass: patchify (a strided conv), 2-D sin-cos positions, PatchEmbed with [CLS], the LLaVA-1.5 projector.",
@@ -566,7 +565,7 @@ PLAN.assignments = [
     breakIt: ["Leave the image and prompt tokens in the loss: what does the model learn to do?", "Guidance scale 1, 3, 7 and 15 on your M8 W3 DDPM: where do samples go wrong?"],
     stretch: ["Replace the MLP projector with a Perceiver resampler (64 latents) and compare tokens per image vs accuracy"] },
 
-  { id: "m9w1-rlenv", m: 9, w: 1, track: true, title: "RL environments and verifiers that can't be gamed", hours: 7, kit: "assignments/m09-w1-rl-env",
+  { id: "m9w1-rlenv", wk: "57", track: true, title: "RL environments and verifiers that can't be gamed", hours: 7, kit: "assignments/m09-w1-rl-env",
     goal: "Build environments and verifiers for RL on LLMs, a fast-growing kind of RL work at frontier labs, and learn to spot reward hacking.",
     tasks: [
       "Make the kit's tests pass: InventoryEnv with a state-based verify, run_tests with a fresh python -I subprocess per test and a timeout, CodeEnv with visible and hidden tests.",
@@ -580,7 +579,7 @@ PLAN.assignments = [
     breakIt: ["Compare stdout strings instead of parsed JSON: which hack now gets full reward?", "Remove the timeout and submit an infinite loop."],
     stretch: ["A multi-turn environment with a simulated user (τ-bench style), scored with pass^k over 5 trials"] },
 
-  { id: "m9w2-guardrails", m: 9, w: 2, track: true, title: "Guardrails: PII redaction, prompt injection, tool policies", hours: 6, kit: "assignments/m09-w2-guardrails",
+  { id: "m9w2-guardrails", wk: "58", track: true, title: "Guardrails: PII redaction, prompt injection, tool policies", hours: 6, kit: "assignments/m09-w2-guardrails",
     goal: "Defend an LLM app with layers of plain, tested code: the model proposes, the policy decides.",
     tasks: [
       "Make the kit's tests pass: luhn_valid + redact, strip_hidden + injection_flags, wrap_untrusted.",
@@ -594,7 +593,7 @@ PLAN.assignments = [
     breakIt: ["Remove NFKC normalization and get past your injection rule with full-width letters.", "Allow ../ in a path and read a file outside the sandbox."],
     stretch: ["A canary string in the system prompt to detect prompt extraction in logs"] },
 
-  { id: "m9w3-mlops", m: 9, w: 3, track: true, title: "Monitoring and safe rollout: drift, calibration, A/B tests, canaries", hours: 6, kit: "assignments/m09-w3-mlops-monitoring",
+  { id: "m9w3-mlops", wk: "59", track: true, title: "Monitoring and safe rollout: drift, calibration, A/B tests, canaries", hours: 6, kit: "assignments/m09-w3-mlops-monitoring",
     goal: "Catch quiet failures in production: drifting inputs, wrong confidence, and releases that are worse than they look.",
     tasks: [
       "Make the kit's tests pass: psi, ks_statistic + ks_pvalue, chi2_stat, page_hinkley.",
@@ -609,7 +608,7 @@ PLAN.assignments = [
     breakIt: ["PSI with 100 bins on 500 samples: what happens to the false-alarm rate?", "Peek at an A/B test every day and stop at the first p < 0.05. Simulate the false-positive rate."],
     stretch: ["Sequential testing (always-valid p-values) so you can peek safely"] },
 
-  { id: "m9w4-detect", m: 9, w: 4, track: true, title: "Object detection: IoU, NMS, mAP, focal loss", hours: 6, kit: "assignments/m09-w4-cv-detection",
+  { id: "m9w4-detect", wk: "49", track: true, title: "Object detection: IoU, NMS, mAP, focal loss", hours: 6, kit: "assignments/m09-w4-cv-detection",
     goal: "Write everything in a detector except the backbone, then train one and evaluate it with your own mAP.",
     tasks: [
       "Make the kit's tests pass: box_iou, nms, batched_nms, match_detections, average_precision, mean_ap.",
@@ -623,7 +622,7 @@ PLAN.assignments = [
     breakIt: ["Skip NMS before evaluation: what happens to precision and mAP?", "Clip each parameter's gradient separately instead of globally, and compare the update direction."],
     stretch: ["Export to ONNX, run it with ONNX Runtime, and compare latency in fp32 vs fp16"] },
 
-  { id: "m10w1-sysdesign", m: 10, w: 1, track: true, title: "System-design marathon: the structured LLM-era designs", hours: 8,
+  { id: "m10w1-sysdesign", wk: "48", track: true, title: "System-design marathon: the structured LLM-era designs", hours: 8,
     goal: "Run the structured designs on the Drills page under interview conditions, so the onsite feels like a repeat.",
     tasks: [
       "Do 2 designs a day this week, 45 minutes each, out loud, on paper or a whiteboard, using the 16-checkpoint template. Finish the rest next week before your loops.",
@@ -636,7 +635,7 @@ PLAN.assignments = [
     breakIt: [], stretch: ["Record one design on video and watch it back"] },
 
   // Interview-readiness additions: quiz math, debugging, JAX, practical OA, concurrency, recsys
-  { id: "m1w3-prob", m: 1, w: 3, track: true, title: "Probability, sampling and EM: the quiz-round math", hours: 5, kit: "assignments/m01-w3-prob-sampling",
+  { id: "m1w3-prob", wk: "7", track: true, title: "Probability, sampling and EM: the quiz-round math", hours: 5, kit: "assignments/m01-w3-prob-sampling",
     goal: "Answer probability and statistics questions fast and correctly, and code the estimators and samplers that research loops (Google DeepMind's quiz rounds especially) ask about.",
     tasks: [
       "Make the kit's tests pass: gaussian_mle, normal_posterior, beta_binomial, sample_exponential, rejection_sample, importance_estimate (plain and self-normalized), effective_sample_size, reservoir_sample.",
@@ -650,34 +649,34 @@ PLAN.assignments = [
     breakIt: ["Importance sampling with a proposal narrower than the target: watch the effective sample size collapse.", "Run EM in probability space instead of log space with 50 dimensions: where does it underflow?"],
     stretch: ["Variational inference for the same mixture: derive the ELBO and compare with EM"] },
 
-  { id: "m3w3-bughunt", m: 3, w: 3, track: true, title: "Bug hunt: 14 silent bugs in a GPT training script", hours: 4, kit: "assignments/m03-w3-bug-hunt",
+  { id: "m3w3-bughunt", wk: "17", track: true, title: "Bug hunt: 14 silent bugs in a GPT training script", hours: 4, kit: "assignments/m03-w3-bug-hunt",
     goal: "Get fast at the debugging round: find bugs that never crash but quietly ruin training, and say what each one would do to a loss curve.",
     tasks: [
       "First pass, 45-minute timer: read gpt_train.py function by function and say each tensor's shape and meaning out loud. Write down every suspect line before running anything.",
       "Run the tests. Fix each bug with the smallest change; never rewrite a function.",
       "For each of the 14 bugs, one line in BUGS.md: the symptom in a real run (loss too low, NaNs at step 2k, eval better than train, samples repeat…).",
-      "Plant 3 bugs of your own in your Month 3 GPT and trade with a peer or the tutor. Time how long they take.",
+      "Plant 3 bugs of your own in your unit 3 GPT and trade with a peer or the tutor. Time how long they take.",
     ],
     deliverables: ["fixed gpt_train.py passing the kit tests", "BUGS.md with 14 symptoms", "your 3 planted bugs and the time a peer needed"],
     acceptance: ["All tests pass with minimal diffs", "Each bug's symptom is specific enough that you would recognize it on a loss curve"],
-    breakIt: ["Put one bug back at a time and train 200 steps of your Month 3 GPT. Which bugs are visible in the loss, and which only in samples or eval?"],
+    breakIt: ["Put one bug back at a time and train 200 steps of your unit 3 GPT. Which bugs are visible in the loss, and which only in samples or eval?"],
     stretch: ["Add assertions and a 'overfit one batch' smoke test to your own training script so these bugs fail loudly"] },
 
-  { id: "m4w3-jax", m: 4, w: 3, track: true, title: "JAX and TPUs: from grad to shard_map", hours: 6, kit: "assignments/m04-w3-jax",
+  { id: "m4w3-jax", wk: "23", track: true, title: "JAX and TPUs: from grad to shard_map", hours: 6, kit: "assignments/m04-w3-jax",
     goal: "Write the functional JAX style fluently (Google DeepMind's stack) and reason about sharding the way the TPU scaling book does.",
     tasks: [
       "Make the kit's tests pass: loss_and_grads on pytrees, per_example_grads with vmap, sgd_update with tree_map, a jitted train step, dropout with PRNG keys.",
       "attention in jax.numpy, then scan_cumsum and rnn_forward with lax.scan.",
       "Sharding on 8 simulated devices: make_mesh, shard_batch, replicate, and dp_grads with shard_map + lax.pmean. Check it equals the single-device gradient.",
-      "Port your Month 3 attention block to JAX and match your PyTorch output to 1e-5.",
+      "Port your unit 3 attention block to JAX and match your PyTorch output to 1e-5.",
       "Read 'How to Scale Your Model' on rooflines and TPUs. Write the arithmetic intensity of a (B·T, D) × (D, 4D) matmul in bf16 and say when it is compute-bound on a TPU v5e.",
     ],
     deliverables: ["jax_basics.py passing the kit tests", "your attention block in JAX with the parity check", "a half-page note: pmap vs jit with shardings vs shard_map"],
     acceptance: ["Kit tests pass (they need jax[cpu])", "dp_grads equals the single-device gradient", "You can explain why JAX needs explicit PRNG keys"],
     breakIt: ["Call a jitted function with a Python int that changes every step: count the recompilations.", "Forget to split a PRNG key and reuse it for two dropout layers: what correlation appears?"],
-    stretch: ["Train your Month 3 GPT in JAX with Flax NNX or Equinox on a free Colab or Kaggle TPU"] },
+    stretch: ["Train your unit 3 GPT in JAX with Flax NNX or Equinox on a free Colab or Kaggle TPU"] },
 
-  { id: "m6w2-practical", m: 6, w: 2, track: true, title: "Practical coding, OA style: one problem, four levels", hours: 6, kit: "assignments/m06-w2-practical-oa",
+  { id: "m6w2-practical", wk: "33", track: true, title: "Practical coding, OA style: one problem, four levels", hours: 6, kit: "assignments/m06-w2-practical-oa",
     goal: "Pass the timed practical online assessment and the 'add a requirement every 15 minutes' onsite rounds that OpenAI and Anthropic use.",
     tasks: [
       "InMemoryDB, all 4 levels in one 90-minute sitting: set/get/delete, scans and prefix scans, timestamps with TTLs, backup and restore. Read each level's tests only after the previous level is green.",
@@ -691,13 +690,13 @@ PLAN.assignments = [
     breakIt: ["Implement TTL as 'expires at ts + ttl inclusive' and find the test that catches it.", "Restore a backup without re-anchoring TTLs: which keys come back already expired?"],
     stretch: ["Do two of the staged problems on the Drills page (rate limiter, job scheduler) under the same timer"] },
 
-  { id: "m7w2-concurrency", m: 7, w: 2, track: true, title: "Concurrency and profiling: threads, asyncio, traces", hours: 5, kit: "assignments/m07-w2-concurrency",
+  { id: "m7w2-concurrency", wk: "33", track: true, title: "Concurrency and profiling: threads, asyncio, traces", hours: 5, kit: "assignments/m07-w2-concurrency",
     goal: "Write correct concurrent Python live (queues, locks, async crawlers) and turn profiler output into something you can read: the practical rounds for serving and infra roles.",
     tasks: [
       "Make the kit's tests pass: BoundedBlockingQueue with a Condition, parallel_map with ordered results and propagated errors, transfer with lock ordering.",
       "crawl with asyncio: a semaphore bounds in-flight fetches, dedup, same-host filter, page budget, failures skipped. The test measures your peak concurrency.",
       "gather_with_timeout with per-task timeouts and cancellation, then samples_to_trace from sampled stacks (recursion included).",
-      "Profile your Month 6 data loader or eval harness with cProfile and py-spy. Name the top 3 costs and fix one.",
+      "Profile your unit 6 data loader or eval harness with cProfile and py-spy. Name the top 3 costs and fix one.",
       "Out loud: the GIL; when threads still help; threads vs processes vs asyncio for tokenization, API calls and feeding a GPU.",
     ],
     deliverables: ["concurrency.py passing the kit tests", "a before/after profile of one of your own programs", "a 5-line answer to 'why did this deadlock' for the naive transfer"],
@@ -705,7 +704,7 @@ PLAN.assignments = [
     breakIt: ["Remove the lock ordering and run opposite transfers in 50 threads: reproduce the deadlock.", "Use notify() instead of notify_all() with several producers and consumers: can it hang?"],
     stretch: ["Rewrite parallel_map with multiprocessing and compare on a CPU-bound tokenizer"] },
 
-  { id: "m8w1-recsys", m: 8, w: 1, track: true, title: "Recommender systems: retrieval, ranking, re-ranking", hours: 6, kit: "assignments/m08-w1-recsys",
+  { id: "m8w1-recsys", wk: "56", track: true, title: "Recommender systems: retrieval, ranking, re-ranking", hours: 6, kit: "assignments/m08-w1-recsys",
     goal: "Know the recommendation funnel from the math up, because Meta's ML design rounds (feed, ads, reels) and Google's (YouTube, Search) are built on it.",
     tasks: [
       "Retrieval: als, sample_negatives (popularity^0.75), in_batch_softmax with hand-written gradients and the logQ correction, bpr_loss.",
@@ -718,4 +717,338 @@ PLAN.assignments = [
     acceptance: ["Kit tests pass", "You can explain NE, calibration and why popular items need the logQ correction"],
     breakIt: ["Train the two-tower without logQ correction: which items take over the top of the list?", "Compute NE on a model that predicts the base rate for everyone: what number do you get, and why?"],
     stretch: ["Add a multi-task ranking head (click, like, share) and weight the tasks in the final score"] },
+
+  /* ---------------------------------------------------------------- Phase 2 + new unit exits */
+  {
+    id: "p2-vae", wk: "48", title: "VAE from the ELBO up", hours: 6, kit: "assignments/p2-generative",
+    goal: "A VAE on MNIST, with every term of its loss tested first.",
+    tasks: [
+      "Kit first, vae.py: reparameterize, gaussian_logpdf, kl_to_standard_normal, kl_gaussians, bernoulli_log_lik, elbo, log_mean_exp, iwae_bound. Run pytest test_vae.py.",
+      "PyTorch: an MLP encoder (μ, log σ²) and decoder on MNIST with latent size 2 and 16, trained on your ELBO.",
+      "β-VAE with β in {0.5, 1, 4}: plot reconstruction against KL (the rate–distortion curve).",
+      "A latent traversal grid for the 2-D model; the IWAE bound with k = 1, 5, 50 on the test set.",
+    ],
+    deliverables: ["vae.py passing the kit tests", "rate–distortion plot", "latent traversal grid"],
+    acceptance: ["Kit tests pass", "The IWAE bound tightens as k grows", "Test ELBO reported in nats"],
+    breakIt: ["Make the decoder much stronger, or drop KL annealing, and watch posterior collapse: the KL per latent dimension goes to 0."],
+    stretch: ["KL annealing schedule", "A conditional VAE on the digit labels"],
+  },
+  {
+    id: "p2-flows", wk: "51", title: "Normalizing flows: exact likelihood", hours: 5, kit: "assignments/p2-generative",
+    goal: "A RealNVP-style coupling flow on 2-D data: exact log-likelihood, sampling by inversion.",
+    tasks: [
+      "Kit first, flows.py: standard_normal_logpdf, coupling_forward, coupling_inverse, flow_sample, flow_log_prob, planar_forward. Run pytest test_flows.py.",
+      "PyTorch: 6–8 affine coupling layers (alternating masks) on two moons; train by maximum likelihood.",
+      "Plot the learned density on a grid and 2,000 samples next to the data.",
+      "Check the inverse numerically: x → z → x within 1e-5.",
+    ],
+    deliverables: ["flows.py passing the kit tests", "density and sample plots"],
+    acceptance: ["Kit tests pass", "Samples cover both moons", "The log-determinant matches a brute-force Jacobian on a few points"],
+    breakIt: ["Remove the tanh on the scale network's output and watch training blow up."], stretch: ["A planar flow as a VAE posterior"],
+  },
+  {
+    id: "p2-gan", wk: "53", title: "GANs: the minimax game and WGAN-GP", hours: 5, kit: "assignments/p2-generative",
+    goal: "Train a GAN on 2-D mixtures, watch mode collapse, then fix it with a WGAN-GP critic.",
+    tasks: [
+      "Kit first, gan.py: softplus, bce_with_logits, d_loss, g_loss_minimax, g_loss_nonsaturating, optimal_discriminator, gan_value, js_divergence, interpolate, gradient_penalty, wgan_critic_loss. Run pytest test_gan.py.",
+      "PyTorch: a GAN on 8 Gaussians in a ring with the non-saturating loss; snapshot samples every 500 steps.",
+      "Count covered modes over training; make it collapse on purpose (a small generator, a strong discriminator).",
+      "Swap in a WGAN-GP critic (λ = 10, 5 critic steps per generator step) and compare mode coverage.",
+    ],
+    deliverables: ["gan.py passing the kit tests", "mode-coverage plot for both GANs"],
+    acceptance: ["Kit tests pass", "WGAN-GP covers at least 7 of 8 modes"],
+    breakIt: ["Use the minimax generator loss from the start: gradients vanish while the discriminator wins."],
+    stretch: ["Spectral normalization instead of the gradient penalty"],
+  },
+  {
+    id: "p2-score", wk: "55", title: "Score matching, Langevin and flow matching", hours: 6, kit: "assignments/p2-generative",
+    goal: "Sample 2-D data with a learned score and annealed Langevin, then with flow matching.",
+    tasks: [
+      "Kit first, score.py: gaussian_score, gmm_score, dsm_target, dsm_loss, langevin, annealed_langevin, vp_marginal, euler_maruyama, cfm_pair, euler_sample. Run pytest test_score.py.",
+      "PyTorch: a noise-conditional score network trained with denoising score matching at 10 noise levels; sample with annealed Langevin.",
+      "Show that plain Langevin at one noise level gets the mode weights wrong and annealing fixes them.",
+      "Flow matching: train a velocity field on (x0, x1) pairs; sample with 1, 4 and 32 Euler steps.",
+    ],
+    deliverables: ["score.py passing the kit tests", "sample plots for Langevin, annealed Langevin and flow matching"],
+    acceptance: ["Kit tests pass", "Mode weights within 0.05 of the truth with annealing"],
+    breakIt: ["Train with a single small σ: the score is wrong far from the data and sampling stalls."],
+    stretch: ["Probability-flow ODE sampling of your DSM model"],
+  },
+  {
+    id: "p2-blr", wk: "56", title: "Bayesian linear regression and Thompson sampling", hours: 5, kit: "assignments/p2-bayes",
+    goal: "Posterior predictive bands that widen away from the data, and the evidence choosing the model.",
+    tasks: [
+      "Kit first, blr.py: beta_bernoulli_update, thompson_bandit, gaussian_mean_posterior, blr_posterior, blr_predictive, blr_log_evidence. Run pytest test_blr.py.",
+      "Fit polynomial features of degree 1–9 to 20 noisy points; plot the predictive mean ± 2σ for degree 3.",
+      "Plot the log evidence against degree: it peaks near the true degree with no validation set.",
+      "Thompson sampling against ε-greedy on a 5-arm Bernoulli bandit: regret curves over 20 seeds.",
+    ],
+    deliverables: ["blr.py passing the kit tests", "predictive band plot", "evidence vs degree plot"],
+    acceptance: ["Kit tests pass", "The bands widen outside the training range"],
+    breakIt: ["Set the prior precision α to 1e-8 and watch high degrees overfit and the evidence collapse."],
+    stretch: ["Empirical Bayes: maximize the evidence over α and β"],
+  },
+  {
+    id: "p2-gp", wk: "57", title: "Gaussian processes from a Cholesky solve", hours: 5, kit: "assignments/p2-bayes",
+    goal: "GP regression with a stable solve, and hyperparameters fitted by the marginal likelihood.",
+    tasks: [
+      "Kit first, gp.py: rbf_kernel, gp_posterior, gp_log_marginal, sample_prior, fit_lengthscale. Run pytest test_gp.py.",
+      "Plot prior samples for three lengthscales, then the posterior on 10 points.",
+      "Plot the log marginal likelihood against lengthscale and mark the fitted value.",
+      "Time the Cholesky solve for n = 500, 1000, 2000: confirm the O(n³) cost.",
+    ],
+    deliverables: ["gp.py passing the kit tests", "prior/posterior plots", "marginal-likelihood curve"],
+    acceptance: ["Kit tests pass", "The fitted lengthscale is close to the one that generated the data"],
+    breakIt: ["Remove the jitter on the diagonal and duplicate a training input: Cholesky fails."],
+    stretch: ["A GP classifier with the Laplace approximation"],
+  },
+  {
+    id: "p2-mcmc", wk: "58", title: "MCMC: Metropolis vs HMC on a banana", hours: 5, kit: "assignments/p2-bayes",
+    goal: "Two samplers on a hard posterior, compared by effective sample size, not by eye.",
+    tasks: [
+      "Kit first, mcmc.py: metropolis, leapfrog, hmc, gibbs_bivariate_normal, autocorr, ess. Run pytest test_mcmc.py.",
+      "Run both samplers on the banana-shaped target; trace plots and autocorrelation plots.",
+      "Report ESS per 1,000 gradient-or-density evaluations for each sampler.",
+      "Tune the Metropolis step to about 25–40% acceptance and the HMC step to about 65–80%.",
+    ],
+    deliverables: ["mcmc.py passing the kit tests", "trace and autocorrelation plots", "ESS table"],
+    acceptance: ["Kit tests pass", "HMC's ESS is at least 3× Metropolis's"],
+    breakIt: ["Give leapfrog too large a step: the energy error grows and acceptance falls to 0."], stretch: ["NUTS-style trajectory length doubling"],
+  },
+  {
+    id: "p2-vi", wk: "59", title: "Variational inference: CAVI and reparameterized VI", hours: 5, kit: "assignments/p2-bayes",
+    goal: "Two kinds of VI, and how their answers differ from MCMC.",
+    tasks: [
+      "Kit first, vi.py: kl_gaussian_1d, cavi_gaussian, cavi_gmm, elbo_diag, advi, logreg_grad_logp. Run pytest test_vi.py.",
+      "CAVI for the Bayesian Gaussian mixture: plot the ELBO per sweep (it never decreases).",
+      "Reparameterized VI for Bayesian logistic regression; compare its marginals with your HMC samples.",
+      "Show mean-field VI's overconfidence on a correlated Gaussian.",
+    ],
+    deliverables: ["vi.py passing the kit tests", "ELBO curve", "VI vs HMC marginal plot"],
+    acceptance: ["Kit tests pass", "The VI posterior variance is smaller than HMC's on correlated parameters"],
+    breakIt: ["Use one Monte Carlo sample and a large learning rate: the ELBO estimate is too noisy to converge."],
+    stretch: ["A full-rank Gaussian family instead of mean field"],
+  },
+  {
+    id: "p2-bc", wk: "61", title: "Imitation learning: behavior cloning vs DAgger", hours: 10, kit: "assignments/p2-deeprl",
+    goal: "See compounding errors happen, then fix them by labelling the learner's own states.",
+    tasks: [
+      "Read envs.py (complete). Kit, bc.py: fit_tabular_policy, rollout, behavior_cloning, dagger, evaluate. Run pytest test_bc.py.",
+      "On the slippery gridworld, plot cost against horizon for the expert, BC and DAgger (5 seeds).",
+      "Plot the fraction of visited states that BC never saw in its data, against horizon.",
+      "Repeat with a neural policy on a continuous task (gymnasium's Pendulum or a car-racing clone) using recorded expert rollouts.",
+    ],
+    deliverables: ["bc.py passing the kit tests", "cost vs horizon plot"],
+    acceptance: ["Kit tests pass", "DAgger is within 10% of the expert; BC's gap grows with the horizon"],
+    breakIt: ["Remove the slip: BC matches the expert, and you can explain why."],
+    stretch: ["The T² vs T error bound from CS285 L2, checked against your curve"],
+  },
+  {
+    id: "p2-dqn", wk: "62", title: "DQN and Double DQN", hours: 12, kit: "assignments/p2-deeprl",
+    goal: "A DQN that solves CartPole, and a measurement of Q over-estimation with and without Double DQN.",
+    tasks: [
+      "Kit first, dqn.py: ReplayBuffer, td_targets, double_dqn_targets, linear_epsilon, epsilon_greedy, huber, value_iteration, q_learning, max_bias. Run pytest test_dqn.py.",
+      "PyTorch: DQN on CartPole-v1 with your buffer, a target network (sync every 500 steps) and the Huber loss.",
+      "Switch to Double DQN; log the mean predicted Q against the Monte Carlo return for both.",
+      "Plot episode return over 3 seeds for each.",
+    ],
+    deliverables: ["dqn.py passing the kit tests", "return curves", "Q over-estimation plot"],
+    acceptance: ["Kit tests pass", "Average return ≥ 475 over 100 episodes", "Double DQN's Q estimates sit closer to the real returns"],
+    breakIt: ["Remove the target network (or the replay buffer) and watch training oscillate or diverge."],
+    stretch: ["Dueling heads", "Prioritized replay"],
+  },
+  {
+    id: "p2-mbrl", wk: "63", title: "Model-based RL: learn a model, plan with MPC", hours: 10, kit: "assignments/p2-deeprl",
+    goal: "Fit dynamics from random data, then control with random shooting and CEM inside MPC.",
+    tasks: [
+      "Kit first, mbrl.py: fit_linear_dynamics, linear_model, sequence_cost, random_shooting, cem, mpc, fit_ensemble, disagreement. Run pytest test_mbrl.py.",
+      "PyTorch: an MLP dynamics model on Pendulum-v1 from 10k random transitions (predict the state change).",
+      "MPC with random shooting and with CEM (horizon 15); compare returns at an equal number of model calls.",
+      "An ensemble of 5 models: plot disagreement against prediction error on held-out data.",
+    ],
+    deliverables: ["mbrl.py passing the kit tests", "MPC return comparison", "disagreement vs error plot"],
+    acceptance: ["Kit tests pass", "CEM-MPC swings up and balances Pendulum"],
+    breakIt: ["Plan with a 50-step horizon: model errors compound and plans get exploited."],
+    stretch: ["MBPO-style short model rollouts feeding a model-free learner"],
+  },
+  {
+    id: "p2-offline", wk: "64", title: "Exploration and offline RL", hours: 10, kit: "assignments/p2-deeprl",
+    goal: "Regret curves for three exploration rules; then see naive offline Q-learning fail and CQL fix it.",
+    tasks: [
+      "Kit first, offline.py: ucb1, eps_greedy, thompson, offline_q (with cql_alpha), expectile_loss, expectile, awr_weights. Run pytest test_offline.py.",
+      "Regret curves for UCB1, ε-greedy and Thompson over 20 seeds; mark the log t growth.",
+      "Log a dataset from a cautious policy on the gridworld; compare greedy policies from naive offline Q and CQL by rolling them out.",
+      "Sweep cql_alpha and plot the return of the greedy policy.",
+    ],
+    deliverables: ["offline.py passing the kit tests", "regret curves", "naive vs CQL comparison"],
+    acceptance: ["Kit tests pass", "CQL's greedy actions all appear in the dataset"],
+    breakIt: ["Initialize Q optimistically with no CQL term: the greedy policy picks actions the data never tried."],
+    stretch: ["IQL on the same dataset with your expectile loss"],
+  },
+  {
+    id: "p2-sac", wk: "65", title: "Maximum-entropy RL: soft Q-learning and SAC", hours: 12, kit: "assignments/p2-deeprl",
+    goal: "The soft Bellman backup with a temperature sweep, then discrete SAC on CartPole.",
+    tasks: [
+      "Kit first, sac.py: soft_value, soft_policy, soft_bellman_target, soft_value_iteration, policy_entropy, tanh_gaussian_logprob, temperature_loss, polyak. Run pytest test_sac.py.",
+      "Soft value iteration on the chain MDP for α in {0.01, 0.1, 1}: plot policy entropy and return.",
+      "PyTorch: discrete SAC on CartPole-v1 (twin Q, Polyak targets, automatic temperature).",
+      "Plot α over training next to the policy entropy and the target entropy.",
+    ],
+    deliverables: ["sac.py passing the kit tests", "temperature sweep plot", "SAC return and α curves"],
+    acceptance: ["Kit tests pass", "SAC reaches an average return ≥ 450 on CartPole"],
+    breakIt: ["Fix α at 10: the policy stays near uniform and never solves the task."],
+    stretch: ["Continuous SAC on Pendulum with the tanh-Gaussian policy"],
+  },
+  {
+    id: "u10exit", wk: "66", title: "Unit 10 exit test: DQN from a blank file + CQL and SAC on a whiteboard", hours: 2,
+    goal: "DQN from a blank file in 60 minutes, then explain CQL and SAC on a whiteboard.",
+    tasks: [
+      "60 minutes, blank file, no notes: replay buffer, Q-network, target network, ε-greedy, Huber TD loss, training loop on CartPole.",
+      "Whiteboard, 10 minutes each: CQL (why naive offline Q fails, what the penalty does) and SAC (the soft Bellman target, the temperature loss).",
+    ],
+    deliverables: ["dqn_blank.py", "whiteboard photos or a recording"],
+    acceptance: ["CartPole return ≥ 200 within 60 minutes", "Both explanations given without notes"], breakIt: [], stretch: [],
+  },
+  {
+    id: "p2-vc", wk: "67", title: "Learning theory I: Hoeffding, dichotomies, the VC bound", hours: 10, kit: "assignments/p2-theory",
+    goal: "See why one hypothesis generalizes, why many need a VC argument, and how loose the bound is.",
+    tasks: [
+      "Kit, vc.py: ray_labelings, interval_labelings, growth_function, vc_dimension, sauer_bound, vc_bound, vc_sample_size, hoeffding_violation_rate, coin_experiment. Run pytest test_vc.py.",
+      "Run LFD's coin experiment; histogram ν_first, ν_rand and ν_min, and plot each against the Hoeffding bound.",
+      "Plot m_H(n) for rays and intervals next to 2^n and Sauer's bound.",
+      "Compute the VC bound for a GPT-sized model (parameters as a proxy for d) and write one paragraph on why it is vacuous.",
+    ],
+    deliverables: ["vc.py passing the kit tests", "coin experiment plots", "a one-page note on the GPT-sized bound"],
+    acceptance: ["Kit tests pass", "Your sample-size answer for d = 3, ε = δ = 0.1 is about 29,300"],
+    breakIt: ["Apply Hoeffding to ν_min as if it were one fixed coin and show where the bound is violated."],
+    stretch: ["The VC dimension of 2-D perceptrons by brute-force labelling"],
+  },
+  {
+    id: "p2-bounds", wk: "68", title: "Learning theory II: concentration and Rademacher complexity", hours: 10, kit: "assignments/p2-theory",
+    goal: "Compare Chebyshev, Hoeffding and the union bound, then estimate Rademacher complexity and check it against the analytic bounds.",
+    tasks: [
+      "Kit, bounds.py: chebyshev_bound, hoeffding_bound, hoeffding_n, finite_class_bound, rademacher_finite, massart_bound, rademacher_linear, rademacher_linear_bound, rademacher_generalization_bound. Run pytest test_bounds.py.",
+      "Plot the required n against δ for Chebyshev and Hoeffding.",
+      "Monte Carlo Rademacher for norm-bounded linear classes at n = 100…6400: confirm the 1/√n rate against the bound.",
+      "Estimate the empirical Rademacher complexity of small random-feature MLP classes of growing width (PyTorch or numpy).",
+    ],
+    deliverables: ["bounds.py passing the kit tests", "rate plots"],
+    acceptance: ["Kit tests pass", "The Monte Carlo estimate sits below the analytic bound, within 20%"],
+    breakIt: ["Estimate Rademacher complexity with 5 sign draws: the estimate is too noisy to show a rate."],
+    stretch: ["A margin bound for your linear classifier"],
+  },
+  {
+    id: "p2-convex", wk: "69", title: "Convex optimization I: sets, functions, projections, LPs", hours: 10, kit: "assignments/p2-theory",
+    goal: "Check convexity numerically, project onto the sets ML uses, and solve a tiny LP.",
+    tasks: [
+      "Kit, convex.py: is_psd, numerical_hessian, is_convex_on_samples, jensen_gap, project_simplex, project_ball, projected_gd, lp_by_vertices. Run pytest test_convex.py.",
+      "Classify ten functions as convex or not with your checker; prove two of them on paper.",
+      "Projected gradient descent onto the simplex: the closest distribution to a vector; plot the iterates.",
+      "Solve a 2-D LP by vertex enumeration and draw the feasible region with the optimum marked.",
+    ],
+    deliverables: ["convex.py passing the kit tests", "LP drawing"], acceptance: ["Kit tests pass", "Projections verified to be closest points"],
+    breakIt: ["Use the sampled Hessian test to 'prove' convexity of a non-convex function that is convex only near the origin."],
+    stretch: ["Check your LP answer with scipy.optimize.linprog"],
+  },
+  {
+    id: "p2-duality", wk: "70", title: "Convex optimization II: duality, KKT, Newton, barriers", hours: 10, kit: "assignments/p2-theory",
+    goal: "Close the duality gap on an LP and solve a QP with an interior-point method whose multipliers match the KKT ones.",
+    tasks: [
+      "Kit, duality.py: lp_dual_from_vertex, duality_gap, kkt_residuals, newton_backtracking, qp_eq_kkt, barrier_qp. Run pytest test_duality.py.",
+      "Derive the LP dual on paper, then check that the gap is zero at your week-69 solution.",
+      "Newton's method: plot log(f − f*) per iteration and point out the quadratic phase.",
+      "The barrier method on a small QP: plot the central path and the gap m/t per outer step.",
+    ],
+    deliverables: ["duality.py passing the kit tests", "Newton convergence plot", "central path plot"],
+    acceptance: ["Kit tests pass", "The barrier solution matches the KKT solve to 1e-6"],
+    breakIt: ["Start the barrier method from an infeasible point."],
+    stretch: ["The SVM dual from the KKT conditions, solved with your barrier method"],
+  },
+  {
+    id: "p2-coding", wk: "71", title: "Information theory: source and channel coding", hours: 10, kit: "assignments/p2-theory",
+    goal: "Compress with a model and protect bits on a noisy channel: the two halves of Shannon.",
+    tasks: [
+      "Kit, coding.py: huffman_code, expected_length, entropy_bits, arithmetic_encode, arithmetic_decode, model_code_length, binary_entropy, bsc_capacity, bsc, repetition_error, hamming74_encode, hamming74_decode. Run pytest test_coding.py.",
+      "Train a character bigram model on a book; arithmetic-code a chapter; compare bits per character with the model's cross-entropy.",
+      "Plot bit error rate against rate for repetition codes and Hamming(7,4) on a BSC with f = 0.1, with the capacity line.",
+      "Write one paragraph: why an LM's loss in bits is a compression rate.",
+    ],
+    deliverables: ["coding.py passing the kit tests", "compression table", "rate vs error plot"],
+    acceptance: ["Kit tests pass", "Arithmetic coding within 1% of the model's cross-entropy on the chapter"],
+    breakIt: ["Decode with a different model than you encoded with."], stretch: ["Compress the same chapter with your week-12 GPT as the model"],
+  },
+  {
+    id: "u11exit", wk: "72", title: "Unit 11 exit test: why big networks generalize + an LP dual", hours: 2,
+    goal: "Explain why over-parameterized networks generalize using three ideas from this unit, then derive an LP dual.",
+    tasks: [
+      "15-minute explanation, no notes: why the VC bound is vacuous for big networks, and three ideas that do better (Rademacher or norm-based bounds, implicit regularization, compression).",
+      "Derive the dual of min c·x s.t. Ax ≤ b on paper, state weak and strong duality, and check complementary slackness on a 2-D example.",
+    ],
+    deliverables: ["recording or notes", "the derivation"], acceptance: ["The derivation is correct closed-book"], breakIt: [], stretch: [],
+  },
+  {
+    id: "p2-ssm", wk: "73", title: "State-space models: S4-style SSM, selective scan, parallel scan", hours: 10, kit: "assignments/p2-arch",
+    goal: "An SSM whose recurrent and convolutional modes agree, Mamba's selective scan, and a parallel scan.",
+    tasks: [
+      "Kit, ssm.py: expm, discretize_zoh, discretize_bilinear, ssm_scan, ssm_kernel, causal_conv, s4d_kernel, selective_scan, sequential_scan, parallel_scan. Run pytest test_ssm.py.",
+      "Time recurrent vs FFT-convolution modes for L = 1k…64k.",
+      "PyTorch: a small S4D layer stack on sequential MNIST or a copying task; compare with an LSTM of similar size.",
+      "Show the selective scan forgetting: a large step at one position cuts off all earlier inputs.",
+    ],
+    deliverables: ["ssm.py passing the kit tests", "timing plot", "S4D vs LSTM results"],
+    acceptance: ["Kit tests pass", "Recurrent and convolutional outputs agree to 1e-9"],
+    breakIt: ["Use forward Euler with a large step: the discretized system becomes unstable."], stretch: ["A hardware-aware chunked scan in PyTorch"],
+  },
+  {
+    id: "p2-ssl", wk: "74", title: "Self-supervised learning: SimCLR, BYOL/DINO pieces, MAE masking", hours: 10, kit: "assignments/p2-arch",
+    goal: "The losses behind modern pretraining, then a tiny SimCLR with a linear probe.",
+    tasks: [
+      "Kit, ssl_losses.py: l2_normalize, log_softmax, nt_xent, info_nce, byol_loss, ema_update, dino_loss, update_center, mae_random_mask, ridge_probe. Run pytest test_ssl_losses.py.",
+      "PyTorch: a small ResNet with SimCLR on CIFAR-10 (crop, flip, color jitter) for 50–100 epochs.",
+      "Linear-probe the frozen encoder; compare with a randomly initialized encoder.",
+      "Sweep the temperature τ in {0.1, 0.5, 1.0} and the batch size.",
+    ],
+    deliverables: ["ssl_losses.py passing the kit tests", "probe accuracy table"],
+    acceptance: ["Kit tests pass", "The probe beats the random encoder by at least 20 points"],
+    breakIt: ["Remove the augmentations: the contrastive task becomes trivial and the features are useless."],
+    stretch: ["BYOL with your EMA update and no negatives"],
+  },
+  {
+    id: "p2-gnn", wk: "75", title: "Graph neural networks: GCN, GraphSAGE, GAT", hours: 10, kit: "assignments/p2-arch",
+    goal: "Three message-passing layers, tested for permutation equivariance, then node classification on Cora.",
+    tasks: [
+      "Kit, gnn.py: relu, normalized_adjacency, gcn_layer, sage_mean_layer, gat_attention, gat_layer, gin_layer, pagerank, wl_colors, wl_same. Run pytest test_gnn.py.",
+      "PyTorch, no graph library: GCN, GraphSAGE and GAT on Cora with the standard split.",
+      "A permutation test on your PyTorch layers: permute nodes, check the outputs permute the same way.",
+      "Over-smoothing: accuracy against depth (2 to 16 layers).",
+    ],
+    deliverables: ["gnn.py passing the kit tests", "Cora accuracy table", "depth plot"],
+    acceptance: ["Kit tests pass", "GCN reaches about 80% test accuracy on Cora"],
+    breakIt: ["Drop the self-loops from the normalized adjacency and compare."],
+    stretch: ["A GIN graph classifier; find two graphs it cannot tell apart"],
+  },
+  {
+    id: "p2-classic", wk: "76", title: "Classical ML depth: SVM by SMO, GDA, naive Bayes, PCA, ICA, GMM", hours: 12, kit: "assignments/p2-classic",
+    goal: "The CS229 classics from scratch, each checked against a closed form or a known answer.",
+    tasks: [
+      "Kit, classic.py: linear_kernel, rbf_kernel, smo_simplified, svm_decision, gda_fit, gda_proba, nb_fit, nb_predict_proba, pca_svd, whiten, fastica, gaussian_logpdf, gmm_em. Run pytest test_classic.py.",
+      "Plot the SVM margin and support vectors for linear and RBF kernels on 2-D data; sweep C.",
+      "FastICA on three mixed audio-like signals; plot the mixtures and the recovered sources.",
+      "GMM with EM: plot the log-likelihood per iteration and the fitted ellipses; compare with k-means.",
+    ],
+    deliverables: ["classic.py passing the kit tests", "SVM, ICA and GMM plots"],
+    acceptance: ["Kit tests pass", "Support vectors satisfy y f(x) = 1 within 0.02"],
+    breakIt: ["Run EM with a component collapsing onto one point and no regularization: the likelihood goes to infinity."],
+    stretch: ["The SVM dual solved with your week-70 barrier method; compare with SMO"],
+  },
+  {
+    id: "u12exit", wk: "78", title: "Unit 12 exit test: the twelve derivations + a research talk", hours: 4,
+    goal: "The twelve derivations closed-book, then present your flagship as a 30-minute research talk.",
+    tasks: [
+      "Closed-book, two sittings: backprop, softmax-CE gradient, attention FLOPs, Chinchilla, policy gradient, DPO, online softmax, ELBO, GP prediction, Bellman contraction, VC bound, SVM dual.",
+      "A 30-minute talk on your flagship: question, method, results, what failed, what's next. Record it and take questions from a peer or the AI Tutor.",
+    ],
+    deliverables: ["twelve derivations", "talk recording and slides"], acceptance: ["All twelve correct without notes", "The talk fits in 30 minutes"],
+    breakIt: [], stretch: [],
+  },
 ];

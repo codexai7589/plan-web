@@ -1,34 +1,34 @@
 /* DSA videos.
- * dsaLearn: concept lectures for each DSA week ("m.w" as in dsa.js; "0.0" = warm-up). Vizuara first.
+ * dsaLearn: concept lectures for each DSA week (keyed by week number as in dsa.js; "0" = warm-up). Vizuara first.
  * dsaVideo: one solution video per LeetCode slug. Watch it only after a 25-minute attempt.
  */
 window.PLAN = window.PLAN || {};
 
 PLAN.dsaLearn = {
-  "0.0": ["bc3_KmRUcGY", "j5Pr8uXdBQY", "F3OjqpXjn4I", "arvVeT_xwW4"],
-  "1.1": ["ops0bm1XzNk", "cSWigzTZKUs", "kPEBV0RsabI"],
-  "1.2": ["6fqAyHoYxa4", "l6wQ0eeASWw"],
-  "1.3": ["4LpY7nqobSo", "BbuE6F4h08A", "CIO7KovUHF0"],
-  "1.4": ["251qu-e28E8", "VhJ7-hLjgZI"],
-  "2.1": ["dgp7ik--EiE", "SdYXy8AqieM", "yZK8dwcCiVw", "o3oDlYqHp1o"],
-  "2.2": ["mjr9qzwnFTM", "hGd0mqxe2NE", "Zknjg2T8pvk", "WpP9aA2Qznk"],
-  "2.3": ["pdaqPPLEiy8", "LyFqhn4rSNw"],
-  "3.1": ["_ANrF3FJm7I", "jmy0LaGET1I", "eD3tmO66aBA"],
-  "3.2": ["EoAsWbO7sqg", "p7-9UvDQZ3w", "cX_kPV_foZc"],
-  "3.3": ["f-sj7I5oXEI", "9TJYWh0adfk", "E2v9hBgG6gE"],
-  "3.4": ["wptevk0bshY"],
-  "4.1": ["M3_pLsDdeuU", "-tgVpUgsQ5k", "Qzf1a--rhp8"],
-  "4.2": ["5lZ0iJMrUMk", "73sneFXuTEg", "WAOfKpxYHR8"],
-  "4.3": ["k-2vHVefuk4", "X_cZi2hdBCY", "AxNNVECce8c", "eQCS_v3bw0Q"],
-  "4.4": ["YK78FU5Ffjw", "i05Ju7AftcM"],
-  "5.1": ["tyB0ztf0DNY", "mLfjzJsN8us", "GrMBfJNk_NY"],
-  "5.3": ["sdE0A2Oxofw", "fWX9xDmIzRI", "NPZn9jBrX8U", "ekcwMsSIzVc"],
-  "5.4": ["GqOmJHQZivw", "fJaKO8FbDdo"],
-  "6.2": ["V6H1qAeB-l4", "ZSPjZuZWCME", "mJcZjjKzeqk"],
-  "6.3": ["ibjEGG7ylHk", "aBxjDBC4M1U"],
-  "6.4": ["-vu34sct1g8"],
-  "7.3": ["KMBvBjLMazk"],
-  "7.4": ["Fc2228EZTUA", "x-NnXDCeOpA"],
+  "0": ["bc3_KmRUcGY", "j5Pr8uXdBQY", "F3OjqpXjn4I", "arvVeT_xwW4"],
+  "1": ["ops0bm1XzNk", "cSWigzTZKUs", "kPEBV0RsabI"],
+  "2": ["6fqAyHoYxa4", "l6wQ0eeASWw"],
+  "3": ["4LpY7nqobSo", "BbuE6F4h08A", "CIO7KovUHF0"],
+  "4": ["251qu-e28E8", "VhJ7-hLjgZI"],
+  "6": ["dgp7ik--EiE", "SdYXy8AqieM", "yZK8dwcCiVw", "o3oDlYqHp1o"],
+  "8": ["mjr9qzwnFTM", "hGd0mqxe2NE", "Zknjg2T8pvk", "WpP9aA2Qznk"],
+  "9": ["pdaqPPLEiy8", "LyFqhn4rSNw"],
+  "11": ["_ANrF3FJm7I", "jmy0LaGET1I", "eD3tmO66aBA"],
+  "12": ["EoAsWbO7sqg", "p7-9UvDQZ3w", "cX_kPV_foZc"],
+  "14": ["f-sj7I5oXEI", "9TJYWh0adfk", "E2v9hBgG6gE"],
+  "15": ["wptevk0bshY"],
+  "16": ["M3_pLsDdeuU", "-tgVpUgsQ5k", "Qzf1a--rhp8"],
+  "17": ["5lZ0iJMrUMk", "73sneFXuTEg", "WAOfKpxYHR8"],
+  "20": ["k-2vHVefuk4", "X_cZi2hdBCY", "AxNNVECce8c", "eQCS_v3bw0Q"],
+  "21": ["YK78FU5Ffjw", "i05Ju7AftcM"],
+  "22": ["tyB0ztf0DNY", "mLfjzJsN8us", "GrMBfJNk_NY"],
+  "24": ["sdE0A2Oxofw", "fWX9xDmIzRI", "NPZn9jBrX8U", "ekcwMsSIzVc"],
+  "26": ["GqOmJHQZivw", "fJaKO8FbDdo"],
+  "28": ["V6H1qAeB-l4", "ZSPjZuZWCME", "mJcZjjKzeqk"],
+  "29": ["ibjEGG7ylHk", "aBxjDBC4M1U"],
+  "30": ["-vu34sct1g8"],
+  "35": ["KMBvBjLMazk"],
+  "37": ["Fc2228EZTUA", "x-NnXDCeOpA"],
 };
 
 PLAN.dsaVideo = {

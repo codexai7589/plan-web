@@ -14,7 +14,7 @@ PyTorch; this kit teaches the functional style:
    `shard_map` + `lax.pmean`: data-parallel gradients with an explicit all-reduce. That's your
    week's DDP-from-scratch, written the JAX way.
 
-Then port your Month 3 GPT's attention block to JAX and check it against your PyTorch version to 1e-5.
+Then port your unit-3 GPT's attention block to JAX and check it against your PyTorch version to 1e-5.
 Read chapters 1–3 of the scaling book (rooflines, TPUs, sharded matmuls) alongside this week's
 distributed-training lectures.
 

@@ -1,28 +1,40 @@
-# AI Research Engineer Plan: Jan 4 – Oct 31, 2027
+# AI Research Engineer Plan: 78 dated weeks, Jan 4, 2027 – Jul 2, 2028
 
-A personal course website for the 10-month plan, laid out like an online course: the week-by-week outline on the
-left, the lesson (a video, the readings, the assignment, a project, the DSA set) on the right.
+A personal course website laid out like an online course: the week-by-week outline on the left, the lesson
+(the week's math, a video, the readings, the assignment, a project, the DSA set, the self-check) on the right.
 
-- **The course:** 544 videos placed week by week, in watching order (266 core, about 230 hours, plus optional depth),
-  from a library of 799. **Vizuara** is the core teacher (258 of the course videos), with Karpathy, Stanford CS336,
-  GPU MODE, 3Blue1Brown, Umar Jamil and others where they are the best source. Every video has a note on why to
-  watch it and what to focus on, and plays inside the site (except 24 Stanford lectures, see the end of this page). Every week and every applied
-  track has at least one long, in-depth lecture (40+ minutes) among its core videos, not only short explainers.
+- **78 dated weeks in 12 units, 20 hours a week.** Phase 1, *Interview-ready*: weeks 1–46 (Jan 4 → Nov 21, 2027).
+  Interview season: weeks 47–60 (Nov 22, 2027 → Feb 27, 2028), with Phase 2 at half pace. Phase 2, *Mastery*:
+  weeks 61–78 (Feb 28 → Jul 2, 2028). An optional setup week (Dec 14, 2026 – Jan 3, 2027) comes first.
+- **Urgency:** every week is due on its Sunday. The home page shows "Week X of 78 · due · days left", a pace bar
+  against the calendar, the past weeks you haven't finished, and the next review week (every unit ends with one).
+- **Math first, from scratch:** every week opens with its math (linear algebra, calculus, probability, statistics,
+  optimization, information theory, learning theory): videos, problems by hand, and one of 6 tested math kits,
+  then the course part uses that math the same week.
+- **The course:** 994 video slots (897 different videos) from a library of 1,152: 419 core (about 321 hours) and 575
+  optional. **Every optional video is mapped to one concept** and tagged **Fix** (watch it if you're stuck on that
+  concept) or **Deepen** (to go further). Vizuara is the core teacher (278 videos), with Karpathy, 3Blue1Brown,
+  MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A, Berkeley CS285, MacKay, GPU MODE and others where they are the best source.
+- **Self-check + ship it:** 5 questions at the end of every week (390 in all); a missed one shows its Fix videos and
+  the week that teaches it. Then one small LinkedIn post: the wrap-up page drafts it from the week's ship-it idea.
+- **Depth library** (`#/depth`): 169 concepts in 21 areas, each with its Fix and Deepen videos, plus 32 full courses
+  for when one video isn't enough.
 - **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
   (8 builds, 11 paper replications, a classic and the flagship), each with milestones, targets and a "teach it" step.
-- **69 assignments** and **45 Python starter kits** with tests (signatures and docstrings only, no solutions).
-- **Applied track:** 20 weeks carry a second assignment on what lab and AI-engineer interviews ask now: probability
-  and sampling, classical ML, an ML debugging round, JAX and TPUs, long context, compression, decoding, practical
+- **94 assignments** and **57 Python starter kits** with tests (signatures and docstrings only, no solutions),
+  including Phase 2 kits for generative models, Bayesian ML, deep RL, learning theory and convex optimization,
+  SSMs/self-supervised learning/GNNs and classical ML.
+- **Applied track:** 20 assignments on what lab and AI-engineer interviews ask now: probability and sampling,
+  classical ML, an ML debugging round, JAX and TPUs, long context, compression, decoding, practical
   online-assessment coding, agents, RAG, vector search, concurrency, serving, recommender systems, VLMs,
   RL environments, guardrails, MLOps, detection and ML system design. 19 of them come with a from-scratch kit.
 - **Interview topic map** (`#/topics`): 63 topics in 16 areas, each tagged *asked now*, *next wave* or *core*, and linked
-  to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck, plus
-  questions to answer out loud.
-- **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round: what each round
-  tests, where on this site you prepare for it, videos and readings, and a readiness checklist per company.
+  to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck.
+- **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round, with a readiness checklist per company.
 - **DSA:** 192 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
 - 27 timed ML coding drills, 14 staged practical-coding problems, 17 system-design drills with answer keys and a
-  16-checkpoint template, 194 flashcards in 20 decks, a journal, an application tracker, and an **AI tutor** chat on every page.
+  16-checkpoint template, 228 flashcards in 21 decks, a journal, an application tracker, a per-unit scorecard, and an
+  **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
 Your progress is saved in your browser (localStorage). Use **Settings → Export** to back it up or move it to another computer.
@@ -89,7 +101,7 @@ sampling, a paged KV cache, a TopK SAE that must recover planted features, CLIP'
 oracle denoisers.
 
 ```bash
-cp -r assignments/m01-w1-shapes ~/from-scratch-ml/drills/
+cp -r assignments/m01-w1-shapes ~/from-scratch-ml/drills/   # or a math kit: assignments/math-01-linear-algebra
 cd ~/from-scratch-ml/drills/m01-w1-shapes
 pip install numpy pytest        # kits that use torch say so in their README
 pytest -q                       # everything fails at first; make it green
@@ -101,23 +113,23 @@ All content lives in `assets/js/data/`:
 
 | File | Contents |
 |---|---|
-| `course.js` | **The course:** for each week (`"0"` = setup, `"m.w"`), the videos in watching order as `"YouTubeID \| why to watch it"` (a leading `?` makes one optional), and the week's readings. |
+| `course.js` | **The course:** for each week (`"0"` = setup, `"1"`…`"78"`), the videos in watching order as `"[?][m:]YouTubeID \| [{f:concept}] why to watch it"`: `?` makes one optional, `m:` marks a math video, and every optional video carries `{f:concept}` (Fix) or `{d:concept}` (Deepen). Also the week's readings, the concepts (`concepts`, `conceptAreas`) and the Depth library's full courses (`depthCourses`). |
 | `library.js` | Every YouTube video: `"ID": [title, channel, seconds]`. Add a line here before using a new ID anywhere. A 4th element `"noembed"` marks a video whose owner disabled playback on other sites (the site then shows a "Watch on YouTube" card). |
-| `months.js` | Setup phase + 10 months → 4 weeks each: goals, core tasks, stretch, DSA topic, done-when, exit tests, papers. |
-| `assignments.js` | All assignments. `kit:` (or `kits: [...]`) points to folders in `assignments/`. `track: true` marks an applied-track assignment; the week that holds it says `track: "<id>"` in `months.js`. |
+| `months.js` | The optional setup week, then 12 units of dated weeks (Monday to Sunday, back to back): each unit's phase, theme, goal, exit test and papers; each week's math (`math: { t, why, p, kit }`), core tasks, stretch, DSA, done-when, 5 self-check questions (`chk: [[question, concept], …]`), ship-it idea, and its assignment / `track` / `track2`. |
+| `assignments.js` | All assignments. `kit:` (or `kits: [...]`) points to folders in `assignments/`. `wk` is the week that holds it; `track: true` marks an applied-track assignment. `validate.mjs` checks that every assignment sits in exactly one week (or a unit's exit test). |
 | `projects.js` | The Karpathy-path projects: milestones, targets, what to teach, papers, videos and kits. |
 | `dsa.js` | DSA problems per week as `"Name\|leetcode-slug\|E/M/H"`, plus pattern templates. |
 | `dsa-videos.js` | Pattern lectures per DSA week (`dsaLearn`) and one solution video per problem slug (`dsaVideo`). |
-| `drills.js` | ML coding drills (each `ref` is a video ID to re-watch if stuck), practical coding, system design prompts and structured design drills (`sysDesign.drills`: prompt, scale, must-cover, pitfalls, outline), STAR stories. |
+| `drills.js` | ML coding drills (`wk` is the week a drill unlocks; `ref` is a video ID to re-watch if stuck), practical coding, system design prompts and structured design drills (`sysDesign.drills`: prompt, scale, must-cover, pitfalls, outline), STAR stories. |
 | `companies.js` | The company-loops page: for each lab, its rounds (what each tests, and `prep` links into the site), topics, design drills, videos, readings and a readiness checklist. `validate.mjs` checks every link. |
 | `topics.js` | The interview topic map: areas, topics (`demand`: now / next / core; `week`, `kit`, `videos`, `drills`, `designs`, `deck`, `ask`) and the demand sources it is based on. |
 | `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
-| `plan.js` | Read-first, labs, method, retention, schedule, hardware, interview, applications, masters, resources, non-AI themes, scorecard, flagships. Markdown text. |
+| `plan.js` | Read-first, labs, method, retention, the 20-hour schedule and the rules for falling behind, hardware, interview, applications, masters, resources, non-AI themes, the per-unit scorecard, flagships. Markdown text. |
 | `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
 
 To add a video to a week: add its line to `library.js` (title, channel, length in seconds), then a line
-`"ID | why to watch it"` under the week in `course.js`. Before pushing:
+`"ID | why to watch it"` under the week in `course.js` (for an optional video: `"?ID | {f:concept} why"`). Before pushing:
 
 ```bash
 node scripts/build.mjs && node scripts/validate.mjs
@@ -128,10 +140,10 @@ a malformed line, an unknown week, a kit that doesn't exist).
 
 ## About the videos
 
-All 838 YouTube links (799 videos plus channels and playlists) were checked with YouTube's oEmbed on Dec 12, 2026:
-none were dead. 24 Stanford lectures (16 from CS336, 8 from CS229)
-have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there instead of
-showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
+All 1,191 checkable YouTube links (1,152 videos plus playlists and talks) were checked with YouTube's oEmbed on
+Dec 13, 2026: none were dead. 102 Stanford Online lectures (CS336, CS229, CS229M, CS236, CS224W, CS231N, EE364A and
+a few others) have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there
+instead of showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
 
 Reading links that are not on YouTube (arXiv, blogs, docs, company pages) could not be checked from the environment
 this site was built in. If one has moved, search its title. The company-loops page summarizes commonly reported

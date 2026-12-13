@@ -10,18 +10,57 @@ const warn = [];
 const err = (m) => errors.push(m);
 const { PLAN: P } = loadPlan();
 
-for (const k of ["lib", "watch", "readings", "videos", "meta", "sections", "setup", "months", "assignments", "projects",
-  "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "sysDesign", "cards", "kits", "topics"])
+for (const k of ["lib", "watch", "readings", "videos", "meta", "sections", "setup", "units", "assignments", "projects",
+  "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "sysDesign", "cards", "kits", "topics",
+  "concepts", "conceptAreas", "depthCourses", "scorecard"])
   if (!P[k]) err(`PLAN.${k} is missing`);
 
 const LIB = P.lib || {};
 const V = P.videos || {};
 const isUrl = (u) => { try { new URL(u); return true; } catch { return false; } };
 
-// --- months / weeks: the week keys everything else points to ("0" = setup, "m.w")
-if ((P.months || []).length !== 10) err(`expected 10 months, got ${(P.months || []).length}`);
-(P.months || []).forEach((m) => { if ((m.weeks || []).length !== 4) err(`month ${m.n}: expected 4 weeks`); });
-const WEEKS = new Set(["0", ...(P.months || []).flatMap((m) => (m.weeks || []).map((w) => `${m.n}.${w.n}`))]);
+// --- units / weeks: the week keys everything else points to ("0" = optional setup week, "1".."N" = dated weeks)
+const DAY = 86400000;
+const toD = (s) => new Date(s + "T00:00:00Z");
+const addDays = (s, n) => new Date(toD(s).getTime() + n * DAY).toISOString().slice(0, 10);
+const AREAS = P.conceptAreas || {};
+const CONCEPTS = P.concepts || {};
+for (const [c, v] of Object.entries(CONCEPTS)) {
+  if (!/^[a-z0-9-]+$/.test(c)) err(`course.js concepts: id "${c}" must be lowercase letters, digits and dashes`);
+  if (!Array.isArray(v) || !v[0] || !AREAS[v[1]]) err(`course.js concepts["${c}"]: expected [name, area] with an area from conceptAreas`);
+}
+(P.depthCourses || []).forEach((x, i) => { if (!AREAS[x.a] || !x.t || !isUrl(x.u)) err(`course.js depthCourses[${i}]: needs a (area), t and a valid u`); });
+const weekList = [];
+const UNITS = P.units || [];
+const PHASES = [1, "season", 2];
+let prevEnd = P.setup?.end;
+if (P.setup && addDays(P.setup.end, 1) !== P.meta?.start) err(`months.js setup.end (${P.setup.end}) must be the day before meta.start (${P.meta?.start})`);
+UNITS.forEach((u, ui) => {
+  const where = `months.js unit ${u.n}`;
+  if (u.n !== ui + 1) err(`${where}: units must be numbered 1, 2, 3… in order`);
+  if (!PHASES.includes(u.phase)) err(`${where}: phase must be 1, "season" or 2`);
+  for (const f of ["name", "dates", "theme", "goal", "deliverable", "exit"]) if (!u[f]) err(`${where}: missing ${f}`);
+  if (!(u.weeks || []).length) err(`${where}: has no weeks`);
+  (u.weeks || []).forEach((w) => {
+    const ww = `${where} week ${w.n}`;
+    if (w.k !== String(weekList.length + 1) || w.n !== weekList.length + 1) err(`${ww}: weeks must be numbered 1, 2, 3… across units (k "${w.k}", n ${w.n})`);
+    if (w.start !== addDays(prevEnd, 1)) err(`${ww}: starts ${w.start}, expected ${addDays(prevEnd, 1)} (weeks are back to back)`);
+    if (toD(w.start).getUTCDay() !== 1 || w.end !== addDays(w.start, 6)) err(`${ww}: must run Monday ${w.start} to Sunday (got end ${w.end})`);
+    prevEnd = w.end;
+    if (!w.title || !(w.core || []).length || !w.dsa || !w.done) err(`${ww}: needs title, core, dsa and done`);
+    if (!w.ship) err(`${ww}: needs a ship-it idea (ship)`);
+    if (!w.math || !w.math.t || !w.math.why || !(w.math.p || []).length) err(`${ww}: needs math { t, why, p: [problems] }`);
+    if ((w.chk || []).length !== 5) err(`${ww}: needs exactly 5 self-check questions (chk)`);
+    (w.chk || []).forEach((q, i) => { if (!Array.isArray(q) || !q[0] || !CONCEPTS[q[1]]) err(`${ww} chk[${i}]: expected [question, concept id from course.js concepts]`); });
+    weekList.push(w);
+  });
+  if (u.start !== u.weeks?.[0]?.start || u.end !== u.weeks?.[u.weeks.length - 1]?.end) err(`${where}: start/end must match its first and last week`);
+});
+if (UNITS.length && P.meta?.end !== UNITS[UNITS.length - 1].end) err(`plan.js meta.end (${P.meta?.end}) must equal the last week's end (${UNITS[UNITS.length - 1].end})`);
+if (weekList[0] && weekList[0].start !== P.meta?.start) err(`plan.js meta.start (${P.meta?.start}) must equal week 1's start (${weekList[0].start})`);
+const WEEKS = new Set(["0", ...weekList.map((w) => w.k)]);
+const unitOfWeek = {};
+UNITS.forEach((u) => (u.weeks || []).forEach((w) => (unitOfWeek[w.k] = u.n)));
 
 // --- library.js: every YouTube video the course uses
 for (const [id, L] of Object.entries(LIB)) {
@@ -36,12 +75,15 @@ const need = (id, where) => { used.add(id); if (!LIB[id]) err(`${where}: YouTube
 // --- course.js: what to watch, week by week
 const VIDEO_WEEK = {};
 for (const [k, lines] of Object.entries(P.watch || {})) {
-  if (!WEEKS.has(k)) err(`course.js watch: unknown week "${k}" (use "0" or "month.week")`);
+  if (!WEEKS.has(k)) err(`course.js watch: unknown week "${k}" (use "0" … "${weekList.length}")`);
   const inWeek = new Set();
   (lines || []).forEach((line, i) => {
-    const m = /^(\?)?([A-Za-z0-9_-]{11})\s*\|\s*(\S.*)$/.exec(line);
-    if (!m) return err(`course.js watch["${k}"][${i}]: expected "<YouTube ID> | note" (optional leading "?"), got "${line}"`);
-    const id = m[2];
+    // "[?][m:]<ID> | [{f:concept} or {d:concept}] note": ? = optional, m: = math video, f = Fix, d = Deepen
+    const m = /^(\?)?(m:)?([A-Za-z0-9_-]{11})\s*\|\s*(?:\{([fd]):([a-z0-9-]+)\}\s*)?(\S.*)$/.exec(line);
+    if (!m) return err(`course.js watch["${k}"][${i}]: expected "[?][m:]<YouTube ID> | [{f|d:concept}] note", got "${line}"`);
+    const id = m[3];
+    if (m[1] && !m[4]) err(`course.js watch["${k}"][${i}]: optional video ${id} needs a concept tag, {f:concept} (Fix) or {d:concept} (Deepen)`);
+    if (m[5] && !CONCEPTS[m[5]]) err(`course.js watch["${k}"][${i}]: unknown concept "${m[5]}" (add it to course.js concepts)`);
     need(id, `course.js watch["${k}"]`);
     if (inWeek.has(id)) err(`course.js watch["${k}"]: ${id} is listed twice in the same week`);
     inWeek.add(id);
@@ -97,22 +139,30 @@ for (const a of P.assignments || []) {
   (a.videos || []).forEach((k) => need(k, `assignment ${a.id}.videos`));
 }
 const asgRef = (id, where) => id && !ids.has(id) && err(`${where}: unknown assignment "${id}"`);
-asgRef(P.setup?.assignment, "setup.assignment");
-const trackUsed = new Set();
-(P.months || []).forEach((m) => {
-  asgRef(m.exitAssignment, `month ${m.n}.exitAssignment`);
-  (m.weeks || []).forEach((w) => {
-    asgRef(w.assignment, `month ${m.n} week ${w.n}.assignment`);
-    if (!w.track) return;
-    // the applied-track assignment of a week: a second assignment, marked track: true, for the same m and w
-    asgRef(w.track, `month ${m.n} week ${w.n}.track`);
+// every assignment sits in exactly one place: a week's assignment / track / track2, or a unit's exit test, and its wk names that week
+const placedAt = {};
+const place = (id, k, where) => { if (!id) return; asgRef(id, where); (placedAt[id] = placedAt[id] || []).push(k); };
+UNITS.forEach((u) => {
+  const last = u.weeks?.[u.weeks.length - 1];
+  place(u.exitAssignment, last?.k, `unit ${u.n}.exitAssignment`);
+  (u.weeks || []).forEach((w) => {
+    const ww = `week ${w.n}`;
+    place(w.assignment, w.k, `${ww}.assignment`);
+    place(w.track, w.k, `${ww}.track`);
+    place(w.track2, w.k, `${ww}.track2`);
     const a = (P.assignments || []).find((x) => x.id === w.track);
-    if (a && (!a.track || a.m !== m.n || a.w !== w.n)) err(`month ${m.n} week ${w.n}.track: assignment ${a.id} needs track: true, m: ${m.n}, w: ${w.n}`);
-    if (w.track === w.assignment) err(`month ${m.n} week ${w.n}: track and assignment are the same (${w.track})`);
-    trackUsed.add(w.track);
+    if (a && !a.track) err(`${ww}.track: assignment ${a.id} needs track: true`);
+    if (w.track && w.track === w.assignment) err(`${ww}: track and assignment are the same (${w.track})`);
   });
 });
-(P.assignments || []).filter((a) => a.track && !trackUsed.has(a.id)).forEach((a) => err(`assignment ${a.id} has track: true but no week's track points to it (months.js)`));
+for (const a of P.assignments || []) {
+  const at = placedAt[a.id] || [];
+  if (!at.length) err(`assignment ${a.id} is not placed in any week (months.js assignment/track/track2/exitAssignment)`);
+  else if (at.length > 1) err(`assignment ${a.id} is placed in more than one week: ${at.join(", ")}`);
+  else if (a.wk !== at[0]) err(`assignment ${a.id}: wk is "${a.wk}" but it is placed in week ${at[0]}`);
+}
+// math kits
+weekList.forEach((w) => { if (w.math?.kit) kitRef(w.math.kit, `week ${w.n}.math.kit`); });
 
 // --- projects
 const pids = new Set();
@@ -138,6 +188,7 @@ for (const d of P.mlDrills || []) {
   if (!d.t || !d.spec || !(d.min > 0)) err(`drill ${d.id}: needs t, spec and min (minutes)`);
   if (d.ref) need(d.ref, `drill ${d.id}.ref`);
   if (d.kit) kitRef(d.kit, `drill ${d.id}`);
+  if (!WEEKS.has(d.wk)) err(`drill ${d.id}: wk "${d.wk}" is not a week`);
 }
 
 // --- practical (multi-stage) coding problems
@@ -228,7 +279,8 @@ for (const [path, kit] of Object.entries(P.kits || {})) {
 const slugs = new Set();
 const groups = new Set();
 for (const g of P.dsa || []) {
-  groups.add(`${g.m}.${g.w}`);
+  if (!WEEKS.has(g.wk)) err(`dsa.js group "${g.topic}": wk "${g.wk}" is not a week`);
+  groups.add(g.wk);
   for (const it of g.items || []) {
     const [name, slug, diff] = it.split("|");
     if (!name || !slug || !/^[a-z0-9-]+$/.test(slug)) err(`DSA "${it}": expected "Name|slug|E/M/H"`);
@@ -238,7 +290,7 @@ for (const g of P.dsa || []) {
   }
 }
 for (const [k, list] of Object.entries(P.dsaLearn || {})) {
-  if (!groups.has(k)) err(`dsa-videos.js dsaLearn["${k}"]: no DSA group with m.w = ${k} in dsa.js`);
+  if (!groups.has(k)) err(`dsa-videos.js dsaLearn["${k}"]: no DSA group with wk = ${k} in dsa.js`);
   (list || []).forEach((id) => need(id, `dsaLearn["${k}"]`));
 }
 for (const [slug, id] of Object.entries(P.dsaVideo || {})) {
@@ -251,6 +303,10 @@ if (noVideo.length) warn.push(`${noVideo.length} DSA problems have no solution v
 // --- cards (card progress is keyed by position: add new cards at the END of cards.js)
 (P.cards || []).forEach((c, i) => { if (!c.d || !c.q || !c.a) err(`card #${i}: needs d (deck), q and a`); });
 
+// --- scorecard: one row per unit
+UNITS.forEach((u) => { const r = (P.scorecard || []).filter((x) => x.u === u.n); if (r.length !== 1) err(`plan.js scorecard: needs exactly one row with u: ${u.n}`); else if (!r[0].repo || !r[0].paper || !(r[0].dsa >= 0)) err(`plan.js scorecard u ${u.n}: needs repo, paper and dsa`); });
+(P.nonAI || []).forEach((n, i) => { if (!(n.m >= 1 && n.m <= 12)) err(`plan.js nonAI[${i}]: m must be a calendar month 1–12 (of 2027)`); });
+
 const unusedLib = Object.keys(LIB).filter((id) => !used.has(id));
 if (unusedLib.length) warn.push(`${unusedLib.length} library.js videos are not used anywhere (they still show on the Library page): ${unusedLib.join(", ")}`);
 
@@ -258,7 +314,8 @@ warn.forEach((w) => console.log("warn: " + w));
 if (errors.length) { errors.forEach((e) => console.error("ERROR: " + e)); console.error(`\n${errors.length} error(s)`); process.exit(1); }
 const watchLines = Object.values(P.watch).flat();
 console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.length} in the course, ${watchLines.filter((l) => !l.startsWith("?")).length} core), ` +
-  `${Object.values(P.readings).flat().length} readings, ${Object.keys(V).length} channels/playlists, ${P.months.length} months, ` +
+  `${Object.values(P.readings).flat().length} readings, ${Object.keys(V).length} channels/playlists, ${UNITS.length} units / ${weekList.length} weeks, ` +
+  `${Object.keys(CONCEPTS).length} concepts (${watchLines.filter((l) => /\{f:/.test(l)).length} Fix, ${watchLines.filter((l) => /\{d:/.test(l)).length} Deepen links), ${weekList.length * 5} self-check questions, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
   `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics, ${(P.companies || []).length} company loops`);

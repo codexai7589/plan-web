@@ -682,3 +682,59 @@ details.key h4 { margin: 12px 0 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* ---- 78-week plan: urgency, pace, self-check, ship it, depth library */
+.late { color: var(--danger); }
+.pace { margin: 14px 0 6px; max-width: 640px; }
+.pace-bar { position: relative; height: 10px; background: var(--surface2); box-shadow: inset 0 0 0 1px var(--border); border-radius: 99px; }
+.pace-done { height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+.pace-exp { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1px; background: var(--amber); border-radius: 2px; }
+.pace-l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.pace-l > span:first-child { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; }
+.pace-ok { color: var(--success); }
+.pace-bad { color: var(--danger); }
+.behind { display: flex; gap: 12px; border-color: var(--danger); background: var(--danger-soft); }
+.behind > .ic { color: var(--danger); width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.behind h3 { margin-top: 0; }
+.behind .topic-chips { margin: 8px 0; }
+.tl-phase { margin: 14px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text2); }
+.tl-phase:first-of-type { margin-top: 4px; }
+.tl-phase .small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.tag.math { background: var(--violet-soft); color: var(--violet); }
+.mathbox { border-left: 3px solid var(--violet); }
+.mathbox h2 .ic { color: var(--violet); }
+.ctag { display: inline-flex; align-items: center; padding: 0 7px; border-radius: 99px; font-size: 11.5px; font-weight: 650; line-height: 1.7; white-space: nowrap; }
+.ctag.fix { background: var(--amber-soft); color: var(--amber); }
+.ctag.deep { background: var(--violet-soft); color: var(--violet); }
+a.ctag:hover { text-decoration: none; filter: brightness(.95); }
+.callout.fixc { background: var(--amber-soft); }
+.callout.fixc > .ic { color: var(--amber); }
+.callout.deepc { background: var(--violet-soft); }
+.callout.deepc > .ic { color: var(--violet); }
+.scq { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin: 10px 0; background: var(--surface); }
+.scq.ok { border-color: var(--success); background: var(--success-soft); }
+.scq.miss { border-color: var(--danger); }
+.scq-q { display: flex; gap: 10px; align-items: flex-start; font-weight: 550; }
+.scq-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.scq.ok .scq-n { background: var(--success); color: var(--surface); }
+.scq.miss .scq-n { background: var(--danger); color: var(--surface); }
+.scq-b { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 34px; }
+.scq-fix { margin: 12px 0 0 34px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--amber-soft); }
+.scq-fix > b { display: flex; align-items: center; gap: 6px; color: var(--amber); margin-bottom: 8px; }
+.scq-fix .vchips { margin-bottom: 8px; }
+.ship { border-left: 3px solid var(--accent); }
+.ship-wrap textarea { min-height: 300px; font-family: var(--mono); font-size: 13.5px; padding-top: 34px; }
+.ship-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 10px; }
+.ship-link { flex: 1; min-width: 220px; }
+.depth-area h2 { margin-top: 0; }
+.dcourses { margin: 4px 0 14px; padding-left: 20px; }
+.dcourses li { margin: 4px 0; }
+.concept { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 8px 0; background: var(--surface); }
+.concept > summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.concept > summary::-webkit-details-marker { display: none; }
+.concept > summary:hover { background: var(--hover); }
+.concept .ct-t { flex: 1; font-weight: 600; }
+.concept[open] > summary .topic-chev { transform: rotate(180deg); }
+.concept-b { padding: 4px 14px 12px; border-top: 1px solid var(--border); }
+.concept-b h4 { margin: 12px 0 6px; }
+.concept:target, .concept.flash { box-shadow: 0 0 0 2px var(--accent); }
