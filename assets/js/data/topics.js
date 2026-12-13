@@ -68,7 +68,7 @@ PLAN.topics = [
     ask: ["How does vocabulary size trade off against sequence length and embedding cost?", "Why do LLMs struggle to count the letters in a word?", "Byte-level BPE vs SentencePiece unigram?"] },
   { id: "arch", area: "Transformers & LLM internals", t: "Encoder-only vs decoder-only vs encoder-decoder", demand: "core", week: "16",
     why: "A system-design reflex: BERT-style encoders for retrieval and classification, decoders for generation.",
-    videos: ["IIvgDRYdQko", "4i23dYoXp-A", "z9fgKz1Drlc"], deck: "Transformers",
+    videos: ["IIvgDRYdQko", "YSAkgEarBGE", "z9fgKz1Drlc"], deck: "Transformers",
     ask: ["When would you pick a BERT-style encoder over a decoder LLM in production?", "Masked LM vs causal LM: what does each objective learn?", "Why are frontier models decoder-only?"] },
   { id: "posenc", area: "Transformers & LLM internals", t: "Positional encodings: sinusoidal, RoPE, ALiBi", demand: "core", week: "15",
     why: "RoPE details are standard; they lead straight into long-context questions.",
@@ -112,7 +112,7 @@ PLAN.topics = [
   /* ---- Fine-tuning & post-training */
   { id: "lora", area: "Fine-tuning & post-training", t: "SFT, LoRA and QLoRA", demand: "now", week: "28",
     why: "The default way companies adapt models; parameter and memory math is asked.",
-    kit: "assignments/m05-w3-lora", videos: ["Dfu7vC9jo4w", "PXWYUTMt-AU", "DhRoTONcyZE", "6l8GZDPbFn8", "1bLhvqZzdaQ"], drills: ["d-lora"], deck: "Fine-tuning",
+    kit: "assignments/m05-w3-lora", videos: ["Dfu7vC9jo4w", "PXWYUTMt-AU", "DhRoTONcyZE", "6l8GZDPbFn8", "4yNswvhPWCQ"], drills: ["d-lora"], deck: "Fine-tuning",
     ask: ["Trainable parameters of rank-16 LoRA on a 4096×4096 projection?", "QLoRA: what are NF4 and double quantization for?", "Fine-tuning vs RAG vs prompting: how do you decide?"] },
   { id: "distill", area: "Fine-tuning & post-training", t: "Knowledge distillation and pruning", demand: "now", week: "50",
     why: "Cheaper models for production: distill a large model into a small one, prune what you can.",
@@ -134,7 +134,7 @@ PLAN.topics = [
   /* ---- Inference & serving */
   { id: "decoding", area: "Inference & serving", t: "Decoding: greedy, beam, top-k / top-p / min-p, constrained output", demand: "core", week: "30",
     why: "Asked as theory and as a 15-minute coding drill.",
-    kit: "assignments/m06-w1-decoding", videos: ["EhU32O7DkA4", "oG1FPVnY0pI", "_EDr3ryrT_Y", "RPMK-7ivE2o"], drills: ["d-sampling", "d-beam"], deck: "Transformers",
+    kit: "assignments/m06-w1-decoding", videos: ["EhU32O7DkA4", "Zar2TJv-sE0", "_EDr3ryrT_Y", "RPMK-7ivE2o"], drills: ["d-sampling", "d-beam"], deck: "Transformers",
     ask: ["Top-p vs min-p: which adapts better at high temperature?", "Why does beam search give bland text in open-ended generation?", "How does JSON-constrained decoding work at the token level?"] },
   { id: "vllm", area: "Inference & serving", t: "Continuous batching, PagedAttention, prefix caching", demand: "now", week: "39",
     why: "How every modern serving engine works; the base of 'serve at N QPS' designs.",

@@ -535,7 +535,7 @@ PLAN.units = [
         },
         core: [
           "Assemble the GPT from your own components and overfit a single batch first",
-          "Karpathy's GPT build, then Vizuara's GPT-2 coding lectures: the transformer block, the 124M config, next-token prediction",
+          "Karpathy's GPT build, then Raschka's chapter 4 (code-along): the transformer block, the 124M config, next-token prediction",
         ],
         stretch: [], dsa: "Graphs: BFS/DFS on grids (5 problems)",
         done: "Your GPT overfits a single batch to near-zero loss and generates text from a random init",

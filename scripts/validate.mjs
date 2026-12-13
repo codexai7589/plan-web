@@ -180,6 +180,31 @@ for (const p of P.projects || []) {
   [...(p.paper || []), ...(p.refs || [])].forEach((r) => (r.t && isUrl(r.u)) || err(`${where}: paper/refs entries need t and a valid u`));
 }
 
+// --- weekly projects and skills (weekly.js)
+const SKILL_IDS = new Set();
+(P.skills || []).forEach((s, i) => {
+  if (!s.id || SKILL_IDS.has(s.id)) err(`weekly.js skills[${i}]: missing or duplicate id`);
+  SKILL_IDS.add(s.id);
+  if (!s.name || !s.why || !P.skillAreas?.[s.area]) err(`weekly.js skill ${s.id}: needs name, why and an area from skillAreas`);
+});
+const starOk = (s) => !String(s).replace(/`[^`]*`/g, "").includes("*") || /\*\*[^*]+\*\*/.test(s);
+weekList.forEach((w) => {
+  const p = P.weekProjects?.[w.k], where = `weekly.js weekProjects["${w.k}"]`;
+  if (!p) return err(`${where}: every week needs a project`);
+  for (const f of ["t", "brief", "data", "done", "talk"]) if (!p[f]) err(`${where}: missing ${f}`);
+  for (const f of ["l1", "l2", "l3", "ship", "skills"]) if (!(p[f] || []).length) err(`${where}: ${f} must be a non-empty list`);
+  if (!(p.h2 > 0) || !(p.h3 > 0)) err(`${where}: h2 and h3 must be hours > 0`);
+  (p.skills || []).forEach((s) => SKILL_IDS.has(s) || err(`${where}: unknown skill "${s}"`));
+  if (p.kit) kitRef(p.kit, where);
+  [p.t, p.brief, p.done, ...(p.l1 || []), ...(p.l2 || []), ...(p.l3 || [])].forEach((s) => starOk(s) || err(`${where}: a stray * would break the formatting: ${s}`));
+});
+Object.keys(P.weekProjects || {}).forEach((k) => WEEKS.has(k) && k !== "0" || err(`weekly.js weekProjects: unknown week "${k}"`));
+(P.projects || []).forEach((p) => {
+  const d = P.projectDetail?.[p.id];
+  if (!d || !d.brief || !d.data || !(d.arch || []).length || !d.talk) err(`weekly.js projectDetail["${p.id}"]: needs brief, data, arch and talk`);
+  (d?.skills || []).forEach((s) => SKILL_IDS.has(s) || err(`weekly.js projectDetail["${p.id}"]: unknown skill "${s}"`));
+});
+
 // --- drills
 const drillIds = new Set();
 for (const d of P.mlDrills || []) {
@@ -340,6 +365,6 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${Object.values(P.readings).flat().length} readings, ${Object.keys(V).length} channels/playlists, ${UNITS.length} units / ${weekList.length} weeks, ` +
   `${Object.keys(CONCEPTS).length} concepts (${watchLines.filter((l) => /\{f:/.test(l)).length} Fix, ${watchLines.filter((l) => /\{d:/.test(l)).length} Deepen links), ${weekList.reduce((n, w) => n + (w.chk || []).length, 0)} self-check questions (${Object.values(CHKA).flat().length} model answers), ` +
   `${Object.values(SOLS).flat().length} worked math answers (${Object.values(SOLS).flat().filter((x) => x[0]).length} with the video that works them), ${(P.flagshipPlans || []).length} flagship plans, ` +
-  `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.kits).length} kits, ` +
+  `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.weekProjects || {}).length} weekly projects, ${(P.skills || []).length} skills, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
   `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics, ${(P.companies || []).length} company loops`);

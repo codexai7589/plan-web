@@ -227,7 +227,7 @@ PLAN.projects = [
     target: ["Merged and unmerged models give identical logits", "Trainable params < 1% of the model"],
     teach: ["Post: what LoRA rank actually changes, with a plot"],
     stretch: ["QLoRA: 4-bit NF4 base model"],
-    videos: ["PXWYUTMt-AU", "DhRoTONcyZE", "bkUkcyL_Xxc", "r7unILsP0Es"], kits: ["assignments/m05-w3-lora"],
+    videos: ["4yNswvhPWCQ", "DhRoTONcyZE", "PXWYUTMt-AU", "bkUkcyL_Xxc"], kits: ["assignments/m05-w3-lora"],
   },
   {
     id: "p-dpo", title: "Replicate DPO", kind: "replicate", weeks: ["29"], repo: "dpo-from-scratch",
