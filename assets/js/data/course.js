@@ -72,6 +72,16 @@ PLAN.watch = {
     "?m:wl1myxrtQHQ | {f:calc-chain} StatQuest: the chain rule, clearly explained",
     "?m:qb40J4N1fa4 | {d:calc-deriv} 3Blue1Brown ch 6: implicit differentiation",
     "?m:CfW845LNObM | {d:calc-deriv} 3Blue1Brown ch 12: the other way to visualize derivatives",
+    "?m:AXqhWeUEtQU | {f:calc-grad} Khan Academy: partial derivatives, introduction",
+    "?m:tIpKfDc295M | {f:calc-grad} Khan Academy: the gradient",
+    "?m:_-02ze7tf08 | {f:calc-grad} Khan Academy: the gradient and graphs",
+    "?m:TEB2z7ZlRAw | {f:calc-grad} Khan Academy: why the gradient is the direction of steepest ascent (why gradient descent works)",
+    "?m:N_ZRcLheNv0 | {f:calc-grad} Khan Academy: the directional derivative",
+    "?m:4tdyIGIEtNU | {d:calc-grad} Khan Academy: directional derivatives and slope",
+    "?m:4RBkIJPG6Yo | {d:calc-grad} Khan Academy: directional derivative, formal definition",
+    "?m:ZTbTYEMvo10 | {d:calc-grad} Khan Academy: gradient and contour maps (how to read a loss-landscape plot)",
+    "?m:NO3AqAaAE6o | {f:calc-chain} Khan Academy: the multivariable chain rule (the rule backprop actually uses)",
+    "?m:hFvBZf-Jx28 | {f:calc-chain} Khan Academy: multivariable chain rule intuition",
     "?-2Dbj1IzZm4 | {d:ml-linreg} Teach by Doing L23: ridge regression",
     "?ZhIyp_3G0Gc | {d:ml-linreg} Teach by Doing L24: regression recap for interviews. Answer every question out loud before he does",
     "?osh80YCg_GM | {d:la-lstsq} Strang 18.06: projections and least squares (the geometry behind the normal equations)",
@@ -175,8 +185,10 @@ PLAN.watch = {
     "?m:0YqjeqLhDDE | {f:mc-jacobian} MIT 18.S096 Matrix Calculus L1 part 1: derivatives as linear maps (the cleanest view of Jacobians)",
     "?m:Ilg3gGewQ5U | {f:nn-backprop} 3Blue1Brown ch3: backpropagation, intuitively",
     "?m:r9_5dxtDTOk | {d:mc-ad} MIT 18.S096 L5 part 3: differentiation on computational graphs",
-    "?m:43kl6wi1H6k | {d:mc-ad} MIT 18.S096 L8 part 2: forward vs reverse-mode automatic differentiation",
+    "?m:43kl6wi1H6k | {d:mc-ad} MIT 18.S096 L8 part 2: automatic differentiation on computational graphs (why reverse mode needs a topological order)",
     "?m:DH118YqIgow | {d:mc-jacobian} MIT 18.S096 Matrix Calculus L2 part 2: vectorization of matrix functions (Kronecker products)",
+    "?m:Vnga_psnCAo | {f:mc-jacobian} Khan Academy: local linearity, the picture behind a Jacobian",
+    "?m:bohL918kXQk | {f:mc-jacobian} Khan Academy: the Jacobian matrix",
     "?aircAruvnKk | {f:nn-neuron} 3Blue1Brown ch1: what is a neural network?",
     "?IHZwWFHWa-w | {f:op-gd} 3Blue1Brown ch2: gradient descent",
     "?Zh5SpjQsrSQ | {f:nn-backprop} Teach by Doing L26: backprop intuition (a quick refresher)",
@@ -258,6 +270,9 @@ PLAN.watch = {
     "?m:61EjKK-_XXU | {f:op-momentum-adam} FML: momentum from scratch (compare with your NNFS version)",
     "?m:vF7eyJ2g3kU | {d:op-curvature} Strang, MIT 18.06 L27: positive definite matrices and minima",
     "?m:kV1ru-Inzl4 | {d:op-convex} Boyd, EE364A L1 (the lectures follow the book in order; pause on every definition and redo the examples)",
+    "?m:LbBcuZukCAw | {f:op-curvature} Khan Academy: the Hessian matrix",
+    "?m:8aAU4r_pUUU | {f:op-curvature} Khan Academy: saddle points",
+    "?m:sJo7D74PAak | {d:op-curvature} Khan Academy: second partial derivative test intuition",
     "?XZyaJLb3DOs | {f:op-gd} FML: introduction to optimization for ML",
     "?UZYl92ZSPjE | {f:op-momentum-adam} FML: RMSprop from scratch",
     "?hIop0mWKPHc | {d:gpu-model} GPU MODE L6: optimizing optimizers (fused and foreach kernels in torch.optim)",
@@ -269,6 +284,7 @@ PLAN.watch = {
     "?_e-LFe_igno | {f:op-momentum-adam} Andrew Ng: RMSProp",
     "?QzulmoOg2JE | {d:nn-optimizers} Andrew Ng: learning-rate decay",
     "?3iyP4YQHV-c | {d:op-momentum-adam} Vizuara ML Teach by Doing L28: momentum in gradient descent",
+    "?msHyYioAyNE | {f:sc-flops} CS336 L2: PyTorch and resource accounting: FLOPs and bytes per parameter (core in week 20; the first half is enough now)",
   ],
   "11": [
     "m:TSkDZbGS94k | MIT 18.650 Statistics L3: parametric inference",
@@ -341,6 +357,7 @@ PLAN.watch = {
     "?63k4pZfzkc0 | {f:vis-cnnarch} Vizuara Computer Vision: transfer learning (pretrained features, fine-tuning, discriminative learning rates)",
     "?QuELiw8tbx8 | {d:nn-rnn} CS224N (2017) L9: machine translation, LSTMs and GRUs",
     "?6_MO12fPC-0 | {d:nn-rnn} CS224N (2017) L11: gated recurrent units (GRUs)",
+    "?43kl6wi1H6k | {f:nn-autograd} MIT 18.S096 L8 part 2: automatic differentiation on computational graphs (why reverse mode needs a topological order)",
   ],
   "13": [
     "?m:PFDu9oVAE-g | {f:la-eigen} 3Blue1Brown ch14: eigenvectors and eigenvalues",
@@ -398,8 +415,8 @@ PLAN.watch = {
     "-rQT4AaZXKI | Vizuara attention family L11: the KV cache",
     "Z6B51Odtn-Y | Vizuara DeepSeek: multi-query attention (shrinking the KV cache)",
     "kx3rETIxo4Q | Vizuara DeepSeek: grouped-query attention",
-    "oG1FPVnY0pI | Vizuara LLM: temperature scaling",
-    "EhU32O7DkA4 | Vizuara LLM: top-k sampling",
+    "oG1FPVnY0pI | Vizuara: temperature scaling (from week 15: re-watch if the sampling check fails)",
+    "EhU32O7DkA4 | Vizuara: top-k sampling (from week 15)",
     "?m:kYB8IZa5AuE | {f:la-transform} 3Blue1Brown ch3: linear transformations and matrices",
     "?m:uNsCkP9mgRk | {d:la-orth} Strang, MIT 18.06 L17: orthogonal matrices and Gram–Schmidt",
     "?rP0CoTxe5gU | {f:tf-positional} Vizuara DeepSeek: integer and binary positional encodings (the road to RoPE)",
@@ -423,6 +440,8 @@ PLAN.watch = {
     "F1Sm7z2R96w | Vizuara LLM: GPT-2 predicting the next token",
     "?m:BLkz5LGWihw | {f:calc-taylor} 3Blue1Brown: higher order derivatives",
     "?m:PkpRIStmfrE | {d:calc-taylor} MIT 18.S096 Matrix Calculus L7 part 2: second derivatives, bilinear forms, and Hessian matrices",
+    "?m:80bJA_tSbo4 | {f:calc-taylor} Khan Academy: what quadratic approximations look like",
+    "?m:ClFrIg0PpnM | {d:calc-taylor} Khan Academy: vector form of the multivariable quadratic approximation (where the Hessian appears)",
     "?ptFiH_bHnJw | {f:tf-gpt} CS336 L3: architectures and hyperparameters (what modern LLMs actually use)",
     "?9gQ-L7f3kvg | {d:tf-gpt} Vizuara: run your own nanoGPT",
     "?l0mAJ54xey0 | {d:tf-gpt} Vizuara: build a transformer end to end",
@@ -438,7 +457,7 @@ PLAN.watch = {
     "Zxf-34voZss | Vizuara LLM: the complete pre-training loop",
     "BvdAs20rOw4 | Applied track: Josh Tobin's deep-learning troubleshooting talk: start simple, overfit one batch, then bisect. Watch before the bug hunt",
     "ORrStCArmP4 | Applied track: Stanford CS229 L12 (Andrew Ng): debugging ML models and error analysis: diagnostics for bias vs variance vs optimization vs objective",
-    "?m:43kl6wi1H6k | {f:mc-ad} MIT 18.S096 L8 part 2: forward vs reverse-mode automatic differentiation",
+    "?m:43kl6wi1H6k | {f:mc-ad} MIT 18.S096 L8 part 2: automatic differentiation on computational graphs (why reverse mode needs a topological order)",
     "?m:lZrIPRnoGQQ | {d:mc-ad} Strang, MIT 18.065 L27: backpropagation: find partial derivatives",
     "?m:sx00s7nYmRM | {d:mc-backward} Strang, MIT 18.065 L26: the structure of neural nets for deep learning",
     "?m:L3-WFKCW-tY | {d:mc-backward} Strang, MIT 18.065 L33: neural nets and the learning function",
@@ -461,11 +480,13 @@ PLAN.watch = {
   "19": [
     "?m:IujCYxtpszU | {f:pr-covar} Stat 110 L21: covariance and correlation",
     "?m:5F6roh4pmJU | {f:mc-ad} MIT 18.S096 Matrix Calculus L5 part 2: forward automatic differentiation via dual numbers",
+    "?oG1FPVnY0pI | {f:tf-sampling} Vizuara: temperature scaling (from week 15: re-watch if the sampling check fails)",
+    "?EhU32O7DkA4 | {f:tf-sampling} Vizuara: top-k sampling (from week 15)",
   ],
   "20": [
     "m:NcPUI7aPFhA | MIT 18.065 Matrix Methods | Lecture 8: Norms of Vectors and Matrices",
     "VEmrEo0ZDw8 | Vizuara: hand-calculate GPT-3's 175B parameters. Then do GPT-2 124M yourself",
-    "msHyYioAyNE | CS336 L2: PyTorch and resource accounting: FLOPs, memory, the 6N rule",
+    "msHyYioAyNE | CS336 L2: PyTorch and resource accounting: FLOPs and bytes per parameter (core in week 20; the first half is enough now)",
     "6OBtO9niT00 | CS336 L5: GPUs: memory hierarchy, arithmetic intensity, why things are slow",
     "IrkNZG8MJ64 | The roofline model in 18 minutes",
     "Nn5XlSwVlOw | Vizuara: how a GPU really works",
@@ -594,7 +615,7 @@ PLAN.watch = {
     "BOvR8YA_SCA | Reasoning L17: how TRPO is solved",
     "HEgGCRSVKqM | Reasoning L18: proximal policy optimization: the clipped objective",
     "AKbX1Zvo7r8 | Pieter Abbeel L3: policy gradients and advantage estimation",
-    "KjWF8VIMGiY | Pieter Abbeel L4: TRPO and PPO",
+    "KjWF8VIMGiY | Pieter Abbeel L4: TRPO and PPO (from week 27: the natural-gradient part)",
     "?m:VgdSubQN35g | {f:rl-pg} CS285 L5 part 3: policy gradients",
     "?m:KZd508qGFt0 | {d:rl-pg} CS285 L5 part 4: policy gradients",
     "?m:gjBvCiRt8QA | {d:pr-condexp} Stat 110 L27: conditional expectation given an R.V.",
@@ -633,6 +654,10 @@ PLAN.watch = {
     "lcg3v67dTpU | Vizuara: RLHF visualizer, hands-on",
     "?m:6oZT72-nnyI | {f:op-lagrange} Applied track: Lagrange multipliers, needed for the SVM dual",
     "?m:Q7rl8ovBWwQ | {d:rl-rm-dpo} CS234 L9: guest lecture on DPO by its authors (Rafailov, Sharma, Mitchell)",
+    "?m:vwUV2IDLP8Q | {f:op-lagrange} Khan Academy: constrained optimization, introduction",
+    "?m:yuqB-d5MjZA | {f:op-lagrange} Khan Academy: Lagrange multipliers, using tangency",
+    "?m:hQ4UNu1P2kw | {f:op-lagrange} Khan Academy: the Lagrangian",
+    "?m:m-G3K2GPmEQ | {d:op-lagrange} Khan Academy: what the Lagrange multiplier means (a shadow price)",
     "?52kMBrAI_IM | {d:rl-rm-dpo} Yannic Kilcher: ORPO, preference optimization without a reference model",
   ],
   "30": [
@@ -649,6 +674,7 @@ PLAN.watch = {
     "?_yOSPs94xZY | {d:rl-reasoning} Vizuara: OpenAI o1 explained",
     "?eenJzay5aLo | {d:rl-rlhf} CS234 (2024) L16: value alignment",
     "?XKLGuwvSKvI | {d:rl-rlhf} CS224R (2025) L9: RL for LLMs",
+    "?RPMK-7ivE2o | {f:rl-decoding} Vizuara Reasoning L3: verifiers and beam search (core in week 32)",
   ],
   "31": [
     "?m:MuEW9pG9oxE | {f:op-lagrange} MIT 18.065 Matrix Methods | Lecture 11: Minimizing ‖x‖ Subject to Ax = b",
@@ -657,7 +683,7 @@ PLAN.watch = {
   "32": [
     "m:gjBvCiRt8QA | Stat 110 L27: conditional expectation given an R.V.",
     "eoquuWALXKA | Vizuara Reasoning L21: build your first reasoning model with GRPO",
-    "RPMK-7ivE2o | Vizuara Reasoning L3: verifiers and beam search (your reward function is a verifier)",
+    "RPMK-7ivE2o | Vizuara Reasoning L3: verifiers and beam search (core in week 32)",
     "ms9uPU8Y-W4 | Vizuara Reasoning L22: the blueprint for large reasoning models (DeepSeek-R1)",
     "JdGFdViaOJk | CS336 L17: alignment and RL 2: GRPO details and verifiable rewards",
     "?m:PgawcWisb0I | {f:pr-condexp} Stat 110 L26: conditional expectation continued",
@@ -712,6 +738,9 @@ PLAN.watch = {
     "?9X4pR4jvKmM | {d:st-causal} Brady Neal, Causal Inference L5: randomized experiments and identification",
     "?cbzwbr5H_LA | {d:ev-evals} CS109 L26: fairness",
     "?8fNP4N46RRo | {d:ev-evals} CME295 (2025) L8: LLM evaluation",
+    "?Rsc5znwR5FA | {f:st-power} StatQuest: statistical power, clearly explained",
+    "?VX_M3tIyiYk | {f:st-power} StatQuest: power analysis (how many samples you need)",
+    "?PW1fMtAn48M | {d:st-power} ritvikmath: working out the ideal sample size",
   ],
   "36": [
     "?m:phbw9r1iUDI | {f:st-hyptest} MIT 18.650 (Philippe Rigollet) L7: parametric hypothesis testing done properly: test statistics, p-values, power. The deep lecture behind error bars on evals",
@@ -755,6 +784,7 @@ PLAN.watch = {
     "9wNAgpX6z_4 | GPU MODE L22: a hacker's guide to speculative decoding in vLLM",
     "?m:bM6nFDjvEns | {d:pr-dists} Stat 110 L16: exponential distribution",
     "?m:72QjzHnYvL0 | {f:pr-dists} Stat 110 L13: normal distribution",
+    "?m:u9qf-1EirqY | {f:pr-uniform} ritvikmath: the continuous uniform distribution (its variance is the rounding-error formula)",
     "?IDjyrXKsC5U | {f:inf-serving} Vizuara: the journey of a token through vLLM and SGLang",
     "?vM3kzJIPvvw | {d:inf-serving} Vizuara: how LLM serving works (vLLM and SGLang)",
     "?1u9xUK3G4VM | {d:inf-quant} GPU MODE L7: advanced quantization",
@@ -824,6 +854,8 @@ PLAN.watch = {
     "?Wo95ob_s_NI | {d:career} John Schulman on Dwarkesh: post-training and research taste",
     "?Jew4lhAiqnw | {d:ap-rlenv} Applied track: RL, agents and environments (OpenEnv): how environments for LLM RL are built. Watch it in 2 or 3 sittings",
     "?lXUZvyajciY | {d:career} Karpathy on Dwarkesh: we're summoning ghosts, not building animals",
+    "?A82brFpdr9g | {f:st-seeds} StatQuest: standard deviation vs standard error (what an error bar over seeds shows)",
+    "?XNgt7F6FqDU | {f:st-seeds} StatQuest: the standard error, clearly explained",
   ],
   "45": [
     "PQZt5L5Mwtg | GPU MODE L92: the Smol training playbook (how a lab plans and runs experiments)",
@@ -897,6 +929,9 @@ PLAN.watch = {
     "?qphmpZpI260 | {d:vis-seg} Vizuara Computer Vision: Mask R-CNN, instance segmentation",
     "?wElqklprhPE | {d:vis-seg} CS231N (2025) L10: video understanding",
     "?7lxrKDKtykM | {d:vis-seg} CS231N (2025) L15: 3D vision",
+    "?3MjIkWxXigM | {d:ap-audio} Stanford: end-to-end models for speech processing (CTC and attention encoder–decoders, the road to Whisper)",
+    "?mV7bhf6b2Hs | {d:ap-audio} The AI Epiphany: neural audio compression (EnCodec), the audio tokenizer behind speech and music LMs",
+    "?RyIn-DxGF-c | {d:ap-audio} The AI Epiphany: AudioGen, text-to-audio with a transformer over audio tokens",
   ],
   "50": [
     "GxkR4EcrRVI | Vizuara: DDPM part 1: theory and intuition",
@@ -978,6 +1013,7 @@ PLAN.watch = {
     "?6ELzfPXUqps | {f:gen-score} Vizuara Principles of Diffusion L6: denoising score matching",
     "?ej7LfQyKXec | {d:gen-score} Vizuara Principles of Diffusion L7: noise-conditional score networks",
     "?_WaR2fjZpEQ | {d:gen-score} CME296 (2026) L2: score matching",
+    "?dC3_IKaBXTk | {d:ap-vector} ritvikmath: contrastive loss, how embedding models are trained",
   ],
   "55": [
     "VsllsC2JMGY | CS236 Deep Generative Models L16: score based diffusion models",
@@ -1073,6 +1109,11 @@ PLAN.watch = {
     "?0pgEMWy70Qk | {d:iv-company} Robert Miles: AI control, using a model you do not fully trust",
     "?dHe1koU1jLg | {d:ap-guardrails} Vizuara: adversarial attacks that fool neural networks",
     "?_y1tIdnB__Y | {d:ap-guardrails} Vizuara: the one-pixel attack",
+    "?yApmR-c_hKU | {f:bayes-mcmc} ritvikmath: Markov chain Monte Carlo",
+    "?yCv2N7wGDCw | {f:bayes-mcmc} ritvikmath: Metropolis–Hastings",
+    "?7LB1VHp4tLE | {f:bayes-mcmc} ritvikmath: Gibbs sampling",
+    "?KmqTrm-bn8k | {d:bayes-mcmc} ritvikmath: coding MCMC from scratch",
+    "?BaNXYqcfDyo | {d:ap-guardrails} Anthropic: defending against AI jailbreaks (constitutional classifiers, red-teaming at scale)",
   ],
   "59": [
     "rkV6Wu30x4g | MacKay L14: approximating probability distributions (IV): variational methods",
@@ -1179,6 +1220,7 @@ PLAN.watch = {
     "?gNwczJjm-8o | {d:drl-world} Vizuara Build a World Model L4: recurrent state-space models (Dreamer's core)",
     "?jsY6oQtGqIo | {d:drl-world} Vizuara Build a World Model L11: DIAMOND, diffusion as a world model",
     "?GSJL8gYnhOM | {d:drl-world} Vizuara Build a World Model L14: video world models (imagine, then act)",
+    "?KjWF8VIMGiY | {f:drl-pg} Pieter Abbeel L4: TRPO and PPO (from week 27: the natural-gradient part)",
   ],
   "64": [
     "RTLeJrp5Yp4 | CS285 L13 part 1: exploration I",
@@ -1261,9 +1303,10 @@ PLAN.watch = {
     "?qRHdQz_P_Lo | {d:th-dl} ISLP 10.7: interpolation and double descent (why huge models don't overfit the way the VC bound says)",
     "?YE0udJCgDqc | {d:th-dl} Vizuara AI mental model #6: expressivity",
     "?R2xXwT0XQxQ | {d:th-vc} Vizuara ML Teach by Doing L12: the perceptron convergence theorem",
+    "?Fx3xldCEfsM | {f:th-concentration} Stanford CS229M L2: uniform convergence and Hoeffding's inequality (core in week 68)",
   ],
   "68": [
-    "Fx3xldCEfsM | CS229M L2: asymptotic analysis, uniform convergence, Hoeffding inequality",
+    "Fx3xldCEfsM | Stanford CS229M L2: uniform convergence and Hoeffding's inequality (core in week 68)",
     "io-YFfXbIXk | CS229M L3: finite hypothesis class, discretizing infinite hypothesis space",
     "fKM6fcOkXuk | CS229M L4: advanced concentration inequalities",
     "tkJd2B98hII | CS229M L5: Rademacher complexity, empirical Rademacher complexity",
@@ -1334,6 +1377,9 @@ PLAN.watch = {
     "?m:1pFv7e9xtHo | {f:la-conv} Strang, MIT 18.065 L31: eigenvectors of circulant matrices: Fourier matrix",
     "?m:IZqwi0wJovM | {d:la-eigen} Strang, MIT 18.06 L23: differential equations and exp(At)",
     "?hwDRfkPSXng | {d:la-conv} MIT 18.065 Matrix Methods | Lecture 32: ImageNet is a Convolutional Neural Network (CNN), The Convolution Rule",
+    "?xiHmn6-xgiw | {f:arch-ssm} Albert Gu: why S4 works (4 minutes)",
+    "?9dSkvxS2EB0 | {f:arch-ssm} Yannic Kilcher: the Mamba paper explained",
+    "?iUfUFKQLGBQ | {d:arch-ssm} Albert Gu and Karan Goel on state-space models",
   ],
   "74": [
     "4howBU7THbM | CS231N (2025) L12: Self-Supervised learning",
@@ -1408,6 +1454,10 @@ PLAN.watch = {
     "?NEaUSP4YerM | {f:ml-cluster} StatQuest: t-SNE, clearly explained",
     "?00TSeKZyeXQ | {d:ml-cluster} ritvikmath: t-SNE",
     "?eN0wFzBA4Sc | {f:ml-cluster} StatQuest: UMAP, the main ideas",
+    "?14JVlzWHKgk | {f:ml-gda} ISLP 4.6: Gaussian discriminant analysis, one variable",
+    "?aUlTqhDtpnw | {f:ml-gda} ISLP 4.7: Gaussian discriminant analysis, many variables",
+    "?giCZkipHEmA | {d:ml-gda} ISLP 4.9: QDA and naive Bayes",
+    "?azXCzI57Yfc | {d:ml-gda} StatQuest: linear discriminant analysis",
   ],
   "77": [
     "m:xsP-S7yKaRA | Strang, MIT 18.065 L5: positive definite and semidefinite matrices",
@@ -1561,6 +1611,10 @@ PLAN.readings = {
     { t: "karpathy/build-nanogpt", u: "https://github.com/karpathy/build-nanogpt", n: "The commit history follows the video step by step" },
     { t: "Penedo et al. 2024, FineWeb", u: "https://arxiv.org/abs/2406.17557", n: "Skim: how FineWeb-Edu was filtered" },
     { t: "Zellers et al. 2019, HellaSwag", u: "https://arxiv.org/abs/1905.07830", n: "Skim: what the eval measures" },
+    {
+      t: "Brown et al. 2020, Language Models are Few-Shot Learners (GPT-3)", u: "https://arxiv.org/abs/2005.14165",
+      n: "Skim: in-context learning appears with scale (Figure 1.2), and the 175B training setup",
+    },
   ],
   "20": [
     {
@@ -1572,6 +1626,10 @@ PLAN.readings = {
       n: "The online-softmax trick in 4 pages",
     },
     { t: "Micikevicius et al. 2017, Mixed Precision Training", u: "https://arxiv.org/abs/1710.03740", n: "Loss scaling, master weights" },
+    {
+      t: "Micikevicius et al. 2022, FP8 Formats for Deep Learning", u: "https://arxiv.org/abs/2209.05433",
+      n: "E4M3 vs E5M2: which one for weights and activations, which for gradients, and why",
+    },
   ],
   "21": [
     { t: "Kaplan et al. 2020, Scaling Laws for Neural Language Models", u: "https://arxiv.org/abs/2001.08361", n: "Deep read" },
@@ -1605,6 +1663,20 @@ PLAN.readings = {
     { t: "Peng et al. 2023, YaRN", u: "https://arxiv.org/abs/2309.00071", n: "Applied track: NTK-by-parts and the attention temperature" },
     { t: "DeepSeek-AI 2024, DeepSeek-V2", u: "https://arxiv.org/abs/2405.04434", n: "Applied track: the multi-head latent attention section" },
   ],
+  "24": [
+    {
+      t: "DeepSeek-AI 2024, DeepSeek-V3 Technical Report", u: "https://arxiv.org/abs/2412.19437",
+      n: "Deep read sections 2–3: MLA, auxiliary-loss-free MoE balancing, multi-token prediction, FP8 training",
+    },
+    {
+      t: "Llama Team 2024, The Llama 3 Herd of Models", u: "https://arxiv.org/abs/2407.21783",
+      n: "Sections 3.1–3.2: the data pipeline (dedup, quality filters, data mix) and the scaling-law runs behind 405B",
+    },
+    {
+      t: "Gunasekar et al. 2023, Textbooks Are All You Need (phi-1)", u: "https://arxiv.org/abs/2306.11644",
+      n: "Skim: what synthetic, textbook-quality data buys a small model",
+    },
+  ],
   "26": [
     {
       t: "Sutton & Barto, Reinforcement Learning (free book)", u: "http://incompleteideas.net/book/the-book-2nd.html",
@@ -1627,10 +1699,18 @@ PLAN.readings = {
     { t: "Hu et al. 2021, LoRA", u: "https://arxiv.org/abs/2106.09685", n: "Deep read" },
     { t: "Ouyang et al. 2022, InstructGPT", u: "https://arxiv.org/abs/2203.02155", n: "The SFT → RM → PPO pipeline" },
     { t: "Dettmers et al. 2023, QLoRA", u: "https://arxiv.org/abs/2305.14314", n: "Skim" },
+    {
+      t: "Lambert et al. 2024, Tülu 3: Pushing Frontiers in Open Language Model Post-Training", u: "https://arxiv.org/abs/2411.15124",
+      n: "A complete open post-training recipe: SFT data, DPO, then RL with verifiable rewards. Keep it beside you through week 34",
+    },
   ],
   "29": [
     { t: "Rafailov et al. 2023, DPO", u: "https://arxiv.org/abs/2305.18290", n: "Deep read: derive equation 7 yourself" },
     { t: "Bai et al. 2022, Constitutional AI", u: "https://arxiv.org/abs/2212.08073", n: "Skim: RL from AI feedback" },
+    {
+      t: "Gao, Schulman & Hilton 2022, Scaling Laws for Reward Model Overoptimization", u: "https://arxiv.org/abs/2210.10760",
+      n: "Goodhart's law measured: gold reward rises, then falls as KL from the start grows",
+    },
   ],
   "30": [
     { t: "Shao et al. 2024, DeepSeekMath (GRPO)", u: "https://arxiv.org/abs/2402.03300", n: "Deep read: section 4" },
@@ -1646,6 +1726,10 @@ PLAN.readings = {
     {
       t: "Willard & Louf 2023, Efficient Guided Generation (Outlines)", u: "https://arxiv.org/abs/2307.09702",
       n: "Applied track: regex and JSON constraints as a finite-state machine over tokens",
+    },
+    {
+      t: "Wei et al. 2022, Chain-of-Thought Prompting Elicits Reasoning in Large Language Models", u: "https://arxiv.org/abs/2201.11903",
+      n: "Skim: the prompt that started reasoning models; compare with the RL-trained reasoning in R1",
     },
   ],
   "32": [
@@ -1670,10 +1754,26 @@ PLAN.readings = {
   ],
   "34": [
     { t: "TinyZero", u: "https://github.com/Jiayi-Pan/TinyZero", n: "The Countdown setup you replicate" },
+    {
+      t: "Lightman et al. 2023, Let's Verify Step by Step", u: "https://arxiv.org/abs/2305.20050",
+      n: "Process reward models vs outcome reward models, and PRM800K",
+    },
+    {
+      t: "Snell et al. 2024, Scaling LLM Test-Time Compute Optimally", u: "https://arxiv.org/abs/2408.03314",
+      n: "Best-of-N, beam search against a PRM, revisions: when test-time compute beats a bigger model",
+    },
   ],
   "35": [
     { t: "Miller 2024, Adding Error Bars to Evals", u: "https://arxiv.org/abs/2411.00640", n: "Deep read: your kit implements it" },
     { t: "Inspect documentation", u: "https://inspect.aisi.org.uk/", n: "Tutorial + one custom task" },
+    {
+      t: "Hendrycks et al. 2020, Measuring Massive Multitask Language Understanding (MMLU)", u: "https://arxiv.org/abs/2009.03300",
+      n: "Skim: how the most-quoted benchmark is built and scored",
+    },
+    {
+      t: "Rein et al. 2023, GPQA: A Graduate-Level Google-Proof Q&A Benchmark", u: "https://arxiv.org/abs/2311.12022",
+      n: "Skim: designing questions that search can't answer, and the expert-validation step",
+    },
   ],
   "37": [
     { t: "Horace He: Making Deep Learning Go Brrrr", u: "https://horace.io/brrr_intro.html", n: "Compute-, memory- and overhead-bound, in one post" },
@@ -1695,6 +1795,10 @@ PLAN.readings = {
       n: "Deep read",
     },
     { t: "ARENA: transformer interpretability exercises", u: "https://arena.education", n: "Do the induction-heads exercises" },
+    {
+      t: "Nanda et al. 2023, Progress Measures for Grokking via Mechanistic Interpretability", u: "https://arxiv.org/abs/2301.05217",
+      n: "A full reverse-engineering of a small trained network: the Fourier algorithm for modular addition",
+    },
   ],
   "42": [
     { t: "Toy Models of Superposition", u: "https://transformer-circuits.pub/2022/toy_model/index.html", n: "Sections 1–3" },
@@ -1753,6 +1857,10 @@ PLAN.readings = {
       n: "Section 3.1 and Figure 1: patches → tokens",
     },
     { t: "Radford et al. 2021, CLIP", u: "https://arxiv.org/abs/2103.00020", n: "Figure 3: the whole training loop as pseudocode" },
+    {
+      t: "Radford et al. 2022, Robust Speech Recognition via Large-Scale Weak Supervision (Whisper)", u: "https://arxiv.org/abs/2212.04356",
+      n: "Speech as one more modality: log-Mel spectrogram in, an encoder–decoder transformer, multitask tokens",
+    },
   ],
   "50": [
     {
@@ -1839,6 +1947,14 @@ PLAN.readings = {
       t: "Song & Kingma 2021, How to Train Your Energy-Based Models", u: "https://arxiv.org/abs/2101.03288",
       n: "Sections 2–4: MCMC training, score matching, noise-contrastive estimation",
     },
+    {
+      t: "Reimers & Gurevych 2019, Sentence-BERT", u: "https://arxiv.org/abs/1908.10084",
+      n: "Bi-encoders for sentence embeddings: why a cross-encoder can't index a corpus",
+    },
+    {
+      t: "Wang et al. 2022, Text Embeddings by Weakly-Supervised Contrastive Pre-training (E5)", u: "https://arxiv.org/abs/2212.03533",
+      n: "How modern embedding models are trained: contrastive pre-training on web pairs, then fine-tuning",
+    },
   ],
   "55": [
     { t: "Chen et al. 2023, FrugalGPT", u: "https://arxiv.org/abs/2305.05176", n: "Applied track: model cascades and when to escalate" },
@@ -1862,6 +1978,14 @@ PLAN.readings = {
     {
       t: "Lipman et al. 2022, Flow Matching for Generative Modeling", u: "https://arxiv.org/abs/2210.02747",
       n: "Conditional flow matching: why regressing on the conditional field is enough",
+    },
+    {
+      t: "Peebles & Xie 2022, Scalable Diffusion Models with Transformers (DiT)", u: "https://arxiv.org/abs/2212.09748",
+      n: "The backbone of today's image and video generators: adaLN-Zero conditioning and scaling with Gflops",
+    },
+    {
+      t: "Ho et al. 2022, Video Diffusion Models", u: "https://arxiv.org/abs/2204.03458",
+      n: "Skim: extending image diffusion to video with space–time factorized attention",
     },
   ],
   "56": [
@@ -1954,6 +2078,34 @@ PLAN.readings = {
       t: "Betancourt 2017, A Conceptual Introduction to Hamiltonian Monte Carlo", u: "https://arxiv.org/abs/1701.02434",
       n: "Sections 1–5: why random-walk Metropolis fails in high dimensions and how HMC fixes it",
     },
+    {
+      t: "Perez et al. 2022, Red Teaming Language Models with Language Models", u: "https://arxiv.org/abs/2202.03286",
+      n: "Using one LM to find another's failures at scale",
+    },
+    {
+      t: "Wei, Haghtalab & Steinhardt 2023, Jailbroken: How Does LLM Safety Training Fail?", u: "https://arxiv.org/abs/2307.02483",
+      n: "The two failure modes: competing objectives and mismatched generalization",
+    },
+    {
+      t: "Zou et al. 2023, Universal and Transferable Adversarial Attacks on Aligned Language Models (GCG)", u: "https://arxiv.org/abs/2307.15043",
+      n: "Skim: gradient-searched adversarial suffixes that transfer between models",
+    },
+    {
+      t: "Sharma et al. 2023, Towards Understanding Sycophancy in Language Models", u: "https://arxiv.org/abs/2310.13548",
+      n: "Why preference training rewards telling people what they want to hear",
+    },
+    {
+      t: "Irving, Christiano & Amodei 2018, AI Safety via Debate", u: "https://arxiv.org/abs/1805.00899",
+      n: "Scalable oversight: judging a debate is easier than answering the question",
+    },
+    {
+      t: "Burns et al. 2023, Weak-to-Strong Generalization", u: "https://arxiv.org/abs/2312.09390",
+      n: "Can a weak supervisor elicit a strong model's ability? The superalignment set-up in miniature",
+    },
+    {
+      t: "Abadi et al. 2016, Deep Learning with Differential Privacy (DP-SGD)", u: "https://arxiv.org/abs/1607.00133",
+      n: "Per-example gradient clipping plus Gaussian noise, and the moments accountant",
+    },
   ],
   "59": [
     {
@@ -1979,6 +2131,14 @@ PLAN.readings = {
       t: "Ross, Gordon & Bagnell 2010, DAgger", u: "https://arxiv.org/abs/1011.0686",
       n: "Why behavior cloning's error compounds as O(εT²), and how DAgger gets it to O(εT)",
     },
+    {
+      t: "Brohan et al. 2023, RT-2: Vision-Language-Action Models", u: "https://arxiv.org/abs/2307.15818",
+      n: "Robot actions as text tokens: behavior cloning on top of a VLM",
+    },
+    {
+      t: "Kim et al. 2024, OpenVLA", u: "https://arxiv.org/abs/2406.09246",
+      n: "Skim: an open 7B vision-language-action model and how it is fine-tuned",
+    },
   ],
   "62": [
     {
@@ -1995,6 +2155,14 @@ PLAN.readings = {
     {
       t: "Janner et al. 2019, When to Trust Your Model (MBPO)", u: "https://arxiv.org/abs/1906.08253",
       n: "Short model rollouts branched from real data",
+    },
+    {
+      t: "Ha & Schmidhuber 2018, World Models", u: "https://arxiv.org/abs/1803.10122",
+      n: "VAE + recurrent model + tiny controller, trained inside its own dream",
+    },
+    {
+      t: "Hafner et al. 2023, Mastering Diverse Domains through World Models (DreamerV3)", u: "https://arxiv.org/abs/2301.04104",
+      n: "Skim: one set of hyperparameters across 150 tasks; symlog predictions",
     },
   ],
   "64": [
@@ -2020,6 +2188,10 @@ PLAN.readings = {
     {
       t: "Schulman et al. 2015, Trust Region Policy Optimization", u: "https://arxiv.org/abs/1502.05477",
       n: "The trust-region view PPO approximates; compare with your week-27 PPO",
+    },
+    {
+      t: "Kirkpatrick et al. 2017, Overcoming Catastrophic Forgetting in Neural Networks (EWC)", u: "https://arxiv.org/abs/1612.00796",
+      n: "Continual learning: anchor the weights that mattered for old tasks, weighted by the Fisher information",
     },
   ],
   "67": [
@@ -2264,6 +2436,7 @@ PLAN.concepts = {
   "ap-rag": ["Retrieval-augmented generation", "ap"],
   "ap-vector": ["Vector search", "ap"],
   "ap-vlm": ["Vision-language models", "ap"],
+  "ap-audio": ["Speech and audio models", "ap"],
   "ap-compress": ["Distillation and pruning", "ap"],
   "ap-rlenv": ["RL environments and verifiers", "ap"],
   "ap-guardrails": ["Guardrails and safety engineering", "ap"],

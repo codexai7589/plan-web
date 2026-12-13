@@ -11,13 +11,15 @@ A personal course website laid out like an online course: the week-by-week outli
 - **Math first, from scratch:** every week opens with its math (linear algebra, calculus, probability, statistics,
   optimization, information theory, learning theory): videos, problems by hand, and one of 6 tested math kits,
   then the course part uses that math the same week.
-- **The course:** 1,284 video slots (1,187 different videos) from a library of 1,442: 420 core (about 321 hours) and 864
+- **The course:** 1,334 video slots (1,230 different videos) from a library of 1,485: 420 core (about 321 hours) and 914
   optional. **Every optional video is mapped to one concept** and tagged **Fix** (watch it if you're stuck on that
   concept) or **Deepen** (to go further). Vizuara is the core teacher (392 videos), with Karpathy, 3Blue1Brown,
-  MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, David Silver, MacKay, StatQuest, GPU MODE and others where they are the best source.
+  MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, David Silver, MacKay, Khan Academy (multivariable calculus), StatQuest, ritvikmath, GPU MODE and others where they are the best source.
+  Plus 222 readings: the papers interviewers expect you to know, from Attention Is All You Need to DeepSeek-V3,
+  process reward models, test-time compute and the jailbreak and sycophancy research.
 - **Self-check + ship it:** 5 questions at the end of every week (390 in all); a missed one shows its Fix videos and
   the week that teaches it. Then one small LinkedIn post: the wrap-up page drafts it from the week's ship-it idea.
-- **Depth library** (`#/depth`): 180 concepts in 21 areas, each with its Fix and Deepen videos, plus 48 full courses
+- **Depth library** (`#/depth`): 181 concepts in 21 areas, each with its Fix and Deepen videos, plus 48 full courses
   for when one video isn't enough.
 - **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
   (8 builds, 11 paper replications, a classic and the flagship), each with milestones, targets and a "teach it" step.
@@ -28,12 +30,12 @@ A personal course website laid out like an online course: the week-by-week outli
   classical ML, an ML debugging round, JAX and TPUs, long context, compression, decoding, practical
   online-assessment coding, agents, RAG, vector search, concurrency, serving, recommender systems, VLMs,
   RL environments, guardrails, MLOps, detection and ML system design. 19 of them come with a from-scratch kit.
-- **Interview topic map** (`#/topics`): 63 topics in 16 areas, each tagged *asked now*, *next wave* or *core*, and linked
+- **Interview topic map** (`#/topics`): 65 topics in 16 areas, each tagged *asked now*, *next wave* or *core*, and linked
   to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck.
 - **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round, with a readiness checklist per company.
 - **DSA:** 192 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
 - 27 timed ML coding drills, 14 staged practical-coding problems, 17 system-design drills with answer keys and a
-  16-checkpoint template, 248 flashcards in 21 decks, a journal, an application tracker, a per-unit scorecard, and an
+  16-checkpoint template, 260 flashcards in 21 decks, a journal, an application tracker, a per-unit scorecard, and an
   **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
@@ -140,7 +142,7 @@ a malformed line, an unknown week, a kit that doesn't exist).
 
 ## About the videos
 
-All 1,481 checkable YouTube links (1,442 videos plus playlists and talks) were checked with YouTube's oEmbed on
+All 1,524 checkable YouTube links (1,485 videos plus playlists and talks) were checked with YouTube's oEmbed on
 Dec 13, 2026: none were dead. 158 Stanford lectures (CS336, CS229, CS229M, CS236, CS224W, CS231N, CS234, CS224R,
 CME295, CME296, EE364A and a few others) have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there
 instead of showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.

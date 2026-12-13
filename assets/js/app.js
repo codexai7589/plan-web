@@ -1442,7 +1442,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
           ${home ? `<p class="small">First asked in the self-check of <a href="${learnHref(home, "wrap")}">${wkLabel(home)}: ${esc(W[home].title)}</a></p>` : ""}
           ${x.f.length ? `<h4>Fix: if you're stuck</h4>${videoRows(x.f.map((v) => v.id))}` : ""}
           ${x.d.length ? `<h4>Deepen: to go further</h4>${videoRows(x.d.map((v) => v.id))}` : ""}
-          ${!x.f.length && !x.d.length ? '<p class="small muted">No tagged video for this one yet: use the full courses for its area above.</p>' : ""}
+          ${!x.f.length && !x.d.length ? `<p class="small muted">${home ? `Taught by the core videos of <a href="${learnHref(home)}">${wkLabel(home)}</a>; no extra video is tagged. ` : ""}For more, use the full courses for its area above.</p>` : ""}
           <div class="btn-row">${askBtn("Explain this concept", `Explain "${conceptName(c)}" from intuition to math, with a small worked example, then ask me two questions to check I understood.`, "explain")}</div>
         </div></details>`;
     };
