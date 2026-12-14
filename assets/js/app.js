@@ -1260,7 +1260,7 @@
       const ps = probs.filter((p) => probUnit(p) === u.n);
       const d = ps.filter((p) => Store.dsa(p.slug).done).length;
       cum += d;
-      return `<tr><td><a href="#dsa-u${u.n}">Unit ${u.n}</a> <span class="muted small">${unitSpan(u.n)}</span></td><td>${d}/${ps.length}</td><td>${cum} / ${target(u.n)}</td><td class="pcell">${progressBar(pct(d, ps.length))}</td></tr>`;
+      return `<tr><td><a href="#/dsa/u${u.n}">Unit ${u.n}</a> <span class="muted small">${unitSpan(u.n)}</span></td><td>${d}/${ps.length}</td><td>${cum} / ${target(u.n)}</td><td class="pcell">${progressBar(pct(d, ps.length))}</td></tr>`;
     }).join("");
     setContext("DSA track", "DSA method: template → 3 problems → pattern card → re-solve 1 week later. Problems: " + probs.map((p) => p.name).join(", "));
     return `<section class="page-head"><div class="eyebrow">DSA</div><h1>DSA track: ${probs.filter((p) => p.wk !== "0").length} problems</h1>
@@ -1644,7 +1644,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
           ${cs.map(card).join("")}</section>`; }).join("")}`;
   };
 
-  function notFound() { setContext("Not found", ""); return `<section class="page-head"><h1>Not found</h1><p><a href="#/">Back to home</a></p></section>`; }
+  function notFound() { setContext("Not found", ""); return `<section class="page-head"><h1>Not found</h1><p class="lead">Nothing lives at <code>${esc(location.hash || "#/")}</code>. It may have moved: search for it, or start from the home page.</p><div class="btn-row"><button class="btn primary" data-search>${icon("search")} Search the plan</button><a class="btn ghost" href="#/">Back to home</a></div></section>`; }
 
   /* ------------------------------------------------------------ video pop-up */
   function openVideo(id) {
@@ -1936,7 +1936,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   }
 
   /* ------------------------------------------------------------ router */
-  let keepScroll = false, routedOnce = false;
+  let keepScroll = false, routedOnce = false, lastHash = "";
   // a box that scrolls (a wide table, a long code file) gets a tab stop, so the keyboard can scroll it too (WCAG 2.1.1)
   function markScroll(root) {
     $$(".tablewrap, pre", root || document).forEach((el) => {
@@ -1952,9 +1952,19 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   }
   function route() {
     closeVideo();
-    const h = location.hash.replace(/^#\/?/, "");
+    // a link without "#/" (#dsa-u3, an old in-page link) goes to its page instead of "Not found"
+    const raw = location.hash;
+    if (raw.length > 1 && raw[1] !== "/") {
+      let id = raw.slice(1);
+      try { id = decodeURIComponent(id); } catch (e) { /* a stray "%": use it as typed */ }
+      const du = id.match(/^dsa-u(\d+)$/i);
+      if (du) { location.replace("#/dsa/u" + +du[1]); return; }
+      const el = document.getElementById(id);
+      if (el && $("#main").contains(el) && lastHash) { history.replaceState(null, "", lastHash); el.scrollIntoView({ block: "start" }); return; }
+    }
+    const h = location.hash.replace(/^#\/?/, "").replace(/\/+$/, ""); // "#/unit/3/" works like "#/unit/3"
     const parts = h.split("/");
-    const p = parts[0], arg = parts.slice(1).join("/");
+    const p = parts[0].toLowerCase(), arg = parts.slice(1).join("/"); // "#/DSA" works like "#/dsa"
     // old and short links
     if (p === "week") { const [a, b] = arg.split("-"); location.replace(learnHref(b ? String(MONTH_WEEK[a] || 1) : W[a] ? a : "1")); return; }
     if (p === "setup" || ((p === "module" || p === "month" || p === "unit") && arg === "0")) { location.replace(learnHref("0")); return; }
@@ -1963,7 +1973,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (p === "videos") { location.replace("#/library"); return; }
     if (p === "learn" && !arg) { const k = currentKey(); location.replace(learnHref(k, resumeItem(k).slug)); return; }
     if (p === "flashcards" && arg) { // #/flashcards/<deck> opens the page on that deck
-      const d = decodeURIComponent(arg);
+      let d = arg;
+      try { d = decodeURIComponent(arg); } catch (e) { /* a stray "%" */ }
       fcState.deck = allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
       location.replace("#/flashcards"); return;
     }
@@ -2022,7 +2033,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (!keepScroll) { window.scrollTo(0, 0); if (routedOnce) main.focus({ preventScroll: true }); } // screen readers start at the new page
     keepScroll = false;
     routedOnce = true;
+    lastHash = location.hash;
     if (p === "skills" && arg) { const el = document.getElementById(arg.startsWith("a-") ? arg : "s-" + arg); if (el) el.scrollIntoView({ block: "start" }); }
+    if (p === "dsa" && arg) { const el = document.getElementById("dsa-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/dsa/u3: unit 3's problems
     if ((p === "topics" || p === "drills" || p === "companies" || p === "depth") && arg) { // deep link to one topic, design drill, company, concept or area
       const el = document.getElementById((p === "topics" ? "t-" : p === "companies" ? "co-" : p === "depth" ? (AREAS[arg] ? "a-" : "c-") : "") + arg);
       if (el) { el.open = true; el.scrollIntoView({ block: "start" }); }
@@ -2153,6 +2166,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       Store.setDrill(id, { attempts: (s.attempts || 0) + 1, best: s.best ? Math.min(s.best, sec) : sec, last: sec });
       tm.start = null; tm.elapsed = 0; rerender(); return;
     }
+    if (t.tagName === "A" && t.getAttribute("href") === location.hash && !t.target && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); route(); }
   });
 
   document.addEventListener("submit", (e) => {
