@@ -3,6 +3,7 @@
 //   node scripts/validate.mjs
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import vm from "node:vm";
 import { loadPlan, root } from "./load-data.mjs";
 
 const errors = [];
@@ -58,6 +59,48 @@ UNITS.forEach((u, ui) => {
 });
 if (UNITS.length && P.meta?.end !== UNITS[UNITS.length - 1].end) err(`plan.js meta.end (${P.meta?.end}) must equal the last week's end (${UNITS[UNITS.length - 1].end})`);
 if (weekList[0] && weekList[0].start !== P.meta?.start) err(`plan.js meta.start (${P.meta?.start}) must equal week 1's start (${weekList[0].start})`);
+
+// --- plan dates (assets/js/dates.js). Settings → Start date shifts every plan date: the week and unit ranges must read
+// exactly as the date engine writes them, and dated sentences carry tokens ⟦date|format⟧ / ⟦from~to|format⟧ / ⟦M2|format⟧.
+{
+  const dctx = vm.createContext({});
+  vm.runInContext(readFileSync(join(root, "assets/js/dates.js"), "utf8"), dctx, { filename: "assets/js/dates.js" });
+  const PD = dctx.PlanDates;
+  const fmt = (o) => PD.span(PD.parseD(o.start), PD.parseD(o.end), "r");
+  [P.setup, ...UNITS, ...weekList].forEach((o) => { if (o && o.dates !== fmt(o)) err(`months.js: dates "${o.dates}" should read "${fmt(o)}" (${o.start} to ${o.end})`); });
+  if (P.meta?.setupStart !== P.setup?.start) err(`plan.js meta.setupStart (${P.meta?.setupStart}) must equal setup.start (${P.setup?.start})`);
+  let nTok = 0;
+  const scan = (v, where) => {
+    if (typeof v === "string") {
+      if (!/[⟦⟧]/.test(v)) return;
+      const rest = v.replace(PD.TOKEN, (t, a, b, f) => {
+        nTok++;
+        if (!(b ? PD.RANGE : PD.SINGLE).includes(f)) err(`${where}: date token ${t}: unknown ${b ? "range" : "single-date"} format "${f}"`);
+        for (const x of [a, b].filter(Boolean)) {
+          if (x[0] === "M") { if (!(+x.slice(1) >= 1 && +x.slice(1) <= 12)) err(`${where}: ${t}: a non-AI month must be M1 to M12`); }
+          else if (!PD.isISO(x) || x < P.setup.start || x > P.meta.end) err(`${where}: ${t}: ${x} must be a real date inside the plan (${P.setup.start} to ${P.meta.end})`);
+        }
+        if (b && a[0] !== "M" && b[0] !== "M" && b < a) err(`${where}: ${t}: the range ends before it starts`);
+        return "";
+      });
+      const i = rest.search(/[⟦⟧]/);
+      if (i >= 0) err(`${where}: malformed date token near "${rest.slice(Math.max(0, i - 20), i + 30)}"`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => scan(x, `${where}[${i}]`));
+    else if (v && typeof v === "object") for (const k of Object.keys(v)) scan(v[k], `${where}.${k}`);
+  };
+  scan(P, "PLAN");
+  P._dateTokens = nTok;
+  // A moved start keeps the weeks back to back, Monday to Sunday, and fills in every token.
+  const Q = JSON.parse(JSON.stringify(P)), c = PD.apply(Q, "2027-05-01");
+  if (Q.meta.start !== "2027-05-03" || c.shift !== 119) err("dates.js: a May 1, 2027 start must put week 1 on Monday, May 3, 2027");
+  let pe = Q.setup.end;
+  Q.units.forEach((u) => u.weeks.forEach((w) => {
+    if (w.start !== addDays(pe, 1) || toD(w.start).getUTCDay() !== 1 || w.end !== addDays(w.start, 6)) err(`dates.js: after a moved start, week ${w.n} runs ${w.start} to ${w.end}`);
+    pe = w.end;
+  }));
+  if (Q.meta.end !== pe || Q.meta.end !== "2028-10-29") err(`dates.js: after a May 2027 start the plan must end 2028-10-29 (got ${Q.meta.end})`);
+  if (JSON.stringify(Q).includes("⟦")) err("dates.js: a date token was left unfilled after apply()");
+}
 const WEEKS = new Set(["0", ...weekList.map((w) => w.k)]);
 const unitOfWeek = {};
 UNITS.forEach((u) => (u.weeks || []).forEach((w) => (unitOfWeek[w.k] = u.n)));
@@ -368,7 +411,7 @@ if ((P.flagshipPlans || []).length !== (P.flagships || []).length) err(`solution
 
 // --- scorecard: one row per unit
 UNITS.forEach((u) => { const r = (P.scorecard || []).filter((x) => x.u === u.n); if (r.length !== 1) err(`plan.js scorecard: needs exactly one row with u: ${u.n}`); else if (!r[0].repo || !r[0].paper || !(r[0].dsa >= 0)) err(`plan.js scorecard u ${u.n}: needs repo, paper and dsa`); });
-(P.nonAI || []).forEach((n, i) => { if (!(n.m >= 1 && n.m <= 12)) err(`plan.js nonAI[${i}]: m must be a calendar month 1–12 (of 2027)`); });
+(P.nonAI || []).forEach((n, i) => { if (!(n.m >= 1 && n.m <= 12)) err(`plan.js nonAI[${i}]: m must be a month 1–12 of the plan (month 1 = the month week 1 starts in)`); });
 
 const unusedLib = Object.keys(LIB).filter((id) => !used.has(id));
 if (unusedLib.length) warn.push(`${unusedLib.length} library.js videos are not used anywhere (they still show on the Library page): ${unusedLib.join(", ")}`);
@@ -382,4 +425,4 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${Object.values(SOLS).flat().length} worked math answers (${Object.values(SOLS).flat().filter((x) => x[0]).length} with the video that works them), ${(P.flagshipPlans || []).length} flagship plans, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.weekProjects || {}).length} weekly projects, ${(P.skills || []).length} skills, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
-  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops`);
+  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops, ${P._dateTokens} date tokens`);

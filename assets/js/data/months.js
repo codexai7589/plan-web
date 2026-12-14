@@ -19,10 +19,10 @@ PLAN.setup = {
     "Create GitHub repos: from-scratch-ml (monorepo) + a profile README, with pytest and a GitHub Actions workflow that runs it on push",
     "Turn Copilot/Cursor autocomplete OFF in the from-scratch repo",
     "Clean up LinkedIn/X headline: \"AI Engineer @ Wells Fargo · building LLMs from scratch in public\"",
-    "Post #0: \"From Jan 4 I'm rebuilding modern AI from scratch, in public, one dated week at a time: the math first, then the code. Here's the plan.\"",
+    "Post #0: \"From ⟦2027-01-04|md⟧ I'm rebuilding modern AI from scratch, in public, one dated week at a time: the math first, then the code. Here's the plan.\"",
     "Re-solve 10 easy array/hashmap/two-pointer problems to warm up (DSA page, setup warm-up)",
-    "Make a YouTube playlist for January's non-AI theme (Money & behavior) so it's ready on your phone",
-    "Optional: Karpathy, Intro to LLMs (1 h), the big-picture map. It's in week 4's optional videos; the 3.5 h Deep Dive is in the holiday review week",
+    "Make a YouTube playlist for ⟦M1|M⟧'s non-AI theme (Money & behavior) so it's ready on your phone",
+    "Optional: Karpathy, Intro to LLMs (1 h), the big-picture map. It's in week 4's optional videos; the 3.5 h Deep Dive is in the ⟦2027-12-27|hol⟧ review week",
     "Pick your fixed slots: 2 h every weekday + 5 h on Saturday and Sunday (20 h). Write them down and put them in your calendar",
   ],
 };
@@ -1708,7 +1708,7 @@ PLAN.units = [
         assignment: "p2-flows", track: "m6w3-agents",
       },
       {
-        k: "52", n: 52, title: "Holiday review: catch up + one full loop", dates: "Dec 27, 2027 – Jan 2, 2028", start: "2027-12-27", end: "2028-01-02",
+        k: "52", n: 52, title: "⟦2027-12-27|Hol⟧ review: catch up + one full loop", dates: "Dec 27, 2027 – Jan 2, 2028", start: "2027-12-27", end: "2028-01-02",
         review: true,
         math: {
           t: "Math review 8: ELBO, InfoNCE, Gaussian identities, change of variables",
@@ -1725,7 +1725,7 @@ PLAN.units = [
         ],
         stretch: [], dsa: "Company-tagged: two timed mediums a day (company sets on the DSA page, LeetCode company tags), out loud",
         done: "Caught up, one full loop done, and four derivations closed-book",
-        ship: "Year-end post: what you built in 2027, one picture per quarter",
+        ship: "⟦2027-12-27|yrend⟧, one picture per quarter",
         chk: [
           ["Derive the ELBO.", "gen-vae"],
           ["Derive q(x_t|x_0).", "gen-diffusion"],

@@ -25,15 +25,15 @@ PLAN.sections = [
 
 | | |
 |---|---|
-| **Runs** | Mon Jan 4, 2027 → Sun Jul 2, 2028: 78 dated weeks in 12 units (plus an optional setup week, Dec 14, 2026 – Jan 3, 2027) |
-| **Phase 1 · Interview-ready** | Weeks 1–46, Jan 4 → Nov 21, 2027 (units 1–8): math from scratch, neural nets, transformers, pretraining, scaling, RL and post-training, GPU kernels, interpretability, the flagship |
-| **Interview season** | Weeks 47–60, Nov 22, 2027 → Feb 27, 2028 (unit 9): loops, DSA and design first; generative models and Bayesian ML at half pace |
-| **Phase 2 · Mastery** | Weeks 61–78, Feb 28 → Jul 2, 2028 (units 10–12): deep RL, learning theory, convex optimization, information theory, SSMs, self-supervised learning, graphs, classical ML |
+| **Runs** | ⟦2027-01-04|wmdy⟧ → ⟦2028-07-02|wmdy⟧: 78 dated weeks in 12 units (plus an optional setup week, ⟦2026-12-14~2027-01-03|r⟧) |
+| **Phase 1 · Interview-ready** | Weeks 1–46, ⟦2027-01-04~2027-11-21|ra⟧ (units 1–8): math from scratch, neural nets, transformers, pretraining, scaling, RL and post-training, GPU kernels, interpretability, the flagship |
+| **Interview season** | Weeks 47–60, ⟦2027-11-22~2028-02-27|ra⟧ (unit 9): loops, DSA and design first; generative models and Bayesian ML at half pace |
+| **Phase 2 · Mastery** | Weeks 61–78, ⟦2028-02-28~2028-07-02|ra⟧ (units 10–12): deep RL, learning theory, convex optimization, information theory, SSMs, self-supervised learning, graphs, classical ML |
 | **Target role** | Research Engineer (RE). No PhD or Masters needed |
 | **Budget** | 20 h/week next to a full-time job: 2 h each weekday, 5 h on Saturday and on Sunday. Plus 30 min/day of a non-AI video or podcast (not counted) |
 | **Math** | From scratch, inside the weeks: each week opens with its math (linear algebra, calculus, probability, statistics, optimization, information theory), with problems by hand and a tested math kit, then the course part uses it the same week |
 | **Hardware** | RTX 5060 Ti 12 GB, plus free Kaggle GPUs (2×T4) for multi-GPU practice |
-| **Applying** | Applications open in unit 7 (Sep–Oct 2027) and go out with the flagship in November; loops run Nov 2027 – Feb 2028 |
+| **Applying** | Applications open in unit 7 (⟦2027-09-13~2027-10-31|mr⟧) and go out with the flagship in ⟦2027-11-21|M⟧; loops run ⟦2027-11-22~2028-02-27|mr⟧ |
 | **Building in public** | GitHub repo for every project, plus one small post every Sunday (the site drafts it for you) |
 | **Cost** | ₹0. Every video, course, paper, tool and GPU in this plan is free |
 
@@ -108,7 +108,7 @@ The **Company loops** page (Practice → Company loops) maps every round above t
 
 ## Honest calibration
 
-Going from where you are now to a frontier-lab RE offer by early 2028 at 20 h/week is ambitious but possible, *only* if you execute steadily and the portfolio is real. Phase 1 (46 weeks) is built to make you interview-ready by November 2027. If the first round of loops doesn't land, the same portfolio gets you into strong AI-lab/startup RE roles, and Phase 2 (theory, deep RL, architectures) makes the second attempt about 6 months later much stronger. Nothing is wasted either way.
+Going from where you are now to a frontier-lab RE offer by ⟦2028-02-27|season⟧ at 20 h/week is ambitious but possible, *only* if you execute steadily and the portfolio is real. Phase 1 (46 weeks) is built to make you interview-ready by ⟦2027-11-21|My⟧. If the first round of loops doesn't land, the same portfolio gets you into strong AI-lab/startup RE roles, and Phase 2 (theory, deep RL, architectures) makes the second attempt about 6 months later much stronger. Nothing is wasted either way.
 `,
   },
   {
@@ -132,7 +132,7 @@ Going from where you are now to a frontier-lab RE offer by early 2028 at 20 h/we
 - **Breadth:** ViT/CLIP and diffusion (DDPM). You already touched both; one week of refresh is enough.
 - **Interview skills:** DSA (~190 problems), practical multi-part coding, ML coding drills, ML system design, behavioral and "why us" stories.
 
-## Skip until Phase 1 is done (Nov 2027)
+## Skip until Phase 1 is done (⟦2027-11-21|my⟧)
 
 - More LangChain/LlamaIndex/agent-framework tutorials (your day job already covers these)
 - More YOLO/CV project variety, Kaggle tabular competitions, TensorFlow/Keras
@@ -234,7 +234,7 @@ Use this for every paper you replicate:
 | Habit | When | Time |
 |---|---|---|
 | **Anki spaced repetition** (shapes, derivations, "why X?", gotchas). Add 5–10 cards per study day. The Flashcards page on this site works too | Daily | 15 min |
-| **Learning journal:** journal/2027-Wxx.md with what you learned, predictions vs results, open questions. The Journal page on this site saves per-week entries | Daily | 5 min |
+| **Learning journal:** journal/⟦2027-01-04|y⟧-Wxx.md with what you learned, predictions vs results, open questions. The Journal page on this site saves per-week entries | Daily | 5 min |
 | **Blank-file rebuild:** pick a component from 1 week ago and one from ~4 weeks ago; rebuild from an empty file, timed, no notes. Can't do it? Re-study it. (Dashboard suggests which ones) | Every Sunday | 1 hr |
 | **Self-check:** 5 questions at the end of every week, out loud or on paper, no notes. A missed one shows its Fix videos and the week that teaches it | Every Sunday | 20 min |
 | **Ship it:** one small post (one artifact, one plot, one surprise). The week's wrap-up page drafts it for you | Every Sunday | 40 min |
@@ -289,7 +289,7 @@ Pick one weekday slot and keep it fixed, e.g. 6:00–8:00 AM before work or 9:00
 - **Behind by 1 week:** use the unit's review week (the last week of every unit), drop Stretch items, project Levels 2 and 3, and Deepen videos.
 - **Missed 2+ of a week's 5 self-check questions:** spend Friday on those concepts' Fix videos before the next week's new material. Don't move on with a hole in the math.
 - **Behind by 2+ weeks:** cut breadth, not depth. The order to cut: week 24 (MoE + data pipelines: watch, skip the build) → week 39 (quantization/speculative decoding: watch only) → applied-track assignments your target labs don't test (see the Company loops page). **Never cut the math problems, or the GPT-2 (week 18), DPO (week 29), GRPO (weeks 32–34) or FlashAttention (week 38) replications.** Those four are the core of your portfolio.
-- **Still behind in October 2027:** keep the application dates. Shrink the flagship (weeks 44–46) to one clean experiment rather than slipping the interview season.
+- **Still behind in ⟦2027-10-11|My⟧:** keep the application dates. Shrink the flagship (weeks 44–46) to one clean experiment rather than slipping the interview season.
 - **Phase 2:** the dates stay firm too. If you fall behind there, cut in this order: p2-classic (week 76) → the GNN week (75) → coding theory (week 71).
 - **Don't start a new plan. Adjust this one.** (Your folder has six old plans; this time there's one.)
 `,
@@ -381,7 +381,7 @@ Videos: [[v:hello_interview]] (system-design interview frameworks; apply the sam
 
 ## F. Behavioral + mission
 
-- 8 STAR stories (started in unit 6, Aug 2027) with numbers from Wells Fargo
+- 8 STAR stories (started in unit 6, ⟦2027-08-09|my⟧) with numbers from Wells Fargo
 - "Why Anthropic / OpenAI / GDM / Meta": one page each, referencing their recent papers/products and your related project
 - **AI safety literacy** (essential for Anthropic): read Anthropic's [Core Views on AI Safety](https://www.anthropic.com/news/core-views-on-ai-safety) and its [Responsible Scaling Policy](https://www.anthropic.com/news/announcing-our-updated-responsible-scaling-policy), the [Constitutional AI paper](https://arxiv.org/abs/2212.08073), and a few [Alignment Science blog](https://alignment.anthropic.com) posts; form your own views
 - **Writing:** your weekly posts and READMEs double as writing samples
@@ -399,15 +399,15 @@ Video: [[v:ugvHCXCOmm4]] before any Anthropic loop.
 
 | When | Action |
 |---|---|
-| Units 1–6 (Jan – Sep 12, 2027) | Build in public: one post every Sunday. Comment thoughtfully on posts by people at target labs. Join the [EleutherAI](https://discord.gg/eleutherai) and [GPU MODE](https://discord.gg/gpumode) Discords; help others |
-| Unit 5 (Jul 2027) | 3–5 "practice" applications at AI startups/labs for interview reps |
-| Unit 6 (Aug 9 – Sep 12) | Resume + portfolio page done; STAR stories drafted. Target list: GDM/Google Research (Bangalore + London + US), Meta (MSL/FAIR/GenAI), OpenAI, Anthropic (Bengaluru applied roles + RE roles anywhere they sponsor); add ~10 strong second-tier labs/startups. Ask for referrals (a referral with a link to a specific repo is much stronger than a cold application) |
-| Weeks 37–40 (Sep 13 – Oct 10) | Wave 1: second-tier labs and startups, so you're warmed up |
-| Weeks 41–43 (Oct 11–31) | Wave 2: the frontier labs, with the GPT-2, DPO, GRPO and FlashAttention repos linked |
-| Unit 8 (Nov 1–21) | Ship flagship v1; send it to your referrers and recruiters as an update |
-| Interview season (Nov 22, 2027 – Feb 27, 2028) | Loops. Expect 4–8 weeks per company (Anthropic reports range from 1 to 4 months) |
+| Units 1–6 (⟦2027-01-04~2027-09-12|rm⟧) | Build in public: one post every Sunday. Comment thoughtfully on posts by people at target labs. Join the [EleutherAI](https://discord.gg/eleutherai) and [GPU MODE](https://discord.gg/gpumode) Discords; help others |
+| Unit 5 (⟦2027-07-15|my⟧) | 3–5 "practice" applications at AI startups/labs for interview reps |
+| Unit 6 (⟦2027-08-09~2027-09-12|rn⟧) | Resume + portfolio page done; STAR stories drafted. Target list: GDM/Google Research (Bangalore + London + US), Meta (MSL/FAIR/GenAI), OpenAI, Anthropic (Bengaluru applied roles + RE roles anywhere they sponsor); add ~10 strong second-tier labs/startups. Ask for referrals (a referral with a link to a specific repo is much stronger than a cold application) |
+| Weeks 37–40 (⟦2027-09-13~2027-10-10|rn⟧) | Wave 1: second-tier labs and startups, so you're warmed up |
+| Weeks 41–43 (⟦2027-10-11~2027-10-31|rn⟧) | Wave 2: the frontier labs, with the GPT-2, DPO, GRPO and FlashAttention repos linked |
+| Unit 8 (⟦2027-11-01~2027-11-21|rn⟧) | Ship flagship v1; send it to your referrers and recruiters as an update |
+| Interview season (⟦2027-11-22~2028-02-27|r⟧) | Loops. Expect 4–8 weeks per company (Anthropic reports range from 1 to 4 months) |
 | Ongoing | Watch [Anthropic Fellows](https://alignment.anthropic.com/2025/anthropic-fellows-program-2026) (ML Systems & RL) and [MATS](https://www.matsprogram.org) cohorts; apply when they open |
-| Phase 2 (Mar – Jul 2028) | No offer yet? A second wave about 6 months later, with deep RL, theory and flagship v2 on the resume |
+| Phase 2 (⟦2028-03-01~2028-07-02|mrs⟧) | No offer yet? A second wave about 6 months later, with deep RL, theory and flagship v2 on the resume |
 
 **Resume headline:** "AI Engineer (3 yrs, GenAI in production at Wells Fargo) · reproduced GPT-2, Chinchilla scaling laws, DPO, R1-Zero GRPO, FlashAttention (Triton), SAEs from scratch", with one line per repo and a number in each.
 
@@ -443,7 +443,7 @@ This plan covers roughly the content of a strong AI master's:
 | SSMs, self-supervised learning, graph networks, classical ML | Unit 12 |
 | Research thesis | Unit 8 flagship, v2 in the interview season |
 
-**On online degrees:** for an online MS in AI/CS (e.g., Georgia Tech OMSCS, UT Austin's online MSAI), check current costs and deadlines on the program sites; they change. **Don't start one during this plan:** it would take 15–20 hrs/week, which is your entire budget. Revisit after July 2028. The portfolio from this plan matters more to frontier labs than the credential.
+**On online degrees:** for an online MS in AI/CS (e.g., Georgia Tech OMSCS, UT Austin's online MSAI), check current costs and deadlines on the program sites; they change. **Don't start one during this plan:** it would take 15–20 hrs/week, which is your entire budget. Revisit after ⟦2028-07-02|My⟧. The portfolio from this plan matters more to frontier labs than the credential.
 `,
   },
   {
@@ -491,7 +491,7 @@ The free videos are enough. Don't buy the paid bootcamps during this plan (the r
 - The Thinking Game free on YouTube: https://blog.google/technology/google-deepmind/the-thinking-game/ · https://www.engadget.com/ai/you-can-now-watch-a-google-deepmind-doc-for-free-184911659.html
 - Chris Voss at Talks at Google: https://talksatgoogle.libsyn.com/ep47-chris-voss-never-split-the-difference · Rumelt LSE lecture: https://www.lse.ac.uk/lse-player/good-strategy-bad-strategy-the-difference-and-why-it-matters · Josh Kaufman interviews: https://joshkaufman.net/appearances/
 
-Most interview-process details come from candidate reports and prep sites, not official sources, and loops differ by team. Re-check each posting and recruiter brief when you apply in September 2027. The field moves fast: in unit 6 (Aug 2027), spend one hour checking what's new in post-training/RL (new GRPO variants etc.) and adjust units 7–9 if needed.
+Most interview-process details come from candidate reports and prep sites, not official sources, and loops differ by team. Re-check each posting and recruiter brief when you apply in ⟦2027-09-13|My⟧. The field moves fast: in unit 6 (⟦2027-08-09|my⟧), spend one hour checking what's new in post-training/RL (new GRPO variants etc.) and adjust units 7–9 if needed.
 `,
   },
 ];
@@ -499,7 +499,7 @@ Most interview-process details come from candidate reports and prep sites, not o
 /* Section 11: non-AI learning, one theme a month (~30 min/day). */
 PLAN.nonAI = [
   { m: 1, theme: "Money & behavior", videos: ["dalio", "housel"], why: "Easy start to build the habit; how people actually behave with money", extract: "Your personal money rules (1 page)" },
-  { m: 2, theme: "MBA core", videos: ["kaufman", "damodaran"], why: "The MBA's core mental models, then real finance from an NYU professor (Damodaran: one lecture a week, Feb–May)", extract: "20 business concepts as Anki cards" },
+  { m: 2, theme: "MBA core", videos: ["kaufman", "damodaran"], why: "The MBA's core mental models, then real finance from an NYU professor (Damodaran: one lecture a week, ⟦M2~M5|mro⟧)", extract: "20 business concepts as Anki cards" },
   { m: 3, theme: "Chips, war & tech", videos: ["acquired_tsmc", "acquired_nvidia", "asianometry", "chipwar"], why: "Why GPUs and compute decide AI; the same month you train GPT-2", extract: "Map of the semiconductor supply chain" },
   { m: 4, theme: "History of money & finance", videos: ["shiller"], why: "You work in a bank: connect it to your job (lectures on banks, bonds, insurance and crises)", extract: "Timeline of financial crises" },
   { m: 5, theme: "Business case studies", videos: ["acquired_costco", "acquired_microsoft", "buffett_uf"], why: "MBA-style case thinking and capital allocation", extract: "One-page case write-up per company" },
@@ -512,7 +512,7 @@ PLAN.nonAI = [
 PLAN.nonAInotes = `
 **Method:** 30 min/day (commute, gym, before sleep). Same rule as the AI videos: watch, then close it and write. At the end of each month, a 1-page summary in journal/non-ai/ with "3 ideas I'll apply" + 5 Anki cards. Optional: one LinkedIn post per theme. Non-tech posts help show you as a well-rounded person.
 
-**Nov 2027 – Jul 2028:** the interview season and Phase 2 have no set theme. Repeat the theme that helped most, or use the swap-ins.
+**⟦M11~2028-07-02|mr⟧:** the interview season and Phase 2 have no set theme. Repeat the theme that helped most, or use the swap-ins.
 
 **Swap-ins any month:** more [[v:acquired_channel]] episodes · Talks at Google · [[v:dwarkesh_channel]] history/economics episodes · Open Yale Courses and MIT OpenCourseWare history lectures.
 

@@ -34,7 +34,7 @@
   };
 
   const SYSTEM_BASE = [
-    "You are the AI tutor built into a personal study website for a 10-month plan (Jan–Oct 2027) to become a Research Engineer at Google DeepMind, Meta, OpenAI or Anthropic.",
+    "You are the AI tutor built into a personal study website for a 78-week plan (PLAN_DATES) to become a Research Engineer at Google DeepMind, Meta, OpenAI or Anthropic.",
     "Learner: AI engineer working full-time (GenAI in production at a bank), 15–20 hrs/week, RTX 5060 Ti 12 GB + free Kaggle 2×T4. Weak spots they named: matrix manipulation, visualizing a problem, building original things; past pattern: watch video → code along → forget.",
     "The plan's method: derive on paper → write from a blank file → verify against PyTorch → break it on purpose → teach it → rebuild it a week later.",
     "HARD RULE (from the plan): you are a tutor, not a ghostwriter. Never write complete solutions for from-scratch implementations, assignment starter-kit functions, ML coding drills, or DSA problems the learner is working on. Instead: hints, guiding questions, the relevant equation/derivation step, pseudo-code outline at most, or a tiny illustration on a DIFFERENT toy example. If they ask for the full answer, decline in one line and give the next hint. If they explicitly say they already solved it and want a comparison, you may discuss differences with their pasted code.",
@@ -60,7 +60,10 @@
 
   function systemPrompt() {
     const c = cfg();
-    let s = SYSTEM_BASE + "\n\n" + MODES[c.mode].sys;
+    // The learner can move the start date (Settings), so the dates are read from the plan when the prompt is built.
+    const U = (window.PLAN && window.PLAN.units) || [], D = window.PlanDates, pd = (x) => D.parseD(x);
+    const when = U.length && D ? `${D.span(pd(U[0].start), pd(U[U.length - 1].end), "r")}; Phase 1, the first ~10 months to interview-ready: ${D.span(pd(U[0].start), pd(U[7].end), "r")}` : "78 weeks";
+    let s = SYSTEM_BASE.replace("PLAN_DATES", when) + "\n\n" + MODES[c.mode].sys;
     const ctx = window.CURRENT_CONTEXT;
     if (c.ctx && ctx && ctx.text) {
       s += "\n\nThe learner is currently viewing this page of the plan (use it as context):\n### " + ctx.title + "\n" + ctx.text.slice(0, 7000);

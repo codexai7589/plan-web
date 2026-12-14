@@ -15,6 +15,8 @@
 (function () {
   "use strict";
   const P = window.PLAN;
+  // Settings → Start date: every plan date and dated sentence moves with the start you choose (dates.js).
+  const PD = PlanDates.apply(P, Store.setting("planStart", ""));
   const esc = MD.esc;
   const inl = MD.inline;
   const dur = MD.dur;
@@ -76,7 +78,10 @@
   const fmtDate = (s) => parseD(s).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const fmtDay = (s) => parseD(s).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   const fmtDayY = (s) => parseD(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  const monthLabel = (m) => new Date(2027, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const monthLabel = (m) => PD.at("M" + m).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const DT = (iso, f) => PlanDates.one(parseD(iso), f); // plan dates in words: DT(P.meta.start, "Md") = "January 4"
+  const DR = (a, b, f) => PlanDates.span(parseD(a), parseD(b), f);
+  const SETUP_SPAN = () => DR(P.setup.start, P.setup.end, "rn");
   const fmtH = (h) => (h >= 1 ? (Math.round(h * 10) / 10) + " h" : Math.max(1, Math.round(h * 60)) + " min");
   const plural = (n, w, pl) => n + " " + (n === 1 ? w : pl || w + "s");
 
@@ -158,7 +163,7 @@
   const modTitle = (n) => (n === 0 ? "Optional setup week" : unitOf(n).theme);
   const modWeeks = (n) => WEEKS.filter((k) => W[k].u === n);
   const MODS = [0].concat(UNITS.map((u) => u.n));
-  const unitSpan = (n) => { if (n === 0) return "Dec 14 – Jan 3"; const ws = modWeeks(n); return `Weeks ${W[ws[0]].n}–${W[ws[ws.length - 1]].n}`; };
+  const unitSpan = (n) => { if (n === 0) return SETUP_SPAN(); const ws = modWeeks(n); return `Weeks ${W[ws[0]].n}–${W[ws[ws.length - 1]].n}`; };
   const isExitWeek = (k) => k !== "0" && !!W[k].unit.exitAssignment && W[k].unit.weeks[W[k].unit.weeks.length - 1].k === k;
   const EXIT_OF = {};
   UNITS.forEach((u) => { if (u.exitAssignment) EXIT_OF[u.exitAssignment] = u; });
@@ -399,8 +404,10 @@
       <p class="small">Don't redo everything. Finish the math problems, the assignment and the self-check of the oldest week first; optional videos can wait.${nextReview ? ` Your next catch-up buffer is <a href="${learnHref(nextReview)}">${wkLabel(nextReview)} (review week, due ${fmtDay(W[nextReview].end)})</a>.` : ""} <a href="#/s/schedule">Rules for falling behind</a></p></div></section>`;
   }
   const pad2 = (m) => String(m).padStart(2, "0");
-  const nonAINow = (t) => (P.nonAI || []).find((x) => t.slice(0, 7) === `2027-${pad2(x.m)}`);
-  const nonAIBetween = (a, b) => (P.nonAI || []).filter((x) => `2027-${pad2(x.m)}-01` <= b && `2027-${pad2(x.m)}-31` >= a);
+  // Non-AI month m is the m-th calendar month of the plan (month 1 = the month week 1 starts in).
+  const nonAIym = (x) => ymd(PD.at("M" + x.m)).slice(0, 7);
+  const nonAINow = (t) => (P.nonAI || []).find((x) => t.slice(0, 7) === nonAIym(x));
+  const nonAIBetween = (a, b) => (P.nonAI || []).filter((x) => `${nonAIym(x)}-01` <= b && `${nonAIym(x)}-31` >= a);
 
   /* SRS (simplified SM-2) */
   const allCards = () => P.cards.map((c, i) => Object.assign({ id: "c" + i }, c)).concat(Store.state.customCards);
@@ -643,7 +650,7 @@
     const shipped = WEEKS.filter((kk) => Store.isChecked("wk:" + kk + ":shipped")).length;
 
     let head, status;
-    if (ph.kind === "before") { head = `The setup week starts in ${plural(ph.days, "day")}`; status = `Optional, from Dec 14. Week 1 starts Monday, ${fmtDayY(P.meta.start)}: Vizuara's neural networks from lecture 1, with the math beside it.`; }
+    if (ph.kind === "before") { head = `The setup week starts in ${plural(ph.days, "day")}`; status = `Optional, from ${DT(P.setup.start, "md")}. Week 1 starts Monday, ${fmtDayY(P.meta.start)}: Vizuara's neural networks from lecture 1, with the math beside it.`; }
     else if (ph.kind === "setup") { head = `Setup week: Week 1 starts in ${plural(ph.startDays, "day")}`; status = `Monday, ${fmtDayY(P.meta.start)}. Set up your machine and your 20-hour calendar first.`; }
     else if (ph.kind === "week") { head = `${wkLabel(k)}: ${w.title}`; status = `${dueText(k)}<br><span class="muted">${esc(phaseLeft(w.unit.phase))}</span>`; }
     else { head = `All ${NWEEKS} weeks are done`; status = "Write the retrospective and plan the next six months."; }
@@ -654,7 +661,7 @@
     const redo = redoList();
     const pb = paceBlock();
     const tile = (n) => { const mp = modProg(n), cur = W[k].u === n;
-      return `<a class="tl${cur ? " cur" : ""}" href="${n === 0 ? learnHref("0") : "#/unit/" + n}"${cur ? ' aria-current="step"' : ""}><span class="tl-h">${n === 0 ? "Setup · Dec" : `Unit ${n} · ${unitSpan(n).replace("Weeks", "weeks")}`}</span><span class="tl-t">${esc(modTitle(n))}</span>${progressBar(mp.p)}</a>`; };
+      return `<a class="tl${cur ? " cur" : ""}" href="${n === 0 ? learnHref("0") : "#/unit/" + n}"${cur ? ' aria-current="step"' : ""}><span class="tl-h">${n === 0 ? "Setup · " + PlanDates.MON3[parseD(P.setup.start).getMonth()] : `Unit ${n} · ${unitSpan(n).replace("Weeks", "weeks")}`}</span><span class="tl-t">${esc(modTitle(n))}</span>${progressBar(mp.p)}</a>`; };
     const kpi = (href, n, of, label) => `<li><a href="${href}"><b>${n}</b>${of !== null ? `<span class="kpi-of">/ ${of}</span>` : ""}<span class="kpi-l">${label}</span></a></li>`;
 
     setContext("Home", `Current: ${wkLabel(k)}: ${w.title}. ${w.math ? "Math: " + w.math.t + ". " : ""}Goals: ${w.core.join("; ")}`);
@@ -663,6 +670,7 @@
         <p class="eyebrow">${fmtDate(t)}${Store.setting("simDate", "") ? " · simulated date (Settings)" : ""}</p>
         <h1>${esc(head)}</h1>
         <p class="hero-status">${status}</p>
+        <p class="hero-start small muted">${icon("cal")} Week 1 ${t < P.meta.start ? "starts" : "started"} ${esc(fmtDayY(P.meta.start))} · the plan ends ${esc(fmtDayY(LAST.end))} · <a href="#/settings/start">Change the start date</a></p>
         <div class="hero-cta"><a class="btn primary lg" href="${learnHref(k, target.slug)}">${icon(target.t === "video" ? "play" : "chevR")} Continue: ${esc(itemLabel(target))}</a></div>
         ${pb || `<div class="hero-prog">${progressBar(cp.p)}<span>${cp.p}% of the course done</span></div>`}
       </section>
@@ -729,9 +737,9 @@
           <div class="mod-b">
             <div class="eyebrow">${n === 0 ? esc(P.setup.dates) + " · optional" : esc(u.dates) + " · " + unitSpan(n)}${cur ? ' · <span class="tag core">You are here</span>' : ""}</div>
             <h3><a href="${n === 0 ? learnHref("0") : "#/unit/" + n}">${esc(modTitle(n))}</a></h3>
-            ${n ? `<p class="small">${inl(u.goal)}</p>` : `<p class="small">Optional: set up your machine, repos, Anki and your 20-hour calendar before January 4.</p>`}
+            ${n ? `<p class="small">${inl(u.goal)}</p>` : `<p class="small">Optional: set up your machine, repos, Anki and your 20-hour calendar before ${DT(P.meta.start, "Md")}.</p>`}
             <div class="meta-row small"><span>${icon("play")} ${nv} videos · ${fmtH(h)}</span><span>${icon("code")} ${plural(nA, "assignment")}</span>${ps.length ? `<span>${icon("tool")} ${ps.map((p) => esc(p.title.split(/[:(]/)[0].trim())).join(", ")}</span>` : ""}</div>
-            <div class="wk-chips">${wks.map((kk) => { const wp = weekProg(kk); return `<a class="wk-chip${wp.p === 100 ? " done" : ""}${kk === k ? " cur" : ""}" href="${learnHref(kk)}"><span>${kk === "0" ? "Dec 14 – Jan 3" : "Week " + W[kk].n + " · " + esc(W[kk].dates.replace(/, \d{4}$/, "")) + (W[kk].review ? " · review" : "")}</span><b>${esc(W[kk].title)}</b><i style="width:${wp.p}%"></i></a>`; }).join("")}</div>
+            <div class="wk-chips">${wks.map((kk) => { const wp = weekProg(kk); return `<a class="wk-chip${wp.p === 100 ? " done" : ""}${kk === k ? " cur" : ""}" href="${learnHref(kk)}"><span>${kk === "0" ? SETUP_SPAN() : "Week " + W[kk].n + " · " + esc(W[kk].dates.replace(/, \d{4}$/, "")) + (W[kk].review ? " · review" : "")}</span><b>${esc(W[kk].title)}</b><i style="width:${wp.p}%"></i></a>`; }).join("")}</div>
           </div></section>`;
     };
     return `
@@ -823,7 +831,7 @@
       <div class="ol-course"><div class="ol-ct">Become an AI Research Engineer</div>${progressBar(cp.p)}<div class="pbar-l">${cp.p}% complete</div></div>
       <div class="ol-scroll" id="ol-scroll">${MODS.map((n) => {
         const mp = modProg(n);
-        return `<details class="ol-mod" data-mod="${n}" ${n === curMod ? "open" : ""}><summary><span class="ol-ring">${ring(mp.p)}</span><span class="ol-mt"><span class="ol-mn">${n === 0 ? "Setup · Dec 14 – Jan 3" : "Unit " + n + " · " + unitSpan(n)}</span><span class="ol-mtitle">${esc(modTitle(n))}</span></span>${icon("chevD", "ol-chev")}</summary>
+        return `<details class="ol-mod" data-mod="${n}" ${n === curMod ? "open" : ""}><summary><span class="ol-ring">${ring(mp.p)}</span><span class="ol-mt"><span class="ol-mn">${n === 0 ? "Setup · " + SETUP_SPAN() : "Unit " + n + " · " + unitSpan(n)}</span><span class="ol-mtitle">${esc(modTitle(n))}</span></span>${icon("chevD", "ol-chev")}</summary>
           ${modWeeks(n).map((k) => olWeek(k, curK, curSlug)).join("")}</details>`; }).join("")}</div>
     </aside>`;
   }
@@ -925,7 +933,7 @@
     const ex = of("exit")[0];
     if (ex) S.push({ slug: "exit", ic: "flag", k: "Unit exit test", t: ex.title, s: "Closed book, timed", done: itemDone(k, ex) });
     const wr = of("wrap")[0];
-    S.push({ slug: "wrap", ic: "check", k: k === "0" ? "Wrap-up" : "Sunday", t: k === "0" ? "Done when…" : "Self-check + ship it", s: k === "0" ? "Before January 4" : `${plural(w.chk.length, "question")} · one small post · 1 h`, done: itemDone(k, wr) });
+    S.push({ slug: "wrap", ic: "check", k: k === "0" ? "Wrap-up" : "Sunday", t: k === "0" ? "Done when…" : "Self-check + ship it", s: k === "0" ? "Before " + DT(P.meta.start, "Md") : `${plural(w.chk.length, "question")} · one small post · 1 h`, done: itemDone(k, wr) });
     return S;
   }
   function stepList(k, steps, full) {
@@ -959,7 +967,7 @@
       <header class="ov-head">
         <p class="eyebrow">${dueText(k)}</p>
         <h1>${esc(w.title)}${w.review ? ' <span class="tag opt">Review week</span>' : ""}</h1>
-        <p class="lead">${k === "0" ? "Optional: set up your machine and your 20-hour calendar before January 4. Week 1 restarts Vizuara's neural networks from lecture 1, with the math beside it." : `Unit ${w.u}: ${esc(w.unit.theme)}`}</p>
+        <p class="lead">${k === "0" ? `Optional: set up your machine and your 20-hour calendar before ${DT(P.meta.start, "Md")}. Week 1 restarts Vizuara's neural networks from lecture 1, with the math beside it.` : `Unit ${w.u}: ${esc(w.unit.theme)}`}</p>
         <div class="ov-actions"><a class="btn primary" href="${learnHref(k, go.slug)}">${icon("play")} ${wp.done ? "Continue" : "Start"}: ${esc(go.k)}</a>
           <div class="ov-prog">${progressBar(wp.p)}<span>${wp.done} of ${wp.total} done</span></div></div>
       </header>
@@ -1142,7 +1150,7 @@
     const steps = ["Decompose: component tree written in your journal", "Intuition: what breaks without each component?", "Math by hand: forward + gradient + shapes", "From scratch, from a blank file", "Verify: allclose against a reference", "Break it: predicted first, then ran", "Teach: README or post draft", "Retain: 5–10 flashcards added"];
     setContext(`Wrap-up: ${wkLabel(k)}`, `Done when: ${w.done}\nTasks: ${w.core.join("; ")}\nSelf-check:\n- ${w.chk.map((x) => x[0]).join("\n- ")}`);
     return `${crumbs(k, "Wrap-up")}
-      <div class="eyebrow">Week wrap-up · ${k === "0" ? "before Jan 4" : "due " + fmtDay(w.end)}</div><h1 class="lesson-title">${k === "0" ? "Done when…" : "Self-check, ship it, done"}</h1>
+      <div class="eyebrow">Week wrap-up · ${k === "0" ? "before " + DT(P.meta.start, "md") : "due " + fmtDay(w.end)}</div><h1 class="lesson-title">${k === "0" ? "Done when…" : "Self-check, ship it, done"}</h1>
       ${w.done ? `<div class="done-when big">${icon("flag")}<div><b>Done when:</b> ${inl(w.done)}</div></div>` : ""}
       ${selfCheck(k)}
       ${shipCard(k)}
@@ -1152,7 +1160,7 @@
         ${askBtn("Mock interview round", `Run a 15-minute mock interview round on: ${w.title}.`, "interviewer")}
         ${askBtn("Explain what I missed", `Here is what I still don't understand about "${w.title}": `, "explain")}</div>
         <p class="small muted">Then write the week up in your journal: predictions vs results, open questions, the cards you added.</p>
-        <a class="btn ghost sm" href="#/journal/${isoWeekKey(w.start < "2026-12-14" ? "2026-12-14" : w.start)}">Open the journal for this week</a></section>
+        <a class="btn ghost sm" href="#/journal/${isoWeekKey(w.start < P.setup.start ? P.setup.start : w.start)}">Open the journal for this week</a></section>
       ${a1 || a4 ? `<section class="panel"><h3>This Sunday's blank-file rebuild</h3><ul class="plain">${a1 ? `<li>1 week ago: <a href="${learnHref(a1)}">${esc(W[a1].title)}</a></li>` : ""}${a4 ? `<li>4 weeks ago: <a href="${learnHref(a4)}">${esc(W[a4].title)}</a></li>` : ""}</ul></section>` : ""}
       <section class="panel done-box">${chk("wk:" + k + ":wrap", "<strong>I meet the done-when bar for this week</strong>")}</section>
       ${pager(prev, next)}`;
@@ -1524,7 +1532,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   /* ---- non-AI */
   pages.nonai = function () {
     setContext("Non-AI learning", P.nonAI.map((n) => `${monthLabel(n.m)}: ${n.theme}`).join("\n"));
-    return `<section class="page-head"><div class="eyebrow">Beyond AI</div><h1>Non-AI learning</h1><p class="lead">One video theme per calendar month of 2027, about 30 minutes a day, not counted in the 20 hours.</p></section>
+    return `<section class="page-head"><div class="eyebrow">Beyond AI</div><h1>Non-AI learning</h1><p class="lead">One video theme per calendar month ${PD.at("M1").getMonth() === 0 ? "of " + PD.at("M1").getFullYear() : `from ${monthLabel(1)} to ${monthLabel((P.nonAI || []).length || 12)}`}, about 30 minutes a day, not counted in the 20 hours.</p></section>
       <section class="panel">${MD.render(P.nonAInotes)}</section>
       ${P.nonAI.map((n) => `<section class="panel"><h3>${esc(monthLabel(n.m))} · ${esc(n.theme)}</h3>
         <p class="small">${esc(n.why)}</p>${n.videos.map(refRow).join("")}
@@ -1549,9 +1557,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
           <input name="next" placeholder="Next step / date"><button class="btn primary">Add</button></form>
         <div class="tablewrap"><table><thead><tr><th>Company</th><th>Role</th><th>Location</th><th>Referral</th><th>Stage</th><th>Next</th><th></th></tr></thead><tbody>
         ${apps.map((a, i) => `<tr><td>${a.link ? ext(a.link, esc(a.company)) : esc(a.company)}</td><td>${esc(a.role)}</td><td>${esc(a.loc)}</td><td>${esc(a.referral)}</td>
-          <td><select data-appstage="${i}">${STAGES.map((s) => `<option ${s === a.stage ? "selected" : ""}>${s}</option>`).join("")}</select></td><td><input data-appnext="${i}" value="${esc(a.next || "")}"></td><td><button class="btn ghost xs" data-appdel="${i}">✕</button></td></tr>`).join("") || '<tr><td colspan="7" class="muted">No applications yet. Practice wave: unit 5 (summer 2027). Real wave: applications open in unit 7 (from Sep 13, 2027); loops run in the interview season (Nov 22, 2027 – Feb 27, 2028).</td></tr>'}
+          <td><select data-appstage="${i}">${STAGES.map((s) => `<option ${s === a.stage ? "selected" : ""}>${s}</option>`).join("")}</select></td><td><input data-appnext="${i}" value="${esc(a.next || "")}"></td><td><button class="btn ghost xs" data-appdel="${i}">✕</button></td></tr>`).join("") || '<tr><td colspan="7" class="muted">No applications yet. Practice wave: unit 5 (${PD.shift ? DR(UNITS[4].start, UNITS[4].end, "mr") : "summer 2027"}). Real wave: applications open in unit 7 (from ${DT(UNITS[6].start, "mdy")}); loops run in the interview season (${DR(UNITS[8].start, UNITS[8].end, "r")}).</td></tr>'}
         </tbody></table></div></section>
-      <section class="panel"><h3>8 STAR stories (start in unit 6, Aug 2027, with real numbers from work)</h3>
+      <section class="panel"><h3>8 STAR stories (start in unit 6, ${DT(UNITS[5].start, "my")}, with real numbers from work)</h3>
         <div class="two-col">${P.star.map((s, i) => `<div><h4>${esc(s)}</h4><textarea class="note" data-text="star:${i}" placeholder="Situation · Task · Action · Result (numbers!)">${esc(Store.getText("star:" + i))}</textarea>
           ${askBtn("Practice this story", `Ask me the behavioral question for a "${s}" story, listen to my answer, then critique it on the STAR structure and impact numbers.`, "interviewer")}</div>`).join("")}</div></section>
       <section class="panel"><h3>"Why this company" (one page each)</h3>
@@ -1567,7 +1575,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const totals = DOMAINS.map((d) => CRIT.reduce((s, c) => s + (+(sp[d + "|" + c] || 0)), 0));
     const best = Math.max(...totals);
     setContext("Flagship & spike decision", "Flagship examples: " + P.flagships.map((f) => f.spike + ": " + f.idea).join("; ") + "\nExample plans:\n" + (P.flagshipPlans || []).map((f) => `- ${f.spike}: ${f.q} Baselines: ${f.base} Ablations: ${f.abl.join(" | ")}`).join("\n") + "\nProposal draft:\n" + Store.getText("proposal"));
-    return `<section class="page-head"><div class="eyebrow">Career</div><h1>Spike decision and flagship</h1><p class="lead">Decide your spike by Oct 31, 2027 (week 43), then build one original project that shows research taste (unit 8, weeks 44–46).</p></section>
+    return `<section class="page-head"><div class="eyebrow">Career</div><h1>Spike decision and flagship</h1><p class="lead">Decide your spike by ${DT(W["43"].end, "mdy")} (week 43), then build one original project that shows research taste (unit 8, weeks 44–46).</p></section>
       <section class="panel"><h3>Spike scorer (1–5 each)</h3><div class="tablewrap"><table><thead><tr><th>Domain</th>${CRIT.map((c) => `<th>${esc(c)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
         ${DOMAINS.map((d, i) => `<tr class="${totals[i] === best && best > 0 ? "best" : ""}"><td><strong>${esc(d)}</strong></td>${CRIT.map((c) => `<td><select data-spike="${esc(d + "|" + c)}">${["", 1, 2, 3, 4, 5].map((v) => `<option ${String(sp[d + "|" + c] || "") === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select></td>`).join("")}<td><strong>${totals[i]}</strong></td></tr>`).join("")}
       </tbody></table></div><p class="small muted">Input: your unit-6 spike notes (enjoyment, results, how your weekly posts landed).</p></section>
@@ -1621,6 +1629,22 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   };
 
   /* ---- settings */
+  /* Start date: what a different start would give, before you apply it. Everything moves by the same number of days. */
+  function startPreview(iso) {
+    if (!PlanDates.isISO(iso) || iso < PlanDates.MIN || iso > PlanDates.MAX) return `<p class="small muted">Pick a date between ${PlanDates.MIN.slice(0, 4)} and ${PlanDates.MAX.slice(0, 4)}.</p>`;
+    const s = PlanDates.monday(iso), d = daysBetween(P.meta.start, s), mv = (x) => PlanDates.addDays(x, d);
+    const se = phaseUnits("season"), row = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
+    return `${s !== iso ? `<p class="small">${esc(fmtDate(iso))} isn't a Monday, so week 1 starts <b>${esc(fmtDate(s))}</b>.</p>` : ""}
+      <table class="start-t"><tbody>
+        ${row("Optional setup week", esc(DR(mv(P.setup.start), mv(P.setup.end), "r")))}
+        ${row("Week 1 starts", `<b>${esc(fmtDate(s))}</b>`)}
+        ${row("Phase 1 · Interview-ready ends", `${esc(fmtDate(mv(phaseEnd(1))))} (week 46, about 10½ months in)`)}
+        ${row("Applications open (unit 7)", esc(fmtDayY(mv(UNITS[6].start))))}
+        ${se.length ? row("Interview season", esc(DR(mv(se[0].start), mv(se[se.length - 1].end), "r"))) : ""}
+        ${row("Plan ends (week " + NWEEKS + ")", `<b>${esc(fmtDate(mv(LAST.end)))}</b>`)}
+      </tbody></table>`;
+  }
+
   pages.settings = function () {
     setContext("Settings", "");
     return `<section class="page-head"><div class="eyebrow">Settings</div><h1>Settings and data</h1></section>
@@ -1628,7 +1652,10 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <div class="btn-row"><button class="btn primary" id="st-export">Export progress (.json)</button> <label class="btn ghost">Import… <input type="file" id="st-import" accept=".json" hidden></label>
         <button class="btn ghost danger" id="st-reset">Reset all progress</button></div></section>
       <section class="panel"><h3>Appearance</h3><div class="btn-row"><button class="btn ghost" data-set-theme="light">${icon("sun")} Light</button><button class="btn ghost" data-set-theme="dark">${icon("moon")} Dark</button></div></section>
-      <section class="panel"><h3>Date</h3><p class="small">Preview the site on a different day (e.g. 2027-03-10) to see the due dates and the pace bar move. Leave empty for today.</p>
+      <section class="panel" id="start-date"><h3>Start date</h3><p class="small">The plan is written for week 1 starting ${esc(fmtDate(P.meta.defaultStart))}. Pick your own start and every week, deadline, unit and dated paragraph moves with it; the site works out when each phase and the whole plan end. Week 1 always starts on a Monday (other days move to the next Monday). Your ticks, notes and flashcards stay: they belong to weeks, not dates.</p>
+        <div class="btn-row"><input type="date" id="st-start" aria-label="Plan start date" min="${PlanDates.MIN}" max="${PlanDates.MAX}" value="${esc(P.meta.start)}"> <button class="btn primary" id="st-start-apply">Use this start date</button>${PD.shift ? ` <button class="btn ghost" id="st-start-reset">Back to ${esc(DT(P.meta.defaultStart, "mdy"))}</button>` : ""}</div>
+        <div id="st-start-prev" aria-live="polite">${startPreview(P.meta.start)}</div></section>
+      <section class="panel"><h3>Date</h3><p class="small">Preview the site on a different day (e.g. ${PlanDates.addDays(P.meta.start, 65)}) to see the due dates and the pace bar move. Leave empty for today.</p>
         <div class="btn-row"><input type="date" id="st-date" aria-label="Preview date" value="${esc(Store.setting("simDate", ""))}"> <button class="btn ghost" id="st-date-clear">Use today</button></div></section>
       <section class="panel"><h3>AI Tutor</h3><p class="small">Open the AI Tutor (bottom right, or Ctrl+/) → ⚙ to choose a provider. Free options: Google Gemini's free tier, or Ollama running locally.</p><button class="btn primary" id="st-tutor">Open tutor</button></section>
       <section class="panel"><h3>About</h3><p class="small">Static site, no build step, no tracking. The course lives in <code>assets/js/data/</code>: <code>course.js</code> (videos, readings and concepts per week), <code>library.js</code> (video titles), <code>months.js</code> (the 78 dated weeks in 12 units), <code>assignments.js</code>, <code>projects.js</code>, <code>dsa.js</code>. Push to GitHub and the Deploy workflow publishes it.</p></section>`;
@@ -1718,7 +1745,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     { h: "Track", items: [["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Journal", "pen"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
     { h: "The plan", fold: true, items: ["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map((id) => ["s/" + id, "#/s/" + id, secTitle(id)]) },
   ];
-  const brand = () => `<a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>2027–28</span></span></a>`;
+  const brand = () => `<a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>${P.meta.start.slice(0, 4)}–${LAST.end.slice(2, 4)}</span></span></a>`;
 
   function topbar() {
     const dark = document.documentElement.dataset.theme === "dark";
@@ -2077,6 +2104,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     lastHash = location.hash;
     if (p === "skills" && arg) { const el = document.getElementById(arg.startsWith("a-") ? arg : "s-" + arg); if (el) el.scrollIntoView({ block: "start" }); }
     if (p === "dsa" && arg) { const el = document.getElementById("dsa-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/dsa/u3: unit 3's problems
+    if (p === "settings" && arg === "start") { const el = $("#start-date"); if (el) { el.scrollIntoView({ block: "start" }); $("#st-start").focus({ preventScroll: true }); } } // #/settings/start
     if (p === "notes" && arg) { const el = document.getElementById("n-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/notes/<id>: one note
     if ((p === "topics" || p === "drills" || p === "companies" || p === "depth") && arg) { // deep link to one topic, design drill, company, concept or area
       const el = document.getElementById((p === "topics" ? "t-" : p === "companies" ? "co-" : p === "depth" ? (AREAS[arg] ? "a-" : "c-") : "") + arg);
@@ -2127,6 +2155,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   document.addEventListener("input", (e) => {
     const t = e.target;
+    if (t.id === "st-start") { const el = $("#st-start-prev"); if (el) el.innerHTML = startPreview(t.value); return; }
     if (t.dataset.text) Store.setText(t.dataset.text, t.value);
     if (t.dataset.journal) { Store.setJournal(t.dataset.journal, t.value); const p = $("#jr-prev"); if (p) p.innerHTML = MD.render(t.value); }
     if (t.id === "lib-q") filterLibrary();
@@ -2194,6 +2223,12 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "st-export") { download("re-plan-progress-" + Store.today() + ".json", Store.exportJSON(), "application/json"); return; }
     if (t.id === "st-reset") { if (confirm("Delete ALL progress in this browser? Export first if unsure.")) { Store.reset(); route(); } return; }
     if (t.id === "st-date-clear") { Store.setSetting("simDate", ""); route(); return; }
+    if (t.id === "st-start-apply" || t.id === "st-start-reset") { // every plan date is computed at load, so reload with the new start
+      const v = t.id === "st-start-reset" ? "" : ($("#st-start") || {}).value || "";
+      if (v && (!PlanDates.isISO(v) || v < PlanDates.MIN || v > PlanDates.MAX)) return;
+      const m = v ? PlanDates.monday(v) : "";
+      Store.setSetting("planStart", m === P.meta.defaultStart ? "" : m); Store.flush(); location.reload(); return;
+    }
     if (t.id === "st-tutor") { Tutor.open(); return; }
     if (ds.tstart !== undefined) {
       const el = t.closest(".timer"); const tm = timers[el.dataset.timer];

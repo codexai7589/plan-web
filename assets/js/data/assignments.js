@@ -333,7 +333,7 @@ PLAN.assignments = [
     acceptance: ["Reward and length curves + at least one documented reward hack"],
     breakIt: ["Ablations are the break-it."], stretch: ["Eval on held-out harder Countdown instances"] },
   { id: "m6w4", wk: "35", title: "Eval harness + portfolio checkpoint", hours: 12, kit: "assignments/m06-w4-eval-stats",
-    goal: "A rigorous eval harness with error bars, and your portfolio/resume ready for July.",
+    goal: "A rigorous eval harness with error bars, and your portfolio/resume ready for ⟦2027-09-13|M⟧.",
     tasks: [
       "Kit first: standard error, bootstrap CI, paired-difference CI, unbiased pass@k (Evan Miller's error-bars paper, Codex paper).",
       "Harness (Inspect or your own): MC + generative tasks, 95% CIs, paired comparisons, contamination check, LLM-as-judge + judge-agreement study (Cohen's κ vs your own labels on 50 items).",
@@ -354,7 +354,7 @@ PLAN.assignments = [
     tasks: [
       "Draw the 5060 Ti roofline (peak bf16 FLOPs and memory bandwidth from the spec sheet).",
       "Triton vector add, then fused softmax (one row per program). Benchmark vs torch.softmax across row lengths.",
-      "🎯 Final target list + referrals; first applications from Jul 15 (Applications tracker).",
+      "🎯 Final target list + referrals; first applications from ⟦2027-09-13|md⟧ (Applications tracker).",
     ],
     deliverables: ["kernels/add.py, kernels/softmax.py", "benchmark plot"],
     acceptance: ["allclose to torch; fused softmax faster than eager at long rows"],
@@ -404,7 +404,7 @@ PLAN.assignments = [
     tasks: ["InfoNCE (symmetric) with learnable temperature; tiny CLIP on a small image-caption set (e.g. Flickr8k).", "ViT rebuild from blank.", "DDPM on MNIST: closed-form q(x_t|x_0), noise-prediction loss, ancestral sampling."],
     deliverables: ["clip_loss.py, ddpm.py passing the kit tests", "sample grid"], acceptance: ["Kit tests pass", "Recognizable digits"], breakIt: ["Linear vs cosine noise schedule."], stretch: ["DDIM sampler"] },
   { id: "m8w4", wk: "43", title: "Choose your spike + flagship proposal", hours: 8,
-    goal: "Decide your spike by Aug 31 and write a 1-page flagship proposal.",
+    goal: "Decide your spike by ⟦2027-10-31|md⟧ and write a 1-page flagship proposal.",
     tasks: ["Score each domain on the Flagship page's Spike Scorer.", "1-page proposal: question, hypothesis, experiments, compute budget, success criteria.", "Recruiter replies; schedule loops; 'why this company' pages."],
     deliverables: ["proposal.md"], acceptance: ["Proposal reviewed by the AI Tutor (Review mode) and one human"], breakIt: [], stretch: [] },
   { id: "m8exit", wk: "60", title: "Unit 9 exit test: two full mocks", hours: 3,
@@ -426,7 +426,7 @@ PLAN.assignments = [
   { id: "m10w1", wk: "47", title: "Onsite prep routine", hours: 10, goal: "Before each onsite: repos, drills, company papers.",
     tasks: ["Re-read your repos", "Redo the 13 ML drills (Drills page)", "Read the company's last 3 papers/blog posts", "Dwarkesh episode with that lab's researchers"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
   { id: "m10w3", wk: "58", title: "Negotiation", hours: 4, goal: "Negotiate level, not just salary.",
-    tasks: ["Use your August negotiation script", "Re-watch Chris Voss the night before each offer call", "Competing offers in writing"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
+    tasks: ["Use your ⟦M8|M⟧ negotiation script", "Re-watch Chris Voss the night before each offer call", "Competing offers in writing"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
   { id: "m10w4", wk: "60", title: "Flagship v2 + next plan + retrospective", hours: 10, goal: "Close the loop and plan the next 6 months.",
     tasks: ["Flagship v2", "Next 6-month plan: (a) start at the lab (b) second round + Fellows/MATS (c) MS/MBA timing", "Retrospective post"], deliverables: [], acceptance: [], breakIt: [], stretch: [] },
   /* ---------------------------------------------------------------- Applied track

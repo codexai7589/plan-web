@@ -318,6 +318,11 @@ body[data-page="learn"] #main { max-width: none; padding: 0; }
 .hero-in { max-width: 780px; }
 .hero h1 { font-size: 2.1rem; margin: .1em 0 .25em; }
 .hero-status { font-size: 1.08rem; margin: .5em 0; color: var(--text2); }
+.hero-start { margin: -.2em 0 .6em; }
+.hero-start .ic { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
+.start-t { border-collapse: collapse; margin-top: 10px; font-size: 14.5px; }
+.start-t th { text-align: left; font-weight: 500; color: var(--muted); padding: 5px 18px 5px 0; vertical-align: top; }
+.start-t td { padding: 5px 0; }
 .hero .btn.lg { margin-top: 8px; }
 .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 24px; align-items: start; }
 .cont { display: flex; gap: 22px; align-items: center; }
