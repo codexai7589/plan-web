@@ -217,6 +217,20 @@
   const topicsForKits = (kits) => TOPICS.filter((t) => t.kit && kits.includes(t.kit));
   const topicLinks = (ts) => ts.map((t) => `<a href="#/topics/${t.id}">${esc(t.t)}</a>`).join(" · ");
 
+  /* Your Notion notes (notes.js): listed under their topics and on the My notes page. A card links to a note
+     when it was made from it (n: "<note id>" in cards.js) or the note lists the card's question. */
+  const NOTES = P.notes || [];
+  const NOTION = "https://app.notion.com/p/";
+  const NOTE_DECK = "From my notes";
+  const noteById = {}, notesOfQ = {}, notesOfTopic = {};
+  NOTES.forEach((n) => {
+    noteById[n.id] = n;
+    (n.cards || []).forEach((q) => (notesOfQ[q] = notesOfQ[q] || []).push(n));
+    n.topics.forEach((id) => (notesOfTopic[id] = notesOfTopic[id] || []).push(n));
+  });
+  const cardNotes = (c) => { const out = c.n && noteById[c.n] ? [noteById[c.n]] : []; (notesOfQ[c.q] || []).forEach((n) => out.includes(n) || out.push(n)); return out; };
+  const noteLink = (n) => `<a href="${NOTION + n.nid}" target="_blank" rel="noopener">${esc(n.t)}<span class="sr-only"> (opens in Notion)</span></a>`;
+
   /* Weekly projects (weekly.js): one per week, three levels. Level 1 steps count toward the week. */
   const WPJ = P.weekProjects || {};
   const SKILLS = P.skills || [];
@@ -392,7 +406,7 @@
   const allCards = () => P.cards.map((c, i) => Object.assign({ id: "c" + i }, c)).concat(Store.state.customCards);
   function dueCards(deck) {
     const t = todayStr();
-    const cards = allCards().filter((c) => !deck || deck === "All" || c.d === deck);
+    const cards = allCards().filter((c) => !deck || deck === "All" || (deck === NOTE_DECK ? cardNotes(c).length : c.d === deck));
     const due = cards.filter((c) => { const s = Store.card(c.id); return s && s.due <= t; });
     const newLimit = Store.setting("newPerDay", 10);
     const newToday = Object.values(Store.state.cards).filter((s) => s.first === t).length;
@@ -1358,6 +1372,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
             ${(t.designs || []).map(design).filter(Boolean).map((d) => `<a class="chip" href="#/drills/${d.id}">${icon("flag")} Design: ${esc(d.t.split(/[:(]/)[0].trim())}</a>`).join("")}
             ${t.deck ? `<a class="chip" href="#/flashcards/${encodeURIComponent(t.deck)}">${icon("bolt")} Cards: ${esc(t.deck)}</a>` : ""}
           </div>
+          ${notesOfTopic[t.id] ? `<p class="topic-notes">${icon("doc")}<span><b>Your notes:</b> ${notesOfTopic[t.id].map(noteLink).join(" · ")}</span></p>` : ""}
           ${(t.videos || []).length ? `<div class="vchips">${t.videos.map(vchip).join("")}</div>` : ""}
           <h4>Answer out loud</h4><ol class="topic-q">${t.ask.map((q) => `<li>${inl(q)}</li>`).join("")}</ol>
           <div class="btn-row">${askBtn("Interview me on this", `Interview me on "${t.t}" like an interviewer at a frontier lab or an AI-engineering team. Start with: ${t.ask[0]} Then follow up on my answers one question at a time; push for numbers, trade-offs and production details.`, "interviewer", "primary")}
@@ -1367,7 +1382,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     };
     const filters = [["all", "All", T.length], ["now", "Asked now", cnt("now")], ["next", "Next wave", cnt("next")], ["core", "Core", cnt("core")], ["todo", "Not ready yet", T.length - ready]];
     return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Interview topic map</h1>
-        <p class="lead">${T.length} topics that AI research-engineer and AI-engineer interviews ask about, each linked to the week that teaches it, its from-scratch kit, videos, a timed drill or design, and a flashcard deck. ${ready}/${T.length} marked ready.</p>
+        <p class="lead">${T.length} topics that AI research-engineer and AI-engineer interviews ask about, each linked to the week that teaches it, its from-scratch kit, videos, a timed drill or design, and a flashcard deck${NOTES.length ? `; ${T.filter((t) => notesOfTopic[t.id]).length} also list <a href="#/notes">your Notion notes</a>` : ""}. ${ready}/${T.length} marked ready.</p>
         <p class="small muted">${demandTag("now")} heavily tested in late-2026 loops · ${demandTag("next")} rising: expect more of it in 2027 · ${demandTag("core")} fundamentals every loop still checks. Sources at the bottom.</p></section>
       <div class="panel topic-filters" role="group" aria-label="Filter topics">${filters.map(([f, l, n]) => `<button class="btn ghost sm${f === "all" ? " on" : ""}" data-tf="${f}" aria-pressed="${f === "all"}">${l} <span class="muted">${n}</span></button>`).join("")}</div>
       <div class="topics" id="topics" data-f="all">
@@ -1415,27 +1430,29 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   /* ---- flashcards */
   const fcState = { deck: "All", current: null, shown: false };
   pages.flashcards = function () {
-    const decks = ["All"].concat(Array.from(new Set(allCards().map((c) => c.d))));
+    const deckNames = Array.from(new Set(allCards().map((c) => c.d)));
+    const decks = ["All"].concat(allCards().some((c) => cardNotes(c).length) ? [NOTE_DECK] : [], deckNames);
     const { due, fresh, all } = dueCards(fcState.deck);
     const queue = due.concat(fresh);
     if (!fcState.current || !queue.find((c) => c.id === fcState.current)) { fcState.current = queue.length ? queue[0].id : null; fcState.shown = false; }
-    const card = all.find((c) => c.id === fcState.current);
+    const card = all.find((c) => c.id === fcState.current), notes = card ? cardNotes(card) : [];
     setContext("Flashcards", card ? "Current card: " + card.q : "Flashcards page");
-    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1><p class="lead">Spaced repetition, 15 minutes a day. Space shows the answer; 1–4 grade it.</p></section>
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1><p class="lead">Spaced repetition, 15 minutes a day. Space shows the answer; 1–4 grade it.${NOTES.length ? ` Cards made from <a href="#/notes">your Notion notes</a> link back to the note; pick “${NOTE_DECK}” to review only those.` : ""}</p></section>
       <div class="panel row"><label>Deck <select id="fc-deck">${decks.map((d) => `<option ${d === fcState.deck ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
         <span>Due: <strong>${due.length}</strong> · New today: <strong>${fresh.length}</strong> · Total: ${all.length}</span>
         <span class="grow"></span><span class="small muted">Review streak: ${streak(Store.state.reviews)} days</span></div>
       <div class="panel fc">${card ? `
-        <span class="pill">${esc(card.d)}</span>
+        <span class="pill">${esc(card.d)}</span>${notes.length ? ` <span class="pill note">${icon("doc")} Your notes</span>` : ""}
         <div class="fc-q">${inl(card.q)}</div>
         ${fcState.shown ? `<div class="fc-a">${inl(card.a)}</div>
+          ${notes.length ? `<p class="fc-src">${icon("doc")}<span>Your note: ${notes.map(noteLink).join(" · ")}</span></p>` : ""}
           <div class="fc-grades"><button data-grade="0" class="btn bad">Again</button><button data-grade="3" class="btn ghost">Hard</button><button data-grade="4" class="btn good">Good</button><button data-grade="5" class="btn ghost">Easy</button></div>`
           : `<p class="small muted">Answer out loud (or on paper) first.</p><button id="fc-show" class="btn primary">Show answer (space)</button>`}
         <p>${askBtn("Explain this card deeper", `Explain this flashcard more deeply and give me a related harder question: Q: ${card.q} A: ${card.a}`, "explain")}</p>`
         : `<p>Nothing due. Add 5–10 cards for today's topic below.</p>`}</div>
       <div class="two-col">
         <section class="panel"><h3>Add a card</h3>
-          <label>Deck <input id="fc-new-d" list="fc-decks" value="${esc(fcState.deck === "All" ? "DL" : fcState.deck)}"><datalist id="fc-decks">${decks.slice(1).map((d) => `<option value="${esc(d)}">`).join("")}</datalist></label>
+          <label>Deck <input id="fc-new-d" list="fc-decks" value="${esc(fcState.deck === "All" || fcState.deck === NOTE_DECK ? "DL" : fcState.deck)}"><datalist id="fc-decks">${deckNames.map((d) => `<option value="${esc(d)}">`).join("")}</datalist></label>
           <label>Question <textarea id="fc-new-q" rows="2"></textarea></label>
           <label>Answer <textarea id="fc-new-a" rows="3"></textarea></label>
           <button id="fc-add" class="btn primary">Add card</button></section>
@@ -1690,6 +1707,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     ["drills", "#/drills", "Drills", "clock", "ML coding, practical rounds, system design"],
     ["flashcards", "#/flashcards", "Flashcards", "cards", "Spaced repetition"],
     ["topics", "#/topics", "Topic map", "map", "Every interview topic and where it's taught"],
+    ...(NOTES.length ? [["notes", "#/notes", "My notes", "doc", "Your Notion notes, by topic, with their flashcards"]] : []),
     ["companies", "#/companies", "Company loops", "building", "What each lab's interview tests"],
   ];
   const NAV = [
@@ -1796,6 +1814,26 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     else { if (olFrom && olFrom.isConnected) olFrom.focus(); olFrom = null; }
   }
 
+  /* ---- your Notion notes, grouped, with the topics they cover and the cards that test them */
+  pages.notes = function () {
+    const groups = [];
+    NOTES.forEach((n) => { let g = groups.find((x) => x.g === n.g); if (!g) groups.push((g = { g: n.g, items: [] })); g.items.push(n); });
+    const cards = allCards(), cardsOf = (n) => cards.filter((c) => cardNotes(c).includes(n));
+    const linked = cards.filter((c) => cardNotes(c).length).length;
+    const topicOf = (id) => TOPICS.find((t) => t.id === id);
+    setContext("My notes", NOTES.map((n) => `${n.t} (${n.g}): ${n.topics.map((id) => (topicOf(id) || {}).t || id).join(", ")}`).join("\n"));
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>My notes</h1>
+        <p class="lead">${NOTES.length} of your Notion study notes, each mapped to the interview topics it covers and to the flashcards that test it. ${plural(linked, "card")} come from or link to these notes.</p>
+        <p class="small muted">Titles open the note in Notion, in a new tab; only people you shared the page with can read it. The topic map lists each note under its topics.</p>
+        <div class="btn-row"><a class="btn primary" href="#/flashcards/${encodeURIComponent(NOTE_DECK)}">${icon("cards")} Review cards from my notes</a><a class="btn ghost" href="#/topics">${icon("map")} Topic map</a></div></section>
+      ${groups.map((g) => `<section class="panel"><h2>${esc(g.g)} <span class="muted small">${g.items.length}</span></h2><ul class="notes">${g.items.map((n) => {
+        const cs = cardsOf(n);
+        return `<li class="note-i" id="n-${esc(n.id)}"><div class="note-t">${icon("doc")}${noteLink(n)}</div>
+          <div class="topic-chips">${n.topics.map(topicOf).filter(Boolean).map((t) => `<a class="chip sm" href="#/topics/${t.id}">${esc(t.t)}</a>`).join("")}</div>
+          ${cs.length ? `<details class="note-cards"><summary>${plural(cs.length, "flashcard")}</summary><ul>${cs.map((c) => `<li>${inl(c.q)} <span class="muted small">· ${esc(c.d)}</span></li>`).join("")}</ul></details>` : ""}</li>`;
+      }).join("")}</ul></section>`).join("")}`;
+  };
+
   /* ---- practice hub (the phone tab bar's Practice tab) */
   pages.practice = function () {
     const dc = dueCards(), due = dc.due.length + dc.fresh.length;
@@ -1806,7 +1844,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   /* ------------------------------------------------------------ search: Ctrl+K, ⌘K or / */
   const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const KIND_IC = { Continue: "play", Page: "grid", Plan: "doc", Unit: "book", Week: "cal", Math: "sigma", "Weekly project": "tool", Project: "tool", Assignment: "code", Video: "play", Reading: "book", Skill: "target", Topic: "map", Company: "building", "Concept area": "layers", Concept: "layers", Drill: "clock", Flashcards: "cards", DSA: "puzzle" };
+  const KIND_IC = { Continue: "play", Page: "grid", Plan: "doc", Unit: "book", Week: "cal", Math: "sigma", "Weekly project": "tool", Project: "tool", Assignment: "code", Video: "play", Reading: "book", Skill: "target", Topic: "map", Company: "building", "Concept area": "layers", Concept: "layers", Drill: "clock", Flashcards: "cards", DSA: "puzzle", Note: "doc" };
   let IDX = null;
   function searchIndex() {
     if (IDX) return IDX;
@@ -1840,6 +1878,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const decks = {};
     P.cards.forEach((c) => { decks[c.d] = (decks[c.d] || 0) + 1; });
     Object.keys(decks).forEach((d) => add("Flashcards", d, plural(decks[d], "card"), "#/flashcards/" + encodeURIComponent(d), 6, "deck"));
+    if (NOTES.length) add("Flashcards", NOTE_DECK, plural(P.cards.filter((c) => cardNotes(c).length).length, "card"), "#/flashcards/" + encodeURIComponent(NOTE_DECK), 6, "deck notion notes");
+    NOTES.forEach((n) => add("Note", n.t, "Your Notion note · " + n.g, "#/notes/" + n.id, 9, "notion notes " + n.topics.map((id) => (TOPICS.find((t) => t.id === id) || {}).t || id).join(" ")));
     const DIFF = { E: "Easy", M: "Medium", H: "Hard" };
     allProbs().forEach((p) => add("DSA", p.name, [p.topic, DIFF[p.diff], W[p.wk] ? wkLabel(p.wk) : ""].filter(Boolean).join(" · "), W[p.wk] ? learnHref(p.wk, "dsa") : "#/dsa", 4, "leetcode"));
     const seen = new Set(); // a video's first core week, else its first week, else the library (it plays in the pop-up)
@@ -1975,7 +2015,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (p === "flashcards" && arg) { // #/flashcards/<deck> opens the page on that deck
       let d = arg;
       try { d = decodeURIComponent(arg); } catch (e) { /* a stray "%" */ }
-      fcState.deck = allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
+      fcState.deck = (d === NOTE_DECK && NOTES.length) || allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
       location.replace("#/flashcards"); return;
     }
     lessonNav = null;
@@ -1996,6 +2036,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "companies": html = pages.companies(arg); break;
         case "drills": html = pages.drills(arg); break;
         case "flashcards": html = pages.flashcards(); break;
+        case "notes": html = NOTES.length ? pages.notes() : notFound(); break;
         case "library": html = pages.library(); break;
         case "depth": html = pages.depth(arg); break;
         case "s": html = pages.section(arg); break;
@@ -2036,6 +2077,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     lastHash = location.hash;
     if (p === "skills" && arg) { const el = document.getElementById(arg.startsWith("a-") ? arg : "s-" + arg); if (el) el.scrollIntoView({ block: "start" }); }
     if (p === "dsa" && arg) { const el = document.getElementById("dsa-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/dsa/u3: unit 3's problems
+    if (p === "notes" && arg) { const el = document.getElementById("n-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/notes/<id>: one note
     if ((p === "topics" || p === "drills" || p === "companies" || p === "depth") && arg) { // deep link to one topic, design drill, company, concept or area
       const el = document.getElementById((p === "topics" ? "t-" : p === "companies" ? "co-" : p === "depth" ? (AREAS[arg] ? "a-" : "c-") : "") + arg);
       if (el) { el.open = true; el.scrollIntoView({ block: "start" }); }

@@ -61,10 +61,12 @@ A personal course website laid out like an online course: the week-by-week outli
   RL environments, guardrails, MLOps, detection and ML system design. 19 of them come with a from-scratch kit.
 - **Interview topic map** (`#/topics`): 65 topics in 16 areas, each tagged *asked now*, *next wave* or *core*, and linked
   to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck.
+- **My notes** (`#/notes`): 53 of your Notion study notes, each mapped to the topics it covers (listed on the topic map)
+  and to the flashcards that test it; 84 cards were written from the notes and link back to them.
 - **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round, with a readiness checklist per company.
 - **DSA:** 192 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
 - 27 timed ML coding drills, 14 staged practical-coding problems, 17 system-design drills with answer keys and a
-  16-checkpoint template, 260 flashcards in 21 decks, a journal, an application tracker, a per-unit scorecard, and an
+  16-checkpoint template, 344 flashcards in 21 decks (pick “From my notes” to review the note cards), a journal, an application tracker, a per-unit scorecard, and an
   **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
@@ -154,10 +156,11 @@ All content lives in `assets/js/data/`:
 | `drills.js` | ML coding drills (`wk` is the week a drill unlocks; `ref` is a video ID to re-watch if stuck), practical coding, system design prompts and structured design drills (`sysDesign.drills`: prompt, scale, must-cover, pitfalls, outline), STAR stories. |
 | `companies.js` | The company-loops page: for each lab, its rounds (what each tests, and `prep` links into the site), topics, design drills, videos, readings and a readiness checklist. `validate.mjs` checks every link. |
 | `topics.js` | The interview topic map: areas, topics (`demand`: now / next / core; `week`, `kit`, `videos`, `drills`, `designs`, `deck`, `ask`) and the demand sources it is based on. |
+| `notes.js` | Your Notion study notes (the My notes page): title, Notion page id (`nid`), group (`g`), the topics each note covers (`topics`, shown on the topic map) and built-in cards that test it (`cards`, by question). Only titles and links, never note text: this repository is public. `validate.mjs` checks every topic, card and `n`. |
 | `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
 | `plan.js` | Read-first, labs, method, retention, the 20-hour schedule and the rules for falling behind, hardware, interview, applications, masters, resources, non-AI themes, the per-unit scorecard, flagships. Markdown text. |
 | `solutions.js` | Answers: `solutions` (week → one `[videoID or "", answer]` per math problem, in `math.p` order), `checkAnswers` (week → one model answer per self-check question) and `flagshipPlans` (one plan per `PLAN.flagships` entry). `validate.mjs` checks the counts match and every video is in the library. |
-| `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). |
+| `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). A card made from one of your notes carries `n: "<note id>"` and links back to it. |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
 
 To add a video to a week: add its line to `library.js` (title, channel, length in seconds), then a line

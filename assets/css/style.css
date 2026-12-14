@@ -702,6 +702,21 @@ details[open] > summary .topic-chev { transform: rotate(180deg); }
 .topic-why { margin: 0 0 10px; color: var(--text2); }
 .topic-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .topic-b h4 { margin: 14px 0 6px; }
+/* Your Notion notes: under a topic, on a flashcard and on the My notes page */
+.topic-notes, .fc-src, .note-t { display: flex; gap: 8px; align-items: flex-start; }
+.topic-notes { margin: 0 0 12px; color: var(--text2); }
+.topic-notes .ic, .fc-src .ic, .note-t .ic { flex: none; margin-top: 3px; color: var(--violet); }
+.fc-src { justify-content: center; margin: 4px auto 14px; max-width: 760px; color: var(--text2); text-align: left; }
+.pill.note { color: var(--violet); background: var(--violet-soft); border-color: transparent; }
+.pill.note .ic { width: 14px; height: 14px; }
+.notes { list-style: none; margin: 0; padding: 0; }
+.note-i { padding: 14px 0; border-top: 1px solid var(--border); }
+.note-i:first-child { border-top: 0; padding-top: 4px; }
+.note-t { font-weight: 650; margin-bottom: 8px; }
+.note-t a, .topic-notes > span, .fc-src > span { min-width: 0; overflow-wrap: anywhere; } /* long titles without spaces wrap on phones */
+.note-cards { margin-top: 6px; }
+.note-cards summary { cursor: pointer; padding: 8px 0; color: var(--text2); font-weight: 600; }
+.note-cards ul { margin: 4px 0 0; }
 .topic-q { margin: 0 0 10px; padding-left: 1.3em; }
 .topic-q li { margin: 4px 0; }
 .sdd-tpl { margin: 0 0 12px; padding: 10px 14px; background: var(--surface2); border-radius: var(--radius-sm); }

@@ -11,7 +11,7 @@ const err = (m) => errors.push(m);
 const { PLAN: P } = loadPlan();
 
 for (const k of ["lib", "watch", "readings", "videos", "meta", "sections", "setup", "units", "assignments", "projects",
-  "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "sysDesign", "cards", "kits", "topics",
+  "karpathyWay", "dsa", "dsaLearn", "dsaVideo", "patterns", "mlDrills", "sysDesign", "cards", "kits", "topics", "notes",
   "concepts", "conceptAreas", "depthCourses", "scorecard", "solutions", "checkAnswers", "flagshipPlans"])
   if (!P[k]) err(`PLAN.${k} is missing`);
 
@@ -262,6 +262,21 @@ for (const t of P.topics || []) {
 for (const a of areas) if (!(P.topics || []).some((t) => t.area === a)) warn.push(`topics.js: area "${a}" has no topics`);
 (P.topicSources || []).forEach((x, i) => (x.t && isUrl(x.u)) || err(`topicSources[${i}]: needs t and a valid u`));
 
+// --- your Notion notes (notes.js): each note's topics and cards must exist; cards made from a note name it with n
+const noteIds = new Set();
+const cardQs = new Set((P.cards || []).map((c) => c.q));
+(P.notes || []).forEach((n, i) => {
+  const where = `notes.js ${n.id || "#" + i}`;
+  if (!/^[a-z0-9-]+$/.test(n.id || "") || noteIds.has(n.id)) err(`${where}: id must be unique, lowercase letters, digits and dashes`);
+  noteIds.add(n.id);
+  if (!n.t || !n.g) err(`${where}: needs t (title) and g (group)`);
+  if (!/^[0-9a-f]{32}$/.test(n.nid || "")) err(`${where}: nid must be the 32-character Notion page id`);
+  if (!(n.topics || []).length) err(`${where}: needs at least one topic`);
+  (n.topics || []).forEach((id) => topicIds.has(id) || err(`${where}: unknown topic "${id}"`));
+  (n.cards || []).forEach((q) => cardQs.has(q) || err(`${where}: no card has the question "${q}"`));
+});
+(P.cards || []).forEach((c, i) => { if (c.n && !noteIds.has(c.n)) err(`card #${i}: n "${c.n}" is not a note id in notes.js`); });
+
 // --- company loops (companies.js): every prep link must point at something that exists
 const asgIds = new Set((P.assignments || []).map((a) => a.id));
 const siteHref = (h, where) => {
@@ -367,4 +382,4 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${Object.values(SOLS).flat().length} worked math answers (${Object.values(SOLS).flat().filter((x) => x[0]).length} with the video that works them), ${(P.flagshipPlans || []).length} flagship plans, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.weekProjects || {}).length} weekly projects, ${(P.skills || []).length} skills, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
-  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks), ${(P.topics || []).length} interview topics, ${(P.companies || []).length} company loops`);
+  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops`);
