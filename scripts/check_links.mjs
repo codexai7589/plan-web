@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Checks every YouTube video the course uses (library.js) and every direct link in videos.js with
-// YouTube's oEmbed endpoint (no API key needed).
+// Checks every YouTube video the course uses (library.js), every direct link in videos.js and the YouTube links of the
+// Tier-1 pages (tier1-design.js designVideos, company-dsa.js NeetCode videos) with YouTube's oEmbed endpoint (no API key needed).
 //   dead    = deleted, private or a wrong ID: fix the ID (library.js / videos.js). Fails the run.
 //   no embed = the owner disabled playback on other sites. library.js must mark these with a 4th element
 //             "noembed" (the site then shows a "Watch on YouTube" card instead of a broken player).
@@ -14,6 +14,11 @@ const items = [
   ...Object.entries(PLAN.videos || {})
     .filter(([, v]) => v.u && /youtube\.com\/(watch|playlist)\?|youtu\.be\//.test(v.u)) // channel pages are not checkable via oEmbed
     .map(([key, v]) => ({ key, url: v.u, title: v.t, file: "videos.js" })),
+  // Tier-1 pages: design walkthroughs and NeetCode solutions. They open on YouTube, so only a dead one matters.
+  ...Object.entries(PLAN.designVideos || {}).filter(([id]) => !(PLAN.lib || {})[id])
+    .map(([id, v]) => ({ key: id, url: "https://www.youtube.com/watch?v=" + id, title: v[0], file: "tier1-design.js" })),
+  ...[...new Set(Object.values(PLAN.companyDsa?.nc || {}))].filter((id) => !(PLAN.lib || {})[id])
+    .map((id) => ({ key: id, url: "https://www.youtube.com/watch?v=" + id, title: "NeetCode: " + Object.keys(PLAN.companyDsa.nc).find((k) => PLAN.companyDsa.nc[k] === id), file: "company-dsa.js" })),
 ];
 const dead = [], noEmbed = [], unknown = [], unmarked = [], embeddableAgain = [];
 let ok = 0;

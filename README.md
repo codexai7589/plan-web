@@ -1,4 +1,4 @@
-# AI Research Engineer Plan: 78 dated weeks, Jan 4, 2027 – Jul 2, 2028
+# AI Research Engineer Plan: 78 dated weeks from your start date (default Jan 4, 2027 – Jul 2, 2028)
 
 A personal course website laid out like an online course: the week-by-week outline on the left, the lesson
 (the week's math, a video, the readings, the week's project, the DSA set, the self-check) on the right.
@@ -17,6 +17,11 @@ A personal course website laid out like an online course: the week-by-week outli
 - **78 dated weeks in 12 units, 20 hours a week.** Phase 1, *Interview-ready*: weeks 1–46 (Jan 4 → Nov 21, 2027).
   Interview season: weeks 47–60 (Nov 22, 2027 → Feb 27, 2028), with Phase 2 at half pace. Phase 2, *Mastery*:
   weeks 61–78 (Feb 28 → Jul 2, 2028). An optional setup week (Dec 14, 2026 – Jan 3, 2027) comes first.
+- **Your start date** (Settings → Start date, `#/settings/start`): pick week 1's Monday and the site shows when the
+  setup week, Phase 1, applications, the interview season and the whole plan end before you apply it. Every week,
+  deadline, unit, phase and dated paragraph then moves by the same number of days: "Revisit after July 2028" reads
+  "Revisit after October 2028" for a start on May 3, 2027 (the plan then ends Oct 29, 2028). The dates in this README
+  are the default start. Your ticks, notes and flashcards stay with their weeks.
 - **Urgency:** every week is due on its Sunday. The home page shows "Week X of 78 · due · days left", a pace bar
   against the calendar, the past weeks you haven't finished, and the next review week (every unit ends with one).
 - **Math first, from scratch:** every week opens with its math (linear algebra, calculus, probability, statistics,
@@ -64,9 +69,41 @@ A personal course website laid out like an online course: the week-by-week outli
 - **My notes** (`#/notes`): 53 of your Notion study notes, each mapped to the topics it covers (listed on the topic map)
   and to the flashcards that test it; 84 cards were written from the notes and link back to them.
 - **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round, with a readiness checklist per company.
+- **Tier-1 companies** (`#/tier1`): 78 companies in 6 sectors (Big Tech 20, AI labs 19, banks and fintech 14, quant 7,
+  enterprise SaaS 12, chips 6), each with its AI/ML and software domains and how much of its hiring is AI/ML (AI is the
+  product / ML-heavy teams / software-first). Filter by sector, domain or AI level. Each company page
+  (`#/company/<id>`) collects everything for that company:
+  - **DSA: the 20 most-asked problems**, grouped by pattern, from LeetCode's company tags in two public datasets
+    ([liquidslr](https://github.com/liquidslr/interview-company-wise-problems),
+    [snehasishroy](https://github.com/snehasishroy/leetcode-companywise-interview-questions)), *Recent* when also asked in the
+    last six months. 36 companies have fewer than 20 tagged problems; their lists are topped up from their sector's
+    most-asked problems and say so. Each problem opens the course's solution video, NeetCode's, or a YouTube search.
+  - **AI/ML coding drills** for its loop: the more AI/ML a company's interviews carry, the more drills it gets
+    (16 to 113). Rule: general drills up to the company's AI level, drills in its domains one level higher, and every
+    core drill for AI-first companies.
+  - **ML and software system design** questions for each of its domains, with how the question changes at that company.
+  - **Flashcards** for its domains, and a week-by-week grid into the flashback pages.
+- **AI/ML coding drills** (`#/drills`): 131 timed drills in 15 areas (NumPy foundations, deep learning, transformers,
+  post-training, inference, distributed training, retrieval, recommendations, vision and speech, generative models, RL,
+  fraud and risk, statistics and forecasting, data engineering, agents): 105 from a blank file and 26 debug drills with
+  planted bugs. Each has a spec, a done-when check, a hint, an answer key, a best-time record and a video to re-watch if
+  stuck. Filter by company, area, type and week.
+- **System design Q&A** (`#/design`): 78 questions, 47 ML and 31 software (17 of them the timed design drills), for
+  every company domain: card fraud at a network or a bank, credit risk, ads ranking, an exchange matching engine,
+  payments with a ledger and more. Each has a detailed model answer (requirements, scale, architecture, data, model,
+  serving, evaluation, trade-offs, deep dives, API, failure modes), company variants, a 40-minute timer, the course
+  videos that teach it with their weeks, and YouTube walkthroughs where the course has none.
+- **Flashcards in plan order**: 551 built-in cards in 39 decks plus the 390 self-check questions as cards, each tied to
+  the week that teaches it. New cards come in week order, only up to your current week (or Phase 1, or one week),
+  and filter by company and domain. **Flashback** (`#/flashback/<week>`) puts one week on a page for a quick review:
+  its math, goals, concepts, videos, DSA, self-check answers, cards, drills and design questions.
+- **Spike chooser** (`#/flagship`): one deterministic rule picks your spike from the companies you target, the weeks you
+  have finished, what you enjoyed and your hardware (Total = 0.35 demand + 0.25 evidence + 0.25 enjoyment + 0.15
+  compute fit; a spike your hardware cannot run is ruled out; ties go to evidence, then demand). Four worked examples
+  show the arithmetic, and the pick comes with a flagship project to start from.
 - **DSA:** 192 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
-- 27 timed ML coding drills, 14 staged practical-coding problems, 17 system-design drills with answer keys and a
-  16-checkpoint template, 344 flashcards in 21 decks (pick “From my notes” to review the note cards), a journal, an application tracker, a per-unit scorecard, and an
+- 14 staged practical-coding problems, a 16-checkpoint system-design template (pick “From my notes” on the
+  flashcards page to review the note cards), a journal, an application tracker, a per-unit scorecard, and an
   **AI tutor** chat on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
@@ -160,8 +197,18 @@ All content lives in `assets/js/data/`:
 | `videos.js` | Channels, playlists and talks for browsing and the Non-AI page. Reference any of them, or any library ID, inside text as `[[v:key]]`. |
 | `plan.js` | Read-first, labs, method, retention, the 20-hour schedule and the rules for falling behind, hardware, interview, applications, masters, resources, non-AI themes, the per-unit scorecard, flagships. Markdown text. |
 | `solutions.js` | Answers: `solutions` (week → one `[videoID or "", answer]` per math problem, in `math.p` order), `checkAnswers` (week → one model answer per self-check question) and `flagshipPlans` (one plan per `PLAN.flagships` entry). `validate.mjs` checks the counts match and every video is in the library. |
-| `cards.js` | Starter flashcards. Add new cards at the **end** (progress is keyed by position). A card made from one of your notes carries `n: "<note id>"` and links back to it. |
+| `cards.js` | Flashcards. Add new cards at the **end** (progress is keyed by position) with `w` (the week that teaches it), `lvl` (1–4: how specialised) and `dom` / `sw` (AI/ML and software domains from `tier1.js`). A card made from one of your notes carries `n: "<note id>"` and links back to it. |
+| `cards-meta.js` | Week, level, domains and companies for the first 344 cards, written before cards had those fields (`cardMeta`, one row per card, in order), and level and domains for the self-check cards by concept (`checkCardMeta`). |
+| `tier1.js` | Sectors, the AI/ML and software domains, the 78 Tier-1 companies (`s` sector, `ai` 1–3, `mlT` / `swT` domains, `loop` a companies.js id), and the spike chooser's spikes (`gpu`: compute fit 1–5 on a 12 GB GPU, 24 GB, free cloud, several GPUs) and worked examples. |
+| `company-dsa.js` | Generated by `node scripts/company-dsa.mjs <liquidslr dir> <snehasishroy dir> <neetcode .problemSiteData.json>` from local clones of the public datasets: per company, problems as `"slug\|frequency\|r or p"` (r = recent, p = from the sector pool), the problem names and patterns, and NeetCode's solution videos. |
+| `tier1-drills.js` | The drill areas, `drillMeta` (area, level, domains for the drills in drills.js) and `drillBank`: drills with `ty` `s` (from scratch) or `d` (debug, with the buggy `code`), `spec`, `check`, `hint`, `key`, `wk`, and `ref` (a course video) or `yt` (a YouTube search). |
+| `tier1-design.js` | `designQA`: system design questions (`kind` ml or sw, `dom` domains, `var` company variants, `a` the model answer by section, `wk` the weeks that teach it, `v` course videos, `yv` YouTube videos from `designVideos`), and `sdMeta`, the domains of the design drills in drills.js. |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
+
+Dated sentences in the data carry tokens that the start date fills in (`assets/js/dates.js` lists the formats):
+`⟦2028-07-02|My⟧` is a plan date ("July 2028" for the default start), `⟦2027-09-13~2027-10-31|mr⟧` a range, and
+`⟦M2~M5|mro⟧` months of the non-AI calendar. Write plan dates as tokens, never as plain text; `validate.mjs` checks
+every token and simulates a later start.
 
 To add a video to a week: add its line to `library.js` (title, channel, length in seconds), then a line
 `"ID | why to watch it"` under the week in `course.js` (for an optional video: `"?ID | {f:concept} why"`). Before pushing:
@@ -179,6 +226,11 @@ All 1,524 checkable YouTube links (1,485 videos plus playlists and talks) were c
 Dec 13, 2026: none were dead. 158 Stanford lectures (CS336, CS229, CS229M, CS236, CS224W, CS231N, CS234, CS224R,
 CME295, CME296, EE364A and a few others) have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there
 instead of showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
+
+The Tier-1 pages also link 114 videos that are not part of the course and open on YouTube: 35 system-design
+walkthroughs (`designVideos` in `tier1-design.js`) and 79 NeetCode solution videos (from NeetCode's problem list).
+All 114 answered YouTube's oEmbed on Dec 14, 2026. Where neither the course nor these cover a drill or a design
+question, the site offers a YouTube search instead of guessing a video.
 
 Reading links that are not on YouTube (arXiv, blogs, docs, company pages) could not be checked from the environment
 this site was built in. If one has moved, search its title. The company-loops page summarizes commonly reported

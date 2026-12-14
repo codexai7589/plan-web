@@ -409,6 +409,146 @@ if ((P.flagshipPlans || []).length !== (P.flagships || []).length) err(`solution
 // --- cards (card progress is keyed by position: add new cards at the END of cards.js)
 (P.cards || []).forEach((c, i) => { if (!c.d || !c.q || !c.a) err(`card #${i}: needs d (deck), q and a`); });
 
+// --- Tier-1 companies (tier1.js): sectors, AI/ML and software domains, the 78 companies, spikes
+const SECT = new Set((P.sectors || []).map((s) => s.id));
+(P.sectors || []).forEach((s, i) => { if (!s.id || !s.n) err(`tier1.js sectors[${i}]: needs id and n`); });
+const DOMS = { ml: new Set(Object.keys(P.domains?.ml || {})), sw: new Set(Object.keys(P.domains?.sw || {})) };
+for (const kind of ["ml", "sw"]) for (const [k, v] of Object.entries(P.domains?.[kind] || {})) if (!v || typeof v !== "string") err(`tier1.js domains.${kind}.${k}: needs a name`);
+const domsOk = (list, kind, where) => { if (!Array.isArray(list)) return err(`${where}: must be a list of ${kind} domains`); list.forEach((d) => DOMS[kind].has(d) || err(`${where}: "${d}" is not a ${kind} domain in tier1.js domains.${kind}`)); };
+const T1 = new Set();
+for (const c of P.tier1 || []) {
+  const where = `tier1.js ${c.id}`;
+  if (!/^[a-z0-9-]+$/.test(c.id || "") || T1.has(c.id)) err(`${where}: id must be unique, lowercase letters, digits and dashes`);
+  T1.add(c.id);
+  if (!c.n || !c.ml || !c.sw) err(`${where}: needs n, ml and sw`);
+  if (!SECT.has(c.s)) err(`${where}: sector "${c.s}" is not in PLAN.sectors`);
+  if (![1, 2, 3].includes(c.ai)) err(`${where}: ai must be 1, 2 or 3`);
+  domsOk(c.mlT, "ml", `${where}.mlT`); domsOk(c.swT, "sw", `${where}.swT`);
+  if (!(c.mlT || []).length && !(c.swT || []).length) err(`${where}: needs at least one domain`);
+  if (c.loop && !coIds.has(c.loop)) err(`${where}: loop "${c.loop}" is not a companies.js id`);
+}
+const coList = (ids, where) => (ids || []).forEach((id) => T1.has(id) || err(`${where}: "${id}" is not a Tier-1 company id`));
+const GPU_KEYS = ["g12", "g24", "free", "multi"];
+const spikeIds = new Set();
+for (const s of P.spikes || []) {
+  const where = `tier1.js spikes ${s.id}`;
+  if (!s.id || spikeIds.has(s.id)) err(`${where}: missing or duplicate id`);
+  spikeIds.add(s.id);
+  if (!s.n || !s.why) err(`${where}: needs n and why`);
+  domsOk(s.ml, "ml", `${where}.ml`); domsOk(s.sw, "sw", `${where}.sw`);
+  (s.wk || []).forEach((k) => WEEKS.has(String(k)) || err(`${where}: week ${k} is not a week`));
+  if (!(s.wk || []).length) err(`${where}: needs the weeks that build it (wk)`);
+  if (!Array.isArray(s.gpu) || s.gpu.length !== GPU_KEYS.length || !s.gpu.every((g) => Number.isInteger(g) && g >= 1 && g <= 5)) err(`${where}: gpu must be ${GPU_KEYS.length} scores 1–5 (${GPU_KEYS.join(", ")})`);
+  if (!s.seed && !(P.flagships || []).some((f) => f.spike === s.n)) err(`${where}: needs a seed (flagship idea) or a PLAN.flagships entry with spike "${s.n}"`);
+}
+(P.spikeExamples || []).forEach((e, i) => {
+  const where = `tier1.js spikeExamples[${i}]`;
+  if (!e.t || !(e.targets || []).length) err(`${where}: needs t and targets`);
+  coList(e.targets, where);
+  if (!GPU_KEYS.includes(e.gpu)) err(`${where}: gpu must be one of ${GPU_KEYS.join(", ")}`);
+  for (const [k, v] of Object.entries(e.ev || {})) if (!spikeIds.has(k) || !(v >= 0 && v <= 1)) err(`${where}.ev.${k}: needs a spike id and a share 0–1`);
+  for (const [k, v] of Object.entries(e.enjoy || {})) if (!spikeIds.has(k) || ![1, 2, 3, 4, 5].includes(v)) err(`${where}.enjoy.${k}: needs a spike id and a rating 1–5`);
+});
+
+// --- company DSA (company-dsa.js, made by scripts/company-dsa.mjs): a categorized top-N list per company
+const CD = P.companyDsa || {};
+(CD.src || []).forEach((x, i) => (x.t && isUrl(x.u)) || err(`company-dsa.js src[${i}]: needs t and a valid u`));
+if (!(CD.top > 0) || !(CD.cats || []).length) err("company-dsa.js: needs top and cats");
+for (const [slug, v] of Object.entries(CD.probs || {})) {
+  const [name, diff, cat] = String(v).split("|");
+  if (!/^[a-z0-9-]+$/.test(slug) || !name || !["E", "M", "H"].includes(diff) || !(+cat >= 0 && +cat < (CD.cats || []).length)) err(`company-dsa.js probs["${slug}"]: expected "Name|E/M/H|category index"`);
+}
+for (const [slug, id] of Object.entries(CD.nc || {})) if (!CD.probs?.[slug] || !/^[A-Za-z0-9_-]{11}$/.test(id)) err(`company-dsa.js nc["${slug}"]: needs a problem in probs and an 11-character YouTube id`);
+for (const id of T1) if (!CD.lists?.[id]) err(`company-dsa.js: no list for Tier-1 company "${id}"`);
+for (const [co, l] of Object.entries(CD.lists || {})) {
+  const where = `company-dsa.js lists.${co}`;
+  if (!T1.has(co)) err(`${where}: not a Tier-1 company id`);
+  if (!(l.own >= 0)) err(`${where}: own must be a count`);
+  if (l.pool && !SECT.has(l.pool)) err(`${where}: pool "${l.pool}" is not a sector`);
+  if ((l.items || []).length < CD.top) warn.push(`${where}: only ${(l.items || []).length} problems (top is ${CD.top})`);
+  const seen = new Set();
+  (l.items || []).forEach((x) => {
+    const [slug, freq, fl] = x.split("|");
+    if (!CD.probs?.[slug]) err(`${where}: "${slug}" is not in probs`);
+    if (seen.has(slug)) err(`${where}: "${slug}" is listed twice`);
+    seen.add(slug);
+    if (!(+freq >= 0 && +freq <= 100) || !["", "r", "p"].includes(fl ?? "")) err(`${where}: "${x}" must be "slug|frequency 0–100|r (recent), p (sector pool) or empty"`);
+  });
+}
+
+// --- AI/ML coding drills (tier1-drills.js): metadata for the drills.js drills, plus the drill bank
+const DAREA = new Set(Object.keys(P.drillAreas || {}));
+const lvlOk = (v) => [1, 2, 3, 4].includes(v);
+for (const [id, m] of Object.entries(P.drillMeta || {})) {
+  const where = `tier1-drills.js drillMeta.${id}`;
+  if (!drillIds.has(id)) err(`${where}: no drill with this id in drills.js mlDrills`);
+  if (!DAREA.has(m.a) || !lvlOk(m.lvl) || (m.ty && !["s", "d"].includes(m.ty))) err(`${where}: needs a (drill area), lvl 1–4 and ty s or d`);
+  domsOk(m.dom || [], "ml", `${where}.dom`);
+}
+for (const id of drillIds) if (!(P.drillMeta || {})[id]) err(`drills.js drill ${id}: no entry in tier1-drills.js drillMeta (area, level, domains)`);
+for (const d of P.drillBank || []) {
+  const where = `tier1-drills.js drillBank ${d.id}`;
+  if (!/^[a-z][a-z0-9-]*$/.test(d.id || "") || drillIds.has(d.id)) err(`${where}: id must be unique across all drills`);
+  drillIds.add(d.id);
+  for (const f of ["t", "spec", "check", "hint"]) if (!d[f]) err(`${where}: missing ${f}`);
+  if (!(d.min > 0) || !DAREA.has(d.a) || !lvlOk(d.lvl) || !["s", "d"].includes(d.ty)) err(`${where}: needs min, a (drill area), lvl 1–4 and ty s or d`);
+  if (!(Array.isArray(d.key) ? d.key.length : d.key)) err(`${where}: needs an answer key`);
+  if (d.ty === "d" && !(d.code || []).length) err(`${where}: a debug drill needs the buggy code`);
+  domsOk(d.dom || [], "ml", `${where}.dom`);
+  if (!WEEKS.has(d.wk)) err(`${where}: wk "${d.wk}" is not a week`);
+  if (d.ref) need(d.ref, `${where}.ref`);
+  if (!d.ref && !d.yt) err(`${where}: needs ref (a course video) or yt (a YouTube search)`);
+}
+
+// --- system design Q&A (tier1-design.js): per company domain, ML and software, with videos
+const DVID = P.designVideos || {};
+for (const [id, v] of Object.entries(DVID)) if (!/^[A-Za-z0-9_-]{11}$/.test(id) || !Array.isArray(v) || !v[0] || !v[1]) err(`tier1-design.js designVideos["${id}"]: needs an 11-character id and [title, channel]`);
+for (const [id, m] of Object.entries(P.sdMeta || {})) {
+  const where = `tier1-design.js sdMeta.${id}`;
+  if (!designIds.has(id)) err(`${where}: no drills.js sysDesign drill with this id`);
+  if (!["ml", "sw"].includes(m.kind)) err(`${where}: kind must be ml or sw`);
+  else { domsOk(m.dom, m.kind, `${where}.dom`); domsOk(m.kind === "ml" ? m.sw || [] : m.ml || [], m.kind === "ml" ? "sw" : "ml", `${where}.${m.kind === "ml" ? "sw" : "ml"}`); }
+}
+for (const id of designIds) if (!(P.sdMeta || {})[id]) err(`drills.js sysDesign drill ${id}: no entry in tier1-design.js sdMeta`);
+const DQ_SECT = ["req", "scale", "arch", "data", "model", "serve", "eval", "trade", "deep", "api", "fail"];
+const dqIds = new Set(designIds);
+for (const q of P.designQA || []) {
+  const where = `tier1-design.js designQA ${q.id}`;
+  if (!/^(ml|sw)-[a-z0-9-]+$/.test(q.id || "") || dqIds.has(q.id)) err(`${where}: id must be unique and look like "ml-name" or "sw-name"`);
+  dqIds.add(q.id);
+  if (!["ml", "sw"].includes(q.kind) || !q.id.startsWith(q.kind + "-")) { err(`${where}: kind must be ml or sw and match the id`); continue; }
+  if (!q.t || !q.q) err(`${where}: needs t and q`);
+  domsOk(q.dom, q.kind, `${where}.dom`);
+  if (!(q.dom || []).length) err(`${where}: needs at least one ${q.kind} domain`);
+  domsOk(q.kind === "ml" ? q.sw || [] : q.ml || [], q.kind === "ml" ? "sw" : "ml", `${where}.${q.kind === "ml" ? "sw" : "ml"}`);
+  (q.var || []).forEach((v, i) => { if (!Array.isArray(v) || !Array.isArray(v[0]) || !v[0].length || !v[1]) err(`${where}.var[${i}]: expected [[company ids], "how it differs"]`); else coList(v[0], `${where}.var[${i}]`); });
+  const a = q.a || {};
+  for (const k of Object.keys(a)) if (!DQ_SECT.includes(k)) err(`${where}.a: unknown section "${k}" (use ${DQ_SECT.join(", ")})`);
+  for (const k of ["req", "arch", "trade"]) if (!(Array.isArray(a[k]) ? a[k].length : a[k])) err(`${where}.a: needs ${k}`);
+  for (const [k, v] of Object.entries(a)) if (!(Array.isArray(v) ? v.length && v.every((x) => typeof x === "string" && x) : typeof v === "string" && v)) err(`${where}.a.${k}: must be text or a list of text`);
+  (q.wk || []).forEach((k) => WEEKS.has(String(k)) || err(`${where}: week "${k}" is not a week`));
+  (q.v || []).forEach((id) => need(id, `${where}.v`));
+  (q.yv || []).forEach((id) => DVID[id] || err(`${where}.yv: "${id}" is not in designVideos`));
+  if (!(q.v || []).length && !(q.yv || []).length && !q.yt) err(`${where}: needs a video: v (course), yv (YouTube) or yt (a search)`);
+}
+
+// --- card metadata (cards-meta.js): week, level, domains and companies for cards written before those fields existed
+const CM = P.cardMeta || [];
+const cardFieldsOk = (w, lvl, dom, sw, co, where) => {
+  if (!WEEKS.has(String(w)) || w === 0) err(`${where}: week ${w} is not a plan week`);
+  if (!lvlOk(lvl)) err(`${where}: level must be 1–4`);
+  domsOk(dom || [], "ml", `${where} ml domains`); domsOk(sw || [], "sw", `${where} software domains`); coList(co, where);
+};
+CM.forEach((r, i) => { if (!Array.isArray(r) || r.length < 3) err(`cards-meta.js cardMeta[${i}]: expected [week, level, [ml domains], [sw domains]?, [companies]?]`); else cardFieldsOk(r[0], r[1], r[2], r[3], r[4], `cards-meta.js cardMeta[${i}]`); });
+(P.cards || []).forEach((c, i) => {
+  if (c.w !== undefined) cardFieldsOk(c.w, c.lvl, c.dom, c.sw, c.co, `card #${i}`);
+  else if (i >= CM.length) err(`card #${i}: a new card needs w (week) and lvl, or a row in cards-meta.js`);
+});
+if (CM.length > (P.cards || []).length) err(`cards-meta.js: ${CM.length} rows but only ${(P.cards || []).length} cards`);
+const CCM = P.checkCardMeta || {};
+for (const [k, v] of Object.entries(CCM.areas || {})) { if (!AREAS[k]) err(`cards-meta.js checkCardMeta.areas.${k}: not a concept area`); if (!lvlOk(v[0])) err(`cards-meta.js checkCardMeta.areas.${k}: level must be 1–4`); domsOk(v[1], "ml", `checkCardMeta.areas.${k}`); }
+for (const [k, v] of Object.entries(CCM.concepts || {})) { if (!CONCEPTS[k]) err(`cards-meta.js checkCardMeta.concepts.${k}: not a concept`); if (!lvlOk(v[0])) err(`cards-meta.js checkCardMeta.concepts.${k}: level must be 1–4`); domsOk(v[1], "ml", `checkCardMeta.concepts.${k}`); }
+
 // --- scorecard: one row per unit
 UNITS.forEach((u) => { const r = (P.scorecard || []).filter((x) => x.u === u.n); if (r.length !== 1) err(`plan.js scorecard: needs exactly one row with u: ${u.n}`); else if (!r[0].repo || !r[0].paper || !(r[0].dsa >= 0)) err(`plan.js scorecard u ${u.n}: needs repo, paper and dsa`); });
 (P.nonAI || []).forEach((n, i) => { if (!(n.m >= 1 && n.m <= 12)) err(`plan.js nonAI[${i}]: m must be a month 1–12 of the plan (month 1 = the month week 1 starts in)`); });
@@ -425,4 +565,5 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${Object.values(SOLS).flat().length} worked math answers (${Object.values(SOLS).flat().filter((x) => x[0]).length} with the video that works them), ${(P.flagshipPlans || []).length} flagship plans, ` +
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.weekProjects || {}).length} weekly projects, ${(P.skills || []).length} skills, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
-  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops, ${P._dateTokens} date tokens`);
+  `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops, ${P._dateTokens} date tokens, ` +
+  `${T1.size} Tier-1 companies (${Object.keys(CD.lists || {}).length} DSA lists over ${Object.keys(CD.probs || {}).length} problems), ${(P.drillBank || []).length + P.mlDrills.length} coding drills, ${(P.designQA || []).length + designIds.size} design questions, ${spikeIds.size} spikes`);

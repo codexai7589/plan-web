@@ -409,16 +409,68 @@
   const nonAINow = (t) => (P.nonAI || []).find((x) => t.slice(0, 7) === nonAIym(x));
   const nonAIBetween = (a, b) => (P.nonAI || []).filter((x) => `${nonAIym(x)}-01` <= b && `${nonAIym(x)}-31` >= a);
 
-  /* SRS (simplified SM-2) */
-  const allCards = () => P.cards.map((c, i) => Object.assign({ id: "c" + i }, c)).concat(Store.state.customCards);
-  function dueCards(deck) {
+  /* Tier-1 companies (tier1.js): sectors, AI/ML and software domains, and how much AI/ML their coding rounds carry. */
+  const T1 = P.tier1 || [], T1BY = {};
+  T1.forEach((c) => (T1BY[c.id] = c));
+  const SECTORS = P.sectors || [];
+  const sectorName = (id) => (SECTORS.find((s) => s.id === id) || { n: id }).n;
+  const DOMS = P.domains || { ml: {}, sw: {} };
+  const domName = (kind, k) => (DOMS[kind] || {})[k] || k;
+  const AI_LEVEL = { 3: "AI is the product", 2: "ML-heavy teams", 1: "Software-first" };
+  const AI_HELP = {
+    3: "Expect ML coding from scratch and ML system design in the loop, whatever the team.",
+    2: "ML design for ML roles, ML coding for MLE and research roles; DSA for everyone.",
+    1: "Coding rounds are mostly DSA and software design; ML roles add ML design and ML coding in their domain.",
+  };
+  const DIFFN = { E: "Easy", M: "Medium", H: "Hard" };
+  const coOptions = (sel, all) => `<option value="">${all}</option>` + SECTORS.map((s) => `<optgroup label="${esc(s.n)}">${T1.filter((c) => c.s === s.id).map((c) => `<option value="${c.id}"${c.id === sel ? " selected" : ""}>${esc(c.n)}</option>`).join("")}</optgroup>`).join("");
+  const domOptions = (sel, all, kinds) => `<option value="">${all}</option>` + (kinds || ["ml", "sw"]).map((k) => `<optgroup label="${k === "ml" ? "AI/ML domains" : "Software domains"}">${Object.entries(DOMS[k] || {}).map(([d, n]) => `<option value="${k}:${d}"${sel === k + ":" + d ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>`).join("");
+
+  /* SRS (simplified SM-2). Every card has a plan week (w): new cards arrive in plan order, week 1 first.
+     cards-meta.js holds the week, level and domains of the cards in cards.js; the week self-checks with their
+     model answers join as the "Self-checks" deck. Filters (deck, company, domain, weeks) narrow what you review. */
+  const CHECK_DECK = "Self-checks";
+  const CMETA = P.cardMeta || [];
+  const BUILT_CARDS = P.cards.map((c, i) => {
+    const m = CMETA[i];
+    return Object.assign({ id: "c" + i }, c, m ? { w: m[0], lvl: m[1], dom: m[2], sw: m[3] || [], co: m[4] || [] } : { w: c.w || 0, lvl: c.lvl || 1, dom: c.dom || [], sw: c.sw || [], co: c.co || [] });
+  });
+  const ckMeta = (c) => { const M = P.checkCardMeta || { areas: {}, concepts: {} }; return M.concepts[c] || M.areas[(CONCEPTS[c] || [])[1]] || [1, []]; };
+  const CHECK_CARDS = [];
+  WEEKS.forEach((k) => {
+    if (k === "0") return;
+    W[k].chk.forEach(([q, c], i) => {
+      const a = ((P.checkAnswers || {})[k] || [])[i];
+      if (!a) return;
+      const m = ckMeta(c);
+      CHECK_CARDS.push({ id: `k${k}.${i}`, d: CHECK_DECK, q, a, w: +W[k].n, wk: k, lvl: m[0], dom: m[1], sw: [], co: [], cid: c, multi: true });
+    });
+  });
+  // Your own cards carry the week you made them in (older ones: week 0, so they come first).
+  const allCards = () => BUILT_CARDS.concat(CHECK_CARDS, Store.state.customCards.map((c) => Object.assign({ w: 0, lvl: 0, dom: [], sw: [], co: [] }, c)));
+  const fcState = { deck: "All", current: null, shown: false };
+  const curWeekN = () => { const k = currentKey(); return k === "0" ? 1 : +W[k].n; };
+  const P1_END = (() => { const us = UNITS.filter((u) => u.phase === 1), ws = us.length ? us[us.length - 1].weeks : []; return ws.length ? +ws[ws.length - 1].n : 46; })();
+  // A card belongs to a company's set when the company is named on it, or its level is within the company's AI level,
+  // or one of its domains is one of the company's domains (the same rule as the drills).
+  const coCard = (c, co) => (c.co && c.co.length ? c.co.includes(co.id) : (c.lvl || 0) <= co.ai || (c.dom || []).some((d) => co.mlT.includes(d)) || (c.sw || []).some((d) => co.swT.includes(d)));
+  const domCard = (c, dom) => { const [kind, k] = dom.split(":"); return ((kind === "sw" ? c.sw : c.dom) || []).includes(k); };
+  const fcFilter = () => ({ co: T1BY[Store.setting("fcCo", "")] ? Store.setting("fcCo", "") : "", dom: Store.setting("fcDom", ""), wk: Store.setting("fcWk", "upto") });
+  // The weeks filter: "upto" your current week, "p1" Phase 1, "all", or "w<n>" one week. Up-to and Phase 1
+  // only hold back NEW cards: a card you already review stays in your reviews.
+  const weekOk = (c, wk) => wk === "upto" ? (c.w || 0) <= curWeekN() : wk === "p1" ? (c.w || 0) <= P1_END : /^w\d+$/.test(wk) ? (c.w || 0) === +wk.slice(1) : true;
+  function dueCards(deck, f) {
     const t = todayStr();
-    const cards = allCards().filter((c) => !deck || deck === "All" || (deck === NOTE_DECK ? cardNotes(c).length : c.d === deck));
-    const due = cards.filter((c) => { const s = Store.card(c.id); return s && s.due <= t; });
+    deck = deck || "All"; f = f || fcFilter();
+    const co = f.co && T1BY[f.co], one = /^w\d+$/.test(f.wk);
+    const scope = allCards().filter((c) => (deck === "All" || (deck === NOTE_DECK ? cardNotes(c).length : c.d === deck)) && (!co || coCard(c, co)) && (!f.dom || domCard(c, f.dom)) && (!one || weekOk(c, f.wk)));
+    const byWeek = (a, b) => (a.w || 0) - (b.w || 0); // a stable sort: file order within a week
+    const dueOf = (c) => Store.card(c.id).due;
+    const due = scope.filter((c) => { const s = Store.card(c.id); return s && s.due <= t; }).sort((a, b) => (dueOf(a) < dueOf(b) ? -1 : dueOf(a) > dueOf(b) ? 1 : byWeek(a, b)));
     const newLimit = Store.setting("newPerDay", 10);
     const newToday = Object.values(Store.state.cards).filter((s) => s.first === t).length;
-    const fresh = cards.filter((c) => !Store.card(c.id)).slice(0, Math.max(0, newLimit - newToday));
-    return { due, fresh, all: cards };
+    const fresh = scope.filter((c) => !Store.card(c.id) && weekOk(c, f.wk)).sort(byWeek).slice(0, Math.max(0, newLimit - newToday));
+    return { due, fresh, all: scope.filter((c) => Store.card(c.id) || weekOk(c, f.wk)) };
   }
   function gradeCard(id, g) {
     const t = todayStr();
@@ -1306,18 +1358,27 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   /* ---- drills */
   function fmtSec(s) { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   pages.drills = function (focus) {
-    setContext("Drills: ML coding, practical coding, system design", P.mlDrills.map((d) => d.t + ": " + d.spec).join("\n"));
+    const f = { co: T1BY[Store.setting("drCo", "")] ? Store.setting("drCo", "") : "", a: Store.setting("drArea", ""), ty: Store.setting("drTy", ""), wk: Store.setting("drWk", "all") };
+    const co = f.co && T1BY[f.co];
+    const list = DRILLS.filter((d) => d.id === focus || ((!co || drillFor(d, co)) && (!f.a || d.a === f.a) && (!f.ty || d.ty === f.ty) && (f.wk !== "upto" || drillWeek(d) <= curWeekN())));
+    const nS = DRILLS.filter((d) => d.ty !== "d").length, nD = DRILLS.length - nS;
+    const perCo = T1.map((c) => [c, drillsFor(c).length]).sort((a, b) => b[1] - a[1]);
     const asgForKit = (kit) => P.assignments.find((a) => asgKits(a).includes(kit));
+    setContext("Drills: ML coding, practical coding, system design", list.map((d) => d.t + ": " + d.spec).join("\n"));
     return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Drills</h1>
-        <p class="lead">ML coding drills: one a week once its week arrives, from a blank file, timed. Practical coding (OpenAI/Anthropic style) and ML system design: from unit 7, daily in the interview season.</p></section>
-      <section class="panel"><h2>ML coding drills</h2>
-        <div class="tablewrap"><table class="drills"><thead><tr><th>Drill</th><th>Target</th><th>Best</th><th>Timer</th><th></th></tr></thead><tbody>
-        ${P.mlDrills.map((d) => { const s = Store.drill(d.id); const a = d.kit && asgForKit(d.kit); return `<tr><td><strong>${esc(d.t)}</strong><div class="small muted">${esc(d.spec)}</div>
-          <div class="small">From ${W[d.wk] ? `<a href="${learnHref(d.wk)}">${wkLabel(d.wk)}</a>` : "week " + esc(d.wk || "")} · stuck? re-watch ${MD.videoLink(d.ref)}${a ? ` · <a href="#/assignment/${a.id}">tests in the kit</a>` : ""}</div></td>
-          <td>${d.min} min</td><td>${s.best ? fmtSec(s.best) : "—"}<div class="small muted">${s.attempts || 0} attempts</div></td>
-          <td><div class="timer" data-timer="drill:${d.id}" data-min="${d.min}" data-record="${d.id}"></div></td>
-          <td>${askBtn("Review", `Review my timed attempt at the drill "${d.t}" (spec: ${d.spec}):\n\n\`\`\`python\n\n\`\`\``, "review")}</td></tr>`; }).join("")}
-        </tbody></table></div></section>
+        <p class="lead">AI/ML coding drills for every topic an ML coding round asks, timed: from a blank file, or debugging planted bugs. Practical coding (OpenAI/Anthropic style) and ML system design: from unit 7, daily in the interview season.</p></section>
+      <section class="panel" id="ml-drills"><div class="panel-h"><h2>AI/ML coding drills: ${list.length}${list.length < DRILLS.length ? " of " + DRILLS.length : ""}</h2><span class="pill">${DRILLS.filter((d) => Store.drill(d.id).best).length}/${DRILLS.length} done</span></div>
+        <p class="small muted">${nS} from scratch (a blank file, the timer, then the check) and ${nD} debug drills (read the code, name every bug before you run it, then fix and test). Each records your best time. Pick a company to see exactly the set its loop can ask: the more AI/ML its interviews carry, the more drills it gets.</p>
+        <div class="fc-filters">
+          <label>Company <select id="dr-co">${coOptions(f.co, "All companies")}</select></label>
+          <label>Topic <select id="dr-area"><option value="">All topics</option>${Object.entries(DRILL_AREAS).map(([k, n]) => `<option value="${k}"${f.a === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+          <label>Kind <select id="dr-ty"><option value="">Both kinds</option><option value="s"${f.ty === "s" ? " selected" : ""}>From scratch</option><option value="d"${f.ty === "d" ? " selected" : ""}>Debug</option></select></label>
+          <label>Weeks <select id="dr-wk"><option value="all">All drills</option><option value="upto"${f.wk === "upto" ? " selected" : ""}>Open by my week (${curWeekN()})</option></select></label></div>
+        ${co ? `<p class="small">${esc(co.n)} (${AI_LEVEL[co.ai]}): general drills up to level ${co.ai}, drills in its domains (${co.mlT.map((d) => esc(domName("ml", d))).join(", ")}) up to level ${co.ai + 1}${co.ai === 3 ? ", and every core drill (foundations, deep learning, transformers)" : ""}. <a href="#/company/${co.id}">${esc(co.n)}'s page</a></p>` : ""}
+        ${Object.keys(DRILL_AREAS).map((a) => { const ds = list.filter((d) => d.a === a).sort((x, y) => drillWeek(x) - drillWeek(y)); return ds.length ? `<h3>${esc(DRILL_AREAS[a])} <span class="small muted">(${ds.length})</span></h3>${ds.map((d) => drillCard(d, focus)).join("")}` : ""; }).join("")}
+        ${list.length ? "" : '<p class="muted">No drills match these filters.</p>'}
+        <details class="dr-co"><summary>Drills per company</summary><div class="topic-chips">${perCo.map(([c, n]) => `<a class="chip" href="#/drills/co/${c.id}">${esc(c.n)} · ${n}</a>`).join("")}</div></details>
+      </section>
       <section class="panel"><h2>Practical coding (multi-stage, 60–90 min)</h2>
         <p class="small muted">Requirements arrive in stages. Write tests as you go; talk out loud; refactor between stages. Don't read stage N+1 before finishing stage N. Channel: ${MD.videoLink("arjancodes")}</p>
         ${P.practical.map((p) => `<details class="pr"><summary><strong>${esc(p.t)}</strong> · ${p.min} min · ${p.stages.filter((_, i) => Store.isChecked(`pr:${p.id}:${i}`)).length}/${p.stages.length} stages</summary>
@@ -1435,32 +1496,324 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       ${CO.map(block).join("")}`;
   };
 
+  /* ---- Tier-1 companies: directory, company pages, drills, system design Q&A, weekly flashback */
+  // Every coding drill: the 27 in drills.js (tagged by drillMeta) plus the bank in tier1-drills.js.
+  const DRILLS = (P.mlDrills || []).map((d) => Object.assign({ ty: "s", a: "dl", lvl: 1, dom: [] }, (P.drillMeta || {})[d.id] || {}, d)).concat(P.drillBank || []);
+  const DRILL_AREAS = P.drillAreas || {};
+  const CORE_AREAS = ["found", "dl", "llm"];
+  // A company's drills (the rule in tier1-drills.js): general drills up to its AI level, drills in its ML domains
+  // up to one level above, and for AI-first companies every drill in the core areas.
+  const drillFor = (d, co) => (!d.dom.length && d.lvl <= co.ai) || (d.dom.some((x) => co.mlT.includes(x)) && d.lvl <= co.ai + 1) || (co.ai === 3 && CORE_AREAS.includes(d.a));
+  const drillsFor = (co) => DRILLS.filter((d) => drillFor(d, co));
+  const drillWeek = (d) => (W[d.wk] ? +W[d.wk].n : 0);
+  const TYN = { s: "From scratch", d: "Debug" };
+
+  // Design questions: tier1-design.js plus the structured drills in drills.js (tagged by sdMeta, answered on the Drills page).
+  const DQ = (P.designQA || []).map((q) => Object.assign({}, q, { mlD: q.kind === "ml" ? q.dom : q.ml || [], swD: q.kind === "sw" ? q.dom : q.sw || [] }))
+    .concat(((P.sysDesign && P.sysDesign.drills) || []).filter((d) => (P.sdMeta || {})[d.id]).map((d) => {
+      const m = P.sdMeta[d.id];
+      return { id: d.id, kind: m.kind, dom: m.dom, mlD: m.kind === "ml" ? m.dom : m.ml || [], swD: m.kind === "sw" ? m.dom : m.sw || [], t: d.t, q: d.prompt, drill: true, wk: [] };
+    }));
+  const DQ_BY = {};
+  DQ.forEach((q) => (DQ_BY[q.id] = q));
+  const qForCo = (q, co) => q.dom.some((d) => (q.kind === "ml" ? co.mlT : co.swT).includes(d));
+  const qHref = (q, co) => (q.drill ? "#/drills/" + q.id : "#/design/" + q.id + (co ? "/" + co.id : ""));
+  const DQ_SECT = [["req", "Clarify and requirements"], ["scale", "Scale and numbers"], ["api", "API and data model"], ["arch", "Architecture"], ["data", "Data and features"], ["model", "Model"],
+    ["deep", "Deep dives"], ["serve", "Serving"], ["eval", "Evaluation and monitoring"], ["fail", "Failure modes"], ["trade", "Trade-offs and follow-ups"]];
+  const domChips = (q) => q.mlD.map((d) => `<a class="chip" href="#/tier1/ml:${d}">${esc(domName("ml", d))}</a>`).concat(q.swD.map((d) => `<a class="chip" href="#/tier1/sw:${d}">${esc(domName("sw", d))}</a>`)).join("");
+
+  // The company DSA lists (company-dsa.js): "slug|frequency|flags", most asked first.
+  const CDSA = P.companyDsa || { lists: {}, probs: {}, cats: [], nc: {}, src: [], top: 20 };
+  const COURSE_PROB = {};
+  allProbs().forEach((p) => { if (!COURSE_PROB[p.slug]) COURSE_PROB[p.slug] = p.wk; });
+  const coItem = (s) => {
+    const [slug, f, fl] = s.split("|"), [name, diff, cat] = (CDSA.probs[slug] || `${slug}|M|0`).split("|");
+    return { slug, name, diff, cat: +cat, freq: +f, recent: (fl || "").includes("r"), pool: (fl || "").includes("p") };
+  };
+  function coProbRow(x) {
+    const s = Store.dsa(x.slug), cv = P.dsaVideo && P.dsaVideo[x.slug], nc = (CDSA.nc || {})[x.slug], wk = COURSE_PROB[x.slug];
+    const vid = cv ? `<a class="btn ghost xs" href="${ytUrl(cv)}" data-play="${esc(cv)}" title="${esc(lib(cv)[1])} solution video (in the course). Watch only after a 25-minute attempt">${icon("play")} Solution</a>`
+      : nc ? `<a class="btn ghost xs" href="https://www.youtube.com/watch?v=${esc(nc)}" target="_blank" rel="noopener" title="NeetCode's solution video, on YouTube. Watch only after a 25-minute attempt">${icon("play")} NeetCode<span class="sr-only"> (opens YouTube)</span></a>`
+      : `<a class="btn ghost xs" href="${MD.ytSearch(x.name + " leetcode")}" target="_blank" rel="noopener">${icon("play")} Search</a>`;
+    return `<div class="prob${s.done ? " done" : ""}">
+      <input type="checkbox" data-dsa="${esc(x.slug)}" ${s.done ? "checked" : ""} title="Solved" aria-label="Solved: ${esc(x.name)}">
+      <a class="prob-name" href="https://leetcode.com/problems/${esc(x.slug)}/" target="_blank" rel="noopener">${esc(x.name)}</a>
+      <span class="diff ${x.diff}">${DIFFN[x.diff] || x.diff}</span>
+      ${x.recent ? '<span class="tag now" title="Also in the dataset\'s last-six-months list">Recent</span>' : ""}${x.pool ? '<span class="tag base" title="From the sector pool, not tagged with this company">Sector</span>' : ""}
+      <span class="small muted" title="Relative frequency in the dataset, 100 = most asked">freq ${x.freq}</span>
+      <span class="grow"></span>
+      ${wk && W[wk] ? `<a class="btn ghost xs" href="${learnHref(wk, "dsa")}" title="This problem is in the course: ${wkLabel(wk)}">${wkShort(wk)}</a>` : ""}${vid}
+      ${s.redo && !s.redone ? `<button class="btn ghost xs" data-redone="${esc(x.slug)}">Redone ✓</button>` : `<button class="btn ghost xs" data-redo="${esc(x.slug)}" title="Needed the solution: schedule a blank-file redo in 7 days">Redo in 7d</button>`}
+      <button class="btn ghost xs ask" data-ask="${esc(`I'm solving LeetCode "${x.name}". Give me a first hint only (pattern + what to think about), no code.`)}" data-mode="tutor">${icon("spark")} Hint</button>
+    </div>`;
+  }
+  function coDsaSection(co) {
+    const L = CDSA.lists[co.id];
+    if (!L) return "";
+    const items = L.items.map(coItem), top = items.slice(0, CDSA.top), more = items.slice(CDSA.top);
+    const done = top.filter((x) => Store.dsa(x.slug).done).length;
+    const cats = [];
+    top.forEach((x) => { if (!cats.includes(x.cat)) cats.push(x.cat); });
+    cats.sort((a, b) => a - b);
+    const pool = L.pool ? `<p class="small note-box">${L.own ? `The public datasets tag only ${L.own} problems with ${esc(co.n)}` : `The public datasets have no LeetCode company tags for ${esc(co.n)}`}, so the list is topped up with the problems most asked across <b>${esc(sectorName(L.pool))}</b> companies, marked <span class="tag base">Sector</span>. Treat those as likely, not confirmed.</p>` : "";
+    return `<section class="panel" id="co-dsa"><div class="panel-h"><h2>DSA: the ${top.length} most-asked problems</h2><span class="pill">${done}/${top.length} solved</span></div>
+      <p class="small muted">From LeetCode's company tags in public datasets, most asked first, grouped by pattern. <span class="tag now">Recent</span> = also asked in the last six months. Solve each in 25 minutes before you open the video: the course's own solution video when the course has the problem, else NeetCode's, else a YouTube search.</p>
+      ${pool}
+      ${cats.map((c) => `<div class="dsa-group"><h4>${esc(CDSA.cats[c] || "Other")} <span class="small muted">(${top.filter((x) => x.cat === c).length})</span></h4><div class="probs">${top.filter((x) => x.cat === c).map(coProbRow).join("")}</div></div>`).join("")}
+      ${more.length ? `<details class="more-probs"><summary>${plural(more.length, "more problem")} from the same lists</summary><div class="probs">${more.map(coProbRow).join("")}</div></details>` : ""}
+      <p class="small muted">Sources: ${CDSA.src.map((x) => ext(x.u, esc(x.t))).join(" · ")}. Frequencies are relative within each dataset; lists change, so ask your recruiter which rounds you get.</p></section>`;
+  }
+
+  // A drill as an expandable card: spec, the planted-bug code for debug drills, the check, a timer that records
+  // your best time, the video to re-watch, a hint and the answer key.
+  function drillCard(d, focus) {
+    const s = Store.drill(d.id), a = d.kit && P.assignments.find((x) => asgKits(x).includes(d.kit));
+    const stuck = d.ref ? `re-watch ${MD.videoLink(d.ref)}` : d.yt ? `${ext(MD.ytSearch(d.yt), "search YouTube")} (no course video covers it)` : "";
+    return `<details class="drill" id="${esc(d.id)}"${d.id === focus ? " open" : ""}>
+      <summary><span class="dr-t">${esc(d.t)}</span><span class="tag ${d.ty === "d" ? "next" : "base"}">${TYN[d.ty] || "From scratch"}</span><span class="small muted">${d.min} min · best ${s.best ? fmtSec(s.best) : "—"}${drillWeek(d) ? " · from week " + drillWeek(d) : ""}</span>${icon("chevD", "topic-chev")}</summary>
+      <div class="dr-b">
+        <p>${inl(d.spec)}</p>
+        ${(d.code || []).length ? `<div class="codewrap"><button class="copy-btn" data-copy>Copy</button><pre><code>${esc(d.code.join("\n"))}</code></pre></div>` : ""}
+        ${d.check ? `<p class="small"><b>Done when:</b> ${inl(d.check)}</p>` : ""}
+        <div class="timer" data-timer="drill:${esc(d.id)}" data-min="${d.min}" data-record="${esc(d.id)}"></div>
+        <p class="small">${DRILL_AREAS[d.a] ? esc(DRILL_AREAS[d.a]) : ""}${W[d.wk] ? ` · from <a href="${learnHref(d.wk)}">${wkLabel(d.wk)}</a>` : ""}${stuck ? " · stuck? " + stuck : ""}${a ? ` · <a href="#/assignment/${a.id}">tests in the kit</a>` : ""} · ${s.attempts || 0} attempts</p>
+        ${d.hint ? `<details class="sol"><summary>${icon("plus")} Hint</summary><div class="sol-body"><p>${inl(d.hint)}</p></div></details>` : ""}
+        ${(d.key || []).length ? `<details class="sol"><summary>${icon("plus")} Answer key: open after the timer</summary><div class="sol-body"><ol>${d.key.map((x) => `<li>${inl(x)}</li>`).join("")}</ol></div></details>` : ""}
+        <p>${askBtn("Review my attempt", `Review my timed attempt at the ${d.ty === "d" ? "debug " : ""}drill "${d.t}" (spec: ${d.spec}${d.check ? "; done when: " + d.check : ""}). Point out bugs, numerical issues and what an interviewer would push on:\n\n\`\`\`python\n\n\`\`\``, "review")}</p>
+      </div></details>`;
+  }
+
+  /* #/tier1: the directory */
+  pages.tier1 = function (arg) {
+    const rows = T1.map((c) => {
+      const L = CDSA.lists[c.id], nd = drillsFor(c).length, nq = DQ.filter((q) => qForCo(q, c)).length;
+      return `<tr data-s="${c.s}" data-ai="${c.ai}" data-d="${c.mlT.map((d) => "ml:" + d).concat(c.swT.map((d) => "sw:" + d)).join(" ")}" data-q="${esc(norm([c.n, c.ml, c.sw].join(" ")))}">
+        <td><a href="#/company/${c.id}"><strong>${esc(c.n)}</strong></a><div class="small muted">${esc(sectorName(c.s))}</div></td>
+        <td data-label="AI focus"><span class="tag ${c.ai === 3 ? "now" : c.ai === 2 ? "next" : "base"}">${AI_LEVEL[c.ai]}</span></td>
+        <td data-label="AI/ML areas"><div class="small">${esc(c.ml)}</div></td>
+        <td data-label="Software areas"><div class="small">${esc(c.sw)}</div></td>
+        <td data-label="Prep"><span class="small">${L ? Math.min(CDSA.top, L.items.length) + " DSA" : "—"} · ${nd} drills · ${nq} designs</span></td></tr>`;
+    }).join("");
+    const sel = /^(ml|sw):/.test(arg || "") ? arg : "";
+    const secSel = SECTORS.some((s) => s.id === arg) ? arg : "";
+    setContext("Tier-1 companies", T1.map((c) => `${c.n} (${sectorName(c.s)}; AI/ML: ${c.ml}; software: ${c.sw})`).join("\n"));
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Tier-1 companies</h1>
+        <p class="lead">${T1.length} companies in ${SECTORS.length} sectors. Each company page has its most-asked DSA problems by pattern, the AI/ML coding drills its loop can ask, ML and software system design questions for each of its domains with model answers, and the flashcards it needs, week by week.</p>
+        <p class="small muted">AI focus decides how much ML the coding rounds carry: ${[3, 2, 1].map((n) => `<b>${AI_LEVEL[n]}</b>: ${AI_HELP[n]}`).join(" ")}</p></section>
+      <div class="panel fc-filters">
+        <label>Sector <select id="t1-s"><option value="">All sectors</option>${SECTORS.map((s) => `<option value="${s.id}"${s.id === secSel ? " selected" : ""}>${esc(s.n)}</option>`).join("")}</select></label>
+        <label>Domain <select id="t1-d">${domOptions(sel, "All domains")}</select></label>
+        <label>AI focus <select id="t1-ai"><option value="">Any</option>${[3, 2, 1].map((n) => `<option value="${n}">${AI_LEVEL[n]}</option>`).join("")}</select></label>
+        <label>Find <input id="t1-q" type="search" placeholder="Company or area"></label>
+        <span class="small muted" id="t1-n" aria-live="polite"></span>
+      </div>
+      <section class="panel"><div class="tablewrap stack"><table class="t1"><thead><tr><th>Company</th><th>AI focus</th><th>AI/ML areas</th><th>Software areas</th><th>Prep</th></tr></thead><tbody id="t1-rows">${rows}</tbody></table></div></section>
+      <details class="panel" id="t1-doms"><summary><b>Companies by domain</b></summary>
+        ${["ml", "sw"].map((kind) => `<h3>${kind === "ml" ? "AI/ML domains" : "Software domains"}</h3>${Object.entries(DOMS[kind]).map(([d, n]) => {
+          const cs = T1.filter((c) => (kind === "ml" ? c.mlT : c.swT).includes(d));
+          return `<div class="dom-row"><a href="#/tier1/${kind}:${d}"><b>${esc(n)}</b></a> <span class="small muted">(${cs.length})</span><div class="topic-chips">${cs.map((c) => `<a class="chip" href="#/company/${c.id}">${esc(c.n)}</a>`).join("")}</div></div>`;
+        }).join("")}`).join("")}</details>`;
+  };
+  function filterT1() {
+    const s = ($("#t1-s") || {}).value || "", d = ($("#t1-d") || {}).value || "", ai = ($("#t1-ai") || {}).value || "", q = norm(($("#t1-q") || {}).value || "");
+    let n = 0;
+    $$("#t1-rows tr").forEach((tr) => {
+      const ok = (!s || tr.dataset.s === s) && (!d || tr.dataset.d.split(" ").includes(d)) && (!ai || tr.dataset.ai === ai) && (!q || q.split(/\s+/).every((w) => tr.dataset.q.includes(w)));
+      tr.hidden = !ok; if (ok) n++;
+    });
+    const out = $("#t1-n");
+    if (out) out.textContent = `${n} of ${T1.length} companies`;
+  }
+
+  /* #/company/<id>: everything one company needs */
+  pages.company = function (id) {
+    const co = T1BY[id];
+    if (!co) return notFound();
+    const ds = drillsFor(co), byArea = {};
+    ds.forEach((d) => (byArea[d.a] = byArea[d.a] || []).push(d));
+    const drDone = ds.filter((d) => Store.drill(d.id).best).length;
+    const qs = DQ.filter((q) => qForCo(q, co));
+    const group = (kind) => {
+      const doms = kind === "ml" ? co.mlT : co.swT, seen = new Set();
+      return doms.map((d) => {
+        const list = qs.filter((q) => q.kind === kind && q.dom.includes(d) && !seen.has(q.id));
+        list.forEach((q) => seen.add(q.id));
+        if (!list.length) return "";
+        return `<div class="dq-group"><h4>${esc(domName(kind, d))}</h4><ul class="dq-list">${list.map((q) => {
+          const v = (q.var || []).find(([ids]) => ids.includes(co.id));
+          return `<li><a href="${qHref(q, co)}"><b>${esc(q.t)}</b></a>${q.drill ? ' <span class="tag base">Timed drill</span>' : ""}${Store.isChecked("dq:" + q.id) || Store.isChecked("sdd:" + q.id) ? ` <span class="tag now">Done</span>` : ""}<div class="small">${inl(q.q)}</div>${v ? `<div class="small dq-var"><b>At ${esc(co.n)}:</b> ${inl(v[1])}</div>` : ""}</li>`;
+        }).join("")}</ul></div>`;
+      }).join("");
+    };
+    const cards = allCards().filter((c) => coCard(c, co));
+    const deckN = {};
+    cards.forEach((c) => (deckN[c.d] = (deckN[c.d] || 0) + 1));
+    const p1 = WEEKS.filter((k) => k !== "0" && +W[k].n <= P1_END);
+    const perWeek = (k) => cards.filter((c) => c.w === +W[k].n).length;
+    const loop = co.loop && (P.companies || []).find((x) => x.id === co.loop);
+    const L = CDSA.lists[co.id], topDone = L ? L.items.slice(0, CDSA.top).filter((s) => Store.dsa(s.split("|")[0]).done).length : 0;
+    setContext(co.n + " interview prep", `${co.n} (${sectorName(co.s)}, ${AI_LEVEL[co.ai]}). AI/ML areas: ${co.ml}. Software areas: ${co.sw}. Drills: ${ds.map((d) => d.t).join("; ")}. Design questions: ${qs.map((q) => q.t).join("; ")}.`);
+    return `<section class="page-head"><div class="eyebrow"><a href="#/tier1">Tier-1 companies</a> · ${esc(sectorName(co.s))}</div><h1>${esc(co.n)}</h1>
+        <p class="lead"><span class="tag ${co.ai === 3 ? "now" : co.ai === 2 ? "next" : "base"}">${AI_LEVEL[co.ai]}</span> ${AI_HELP[co.ai]}</p>
+        <nav class="topic-chips" aria-label="On this page"><a class="chip" href="#co-dsa">DSA</a><a class="chip" href="#co-drills">AI/ML coding drills</a><a class="chip" href="#co-mlsd">ML system design</a><a class="chip" href="#co-swsd">Software design</a><a class="chip" href="#co-cards">Flashcards</a></nav></section>
+      <section class="panel"><h2>Where ${esc(co.n)} hires</h2>
+        <h4>AI/ML</h4><p>${esc(co.ml)}</p><div class="topic-chips">${co.mlT.map((d) => `<a class="chip" href="#/tier1/ml:${d}">${esc(domName("ml", d))}</a>`).join("")}</div>
+        <h4>Software</h4><p>${esc(co.sw)}</p><div class="topic-chips">${co.swT.map((d) => `<a class="chip" href="#/tier1/sw:${d}">${esc(domName("sw", d))}</a>`).join("")}</div>
+        ${loop ? `<p>${icon("building")} Round by round: <a href="#/companies/${loop.id}">${esc(loop.name)} interview loop</a></p>` : ""}
+        <h4>Your prep at a glance</h4>
+        <ul class="small"><li>DSA: ${topDone}/${L ? Math.min(CDSA.top, L.items.length) : 0} of the most-asked problems solved</li><li>AI/ML coding drills: ${drDone}/${ds.length} done under the timer</li>
+          <li>System design: ${qs.filter((q) => Store.isChecked("dq:" + q.id) || Store.isChecked("sdd:" + q.id)).length}/${qs.length} questions practiced</li><li>Flashcards: ${cards.filter((c) => Store.card(c.id)).length}/${cards.length} started</li>
+          <li>Flagship: pick the spike that fits ${esc(co.n)} with the <a href="#/flagship">deterministic spike chooser</a></li></ul></section>
+      ${coDsaSection(co)}
+      <section class="panel" id="co-drills"><div class="panel-h"><h2>AI/ML coding drills: ${ds.length}</h2><span class="pill">${drDone}/${ds.length} done</span></div>
+        <p class="small muted">${esc(co.n)} is “${AI_LEVEL[co.ai]}”, so its set is: general drills up to level ${co.ai}, drills in its domains up to level ${co.ai + 1}${co.ai === 3 ? ", and every drill in the core areas (foundations, deep learning, transformers)" : ""}. More AI in the loop means more drills. Open one for the spec, timer, hint and answer key, or <a href="#/drills/co/${co.id}">practice them on the Drills page</a>.</p>
+        ${Object.keys(DRILL_AREAS).filter((a) => byArea[a]).map((a) => `<h4>${esc(DRILL_AREAS[a])} <span class="small muted">(${byArea[a].length})</span></h4>${byArea[a].sort((x, y) => drillWeek(x) - drillWeek(y)).map((d) => drillCard(d)).join("")}`).join("")}
+      </section>
+      <section class="panel" id="co-mlsd"><h2>ML system design</h2><p class="small muted">Questions for each of ${esc(co.n)}'s AI/ML domains, with how they change at ${esc(co.n)} where that is public. Each opens with a 40-minute timer, then the model answer by section and the videos (course videos first, YouTube when the course has none).</p>${group("ml") || '<p class="muted">No ML design questions tagged for these domains yet.</p>'}</section>
+      <section class="panel" id="co-swsd"><h2>Software system design</h2>${group("sw") || '<p class="muted">No software design questions tagged for these domains yet.</p>'}</section>
+      <section class="panel" id="co-cards"><h2>Flashcards for ${esc(co.n)}: ${cards.length}</h2>
+        <p class="small muted">Every card at or below ${esc(co.n)}'s AI level plus the cards in its domains, in plan order. They arrive week by week as your weeks start.</p>
+        <div class="btn-row"><a class="btn primary" href="#/flashcards/co/${co.id}">${icon("cards")} Review ${esc(co.n)}'s cards</a><a class="btn ghost" href="#/flashback/${curWeekN()}/${co.id}">This week's flashback</a></div>
+        <h4>By deck</h4><div class="topic-chips">${Object.entries(deckN).sort((a, b) => b[1] - a[1]).map(([d, n]) => `<span class="chip">${esc(d)} · ${n}</span>`).join("")}</div>
+        <h4>Week by week (Phase 1)</h4><div class="wk-grid">${p1.map((k) => `<a class="wk-cell" href="#/flashback/${W[k].n}/${co.id}" title="Week ${W[k].n}: ${esc(W[k].title)}"><b>${W[k].n}</b><span>${perWeek(k)}</span></a>`).join("")}</div></section>`;
+  };
+
+  /* #/design: system design questions by company and domain; #/design/<id>[/<company>]: one question */
+  pages.design = function (arg) {
+    const [qid, cid] = (arg || "").split("/");
+    if (qid) return designOne(DQ_BY[qid], T1BY[cid]);
+    const co = T1BY[Store.setting("dqCo", "")], dom = Store.setting("dqDom", ""), kind = Store.setting("dqKind", "");
+    const list = DQ.filter((q) => (!co || qForCo(q, co)) && (!dom || (dom.startsWith("ml:") ? q.mlD : q.swD).includes(dom.slice(3))) && (!kind || q.kind === kind));
+    const sec = (k) => {
+      const qs = list.filter((q) => q.kind === k);
+      if (!qs.length) return "";
+      return `<section class="panel"><h2>${k === "ml" ? "ML system design" : "Software system design"} <span class="small muted">(${qs.length})</span></h2><ul class="dq-list">${qs.map((q) => {
+        const v = co && (q.var || []).find(([ids]) => ids.includes(co.id));
+        return `<li><a href="${qHref(q, co)}"><b>${esc(q.t)}</b></a>${q.drill ? ' <span class="tag base">Timed drill</span>' : ""}${Store.isChecked("dq:" + q.id) || Store.isChecked("sdd:" + q.id) ? ' <span class="tag now">Done</span>' : ""}<div class="small">${inl(q.q)}</div>${v ? `<div class="small dq-var"><b>At ${esc(co.n)}:</b> ${inl(v[1])}</div>` : ""}<div class="topic-chips">${domChips(q)}</div></li>`;
+      }).join("")}</ul></section>`;
+    };
+    setContext("System design Q&A", list.map((q) => q.t + ": " + q.q).join("\n"));
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>System design Q&A</h1>
+        <p class="lead">${DQ.filter((q) => q.kind === "ml").length} ML and ${DQ.filter((q) => q.kind === "sw").length} software design questions, each tagged with the domains that ask it: card fraud for banks, ranking for feeds, matching engines for trading firms. Answer out loud under the 40-minute timer, then open the model answer.</p></section>
+      <div class="panel fc-filters">
+        <label>Company <select id="dq-co">${coOptions(co ? co.id : "", "All companies")}</select></label>
+        <label>Domain <select id="dq-dom">${domOptions(dom, "All domains")}</select></label>
+        <label>Kind <select id="dq-kind"><option value="">ML and software</option><option value="ml"${kind === "ml" ? " selected" : ""}>ML only</option><option value="sw"${kind === "sw" ? " selected" : ""}>Software only</option></select></label>
+        <span class="small muted">${plural(list.length, "question")}</span></div>
+      ${sec("ml")}${sec("sw")}${list.length ? "" : '<p class="panel muted">No questions match these filters.</p>'}`;
+  };
+  function designOne(q, co) {
+    if (!q) return notFound();
+    if (q.drill) { location.replace("#/drills/" + q.id); return ""; }
+    const vars = (q.var || []).slice().sort((a, b) => (co && a[0].includes(co.id) ? -1 : co && b[0].includes(co.id) ? 1 : 0));
+    const weeksOf = (id) => Array.from(new Set((VW[id] || []).map((x) => x.key))).filter((k) => W[k]);
+    const cos = T1.filter((c) => qForCo(q, c));
+    const ans = DQ_SECT.filter(([k]) => (q.a || {})[k] && q.a[k].length).map(([k, t]) => `<h4>${t}</h4><ul>${q.a[k].map((x) => `<li>${inl(x)}</li>`).join("")}</ul>`).join("");
+    setContext("Design: " + q.t, `${q.q}\n${DQ_SECT.filter(([k]) => (q.a || {})[k]).map(([k, t]) => t + ": " + q.a[k].join(" ")).join("\n")}`);
+    return `<section class="page-head"><div class="eyebrow"><a href="#/design">System design Q&A</a> · ${q.kind === "ml" ? "ML system design" : "Software system design"}</div><h1>${esc(q.t)}</h1>
+        <p class="lead">${inl(q.q)}</p><div class="topic-chips">${domChips(q)}</div></section>
+      ${vars.length ? `<section class="panel"><h2>How it changes by company</h2><ul class="dq-vars">${vars.map(([ids, t]) => `<li${co && ids.includes(co.id) ? ' class="hl"' : ""}><b>${ids.map((i) => (T1BY[i] ? `<a href="#/company/${i}">${esc(T1BY[i].n)}</a>` : esc(i))).join(", ")}:</b> ${inl(t)}</li>`).join("")}</ul></section>` : ""}
+      <section class="panel"><h2>Your turn: 40 minutes</h2>
+        <p class="small muted">Clarify, estimate, sketch the API and data, draw the architecture, then go deep where the interviewer pushes. Talk out loud or write it below, and only then open the model answer.</p>
+        <div class="timer" data-timer="dq:${esc(q.id)}" data-min="40"></div>
+        <div class="btn-row">${askBtn("Interview me", `Run a 40-minute ${q.kind === "ml" ? "ML" : "software"} system design interview${co ? " as " + co.n + " would" : ""}. Question: ${q.t}. ${q.q} Let me ask clarifying questions first, push back on my numbers and trade-offs, and don't give me the answer.`, "interviewer", "primary")}
+          ${askBtn("Grade my design", `Grade my design for "${q.t}" against this model answer, section by section, and tell me what I missed:\n${DQ_SECT.filter(([k]) => (q.a || {})[k]).map(([k, t]) => t + ": " + q.a[k].join(" ")).join("\n")}\n\nMy design:\n`, "review")}</div>
+        <textarea class="note" data-text="dq:${esc(q.id)}" placeholder="Your numbers, your design, what you missed…">${esc(Store.getText("dq:" + q.id))}</textarea>
+        ${chk("dq:" + q.id, "I answered it under the timer and checked it against the model answer")}</section>
+      <details class="panel sdd-key"><summary><b>Model answer</b>: open after you have answered</summary>${ans}</details>
+      <section class="panel"><h2>Watch</h2>
+        ${(q.v || []).length ? `<h4>In the course</h4>${q.v.map((id) => `<div class="dq-v">${vchip(id)}${weeksOf(id).length ? `<span class="small muted">taught in ${weeksOf(id).map((k) => `<a href="${learnHref(k, "v/" + id)}">${wkLabel(k)}</a>`).join(", ")}</span>` : ""}</div>`).join("")}` : ""}
+        ${(q.yv || []).length ? `<h4>On YouTube</h4><div class="vchips">${q.yv.map((id) => { const v = (P.designVideos || {})[id] || [id, ""]; return `<a class="vchip" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">${icon("play")}<span><b>${esc(v[0])}</b><small>${esc(v[1])} · YouTube</small></span><span class="sr-only"> (opens YouTube)</span></a>`; }).join("")}</div>` : ""}
+        ${q.yt ? `<p class="small">${icon("search")} More on YouTube: ${ext(MD.ytSearch(q.yt), esc(q.yt))}</p>` : ""}
+        ${(q.wk || []).filter((k) => W[k]).length ? `<h4>Review these weeks</h4><div class="topic-chips">${q.wk.filter((k) => W[k]).map((k) => `<a class="chip" href="${learnHref(k)}">${wkLabel(k)}: ${esc(W[k].title)}</a>`).join("")}</div>` : ""}</section>
+      <section class="panel"><h2>Companies that ask it (${cos.length})</h2><div class="topic-chips">${cos.map((c) => `<a class="chip" href="#/company/${c.id}">${esc(c.n)}</a>`).join("")}</div></section>`;
+  }
+
+  /* #/flashback: everything a week taught on one page; #/flashback/<n>[/<company>] */
+  pages.flashback = function (arg) {
+    const f = fcFilter(), co = f.co && T1BY[f.co];
+    const cardsOf = (n) => allCards().filter((c) => c.w === n && c.d !== CHECK_DECK && (!co || coCard(c, co)) && (!f.dom || domCard(c, f.dom)));
+    const n = +(arg || "").split("/")[0];
+    const k = WEEKS.find((x) => x !== "0" && +W[x].n === n);
+    if (!arg) {
+      const row = (x) => { const w = W[x], m = +w.n; return `<tr><td><a href="#/flashback/${m}"><b>Week ${m}</b></a></td><td>${esc(w.title)}<div class="small muted">${esc(w.dates)}</div></td><td>${cardsOf(m).length}</td><td>${w.chk.length}</td><td>${DRILLS.filter((d) => d.wk === x && (!co || drillFor(d, co))).length}</td></tr>`; };
+      const head = `<thead><tr><th>Week</th><th>Topic</th><th>Cards</th><th>Self-checks</th><th>Drills</th></tr></thead>`;
+      return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Weekly flashback</h1>
+          <p class="lead">One page per week with everything it taught: the math, the goals, the videos, the concepts, the self-check with model answers, and the flashcards, drills and design questions that belong to it. Read one to refresh a week in ten minutes.</p></section>
+        ${fcFilters(f, false)}
+        <section class="panel"><h2>Phase 1: weeks 1–${P1_END}</h2><div class="tablewrap"><table>${head}<tbody>${WEEKS.filter((x) => x !== "0" && +W[x].n <= P1_END).map(row).join("")}</tbody></table></div></section>
+        <details class="panel"><summary><b>Interview season and Phase 2: weeks ${P1_END + 1}–${NWEEKS}</b></summary><div class="tablewrap"><table>${head}<tbody>${WEEKS.filter((x) => x !== "0" && +W[x].n > P1_END).map(row).join("")}</tbody></table></div></details>`;
+    }
+    if (!k) return notFound();
+    const w = W[k], cards = cardsOf(n);
+    const drills = DRILLS.filter((d) => d.wk === k && (!co || drillFor(d, co)));
+    const qs = DQ.filter((q) => (q.wk || []).includes(k) && (!co || qForCo(q, co)));
+    const concepts = Array.from(new Set(w.chk.map(([, c]) => c)));
+    const vids = (WATCH[k] || []).filter((v) => !v.opt);
+    const prev = weekOffset(k, 1), next = weekOffset(k, -1);
+    const probs = dsaGroups(k).flatMap((g) => g.items.map(parseProb));
+    setContext(`Flashback: ${wkLabel(k)}`, `${w.title}. Goals: ${w.core.join("; ")}. Self-check: ${w.chk.map(([q]) => q).join(" | ")}`);
+    return `<section class="page-head"><div class="eyebrow"><a href="#/flashback">Weekly flashback</a> · ${esc(w.dates)}</div><h1>Flashback: week ${n}</h1>
+        <p class="lead">${esc(w.title)}</p>
+        <div class="btn-row">${prev && prev !== "0" ? `<a class="btn ghost sm" href="#/flashback/${W[prev].n}">${icon("chevL")} Week ${W[prev].n}</a>` : ""}<a class="btn ghost sm" href="${learnHref(k)}">Open the week</a>${next ? `<a class="btn ghost sm" href="#/flashback/${W[next].n}">Week ${W[next].n} ${icon("chevR")}</a>` : ""}</div></section>
+      ${fcFilters(f, false)}
+      <section class="panel"><h2>What you learned</h2>
+        ${w.math ? `<h4>Math first: ${inl(w.math.t)}</h4>${w.math.why ? `<p class="small">${inl(w.math.why)}</p>` : ""}${(w.math.p || []).length ? `<ul class="small">${w.math.p.map((x) => `<li>${inl(x)}</li>`).join("")}</ul>` : ""}` : ""}
+        <h4>Goals</h4><ul>${w.core.map((x) => `<li>${inl(x)}</li>`).join("")}</ul>
+        ${w.done ? `<p class="small"><b>Done when:</b> ${inl(w.done)}</p>` : ""}
+        ${concepts.length ? `<h4>Concepts</h4><div class="topic-chips">${concepts.map((c) => `<a class="chip" href="#/depth/${esc(c)}">${esc(conceptName(c))}</a>`).join("")}</div>` : ""}
+        ${vids.length ? `<h4>Videos</h4><div class="vchips">${vids.map((v) => vchip(v.id)).join("")}</div>` : ""}
+        ${probs.length ? `<h4>DSA: ${esc(w.dsa || "")}</h4><div class="topic-chips">${probs.map((p) => `<a class="chip${Store.dsa(p.slug).done ? " done" : ""}" href="https://leetcode.com/problems/${esc(p.slug)}/" target="_blank" rel="noopener">${esc(p.name)}</a>`).join("")}</div>` : ""}</section>
+      ${w.chk.length ? `<section class="panel"><h2>Self-check</h2>${w.chk.map(([q], i) => `<div class="fb-q"><p><b>${i + 1}.</b> ${inl(q)}</p>${checkAnswer(k, i)}</div>`).join("")}</section>` : ""}
+      <section class="panel"><div class="panel-h"><h2>Flashcards from this week: ${cards.length}</h2>${cards.length ? `<a class="btn sm primary" href="#/flashcards/week/${n}">${icon("cards")} Review them</a>` : ""}</div>
+        ${co || f.dom ? `<p class="small muted">Filtered to ${co ? esc(co.n) : ""}${co && f.dom ? ", " : ""}${f.dom ? esc(domName(...f.dom.split(":"))) : ""}.</p>` : ""}
+        ${cards.map((c) => `<details class="fb-card"><summary><span class="pill">${esc(c.d)}</span> ${inl(c.q)}</summary><div class="sol-body">${cardAns(c)}</div></details>`).join("") || '<p class="muted small">No cards for this week with these filters.</p>'}</section>
+      ${drills.length ? `<section class="panel"><h2>Coding drills that open this week</h2>${drills.map((d) => drillCard(d)).join("")}</section>` : ""}
+      ${qs.length ? `<section class="panel"><h2>System design questions that use this week</h2><ul class="dq-list">${qs.map((q) => `<li><a href="${qHref(q, co)}"><b>${esc(q.t)}</b></a><div class="small">${inl(q.q)}</div></li>`).join("")}</ul></section>` : ""}`;
+  };
+
   /* ---- flashcards */
-  const fcState = { deck: "All", current: null, shown: false };
+  // Week options for the flashcard and flashback filters.
+  const weekOptions = (sel) => [["upto", `Up to my week (week ${curWeekN()})`], ["p1", `Phase 1 (weeks 1–${P1_END})`], ["all", "All weeks"]].map(([v, l]) => `<option value="${v}"${sel === v ? " selected" : ""}>${l}</option>`).join("")
+    + `<optgroup label="One week">${WEEKS.filter((k) => k !== "0").map((k) => `<option value="w${W[k].n}"${sel === "w" + W[k].n ? " selected" : ""}>Week ${W[k].n}: ${esc(W[k].title)}</option>`).join("")}</optgroup>`;
+  const cardAns = (c) => (c.multi ? ansLines(c.a) : `<p>${inl(c.a)}</p>`);
+  function fcFilters(f, withDeck, decks) {
+    return `<div class="panel fc-filters">
+      ${withDeck ? `<label>Deck <select id="fc-deck">${decks.map((d) => `<option ${d === fcState.deck ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>` : ""}
+      <label>Company <select id="fc-co">${coOptions(f.co, "All companies")}</select></label>
+      <label>Domain <select id="fc-dom">${domOptions(f.dom, "All domains")}</select></label>
+      ${withDeck ? `<label>Weeks <select id="fc-wk">${weekOptions(f.wk)}</select></label>` : ""}
+    </div>`;
+  }
   pages.flashcards = function () {
+    const f = fcFilter(), co = f.co && T1BY[f.co];
     const deckNames = Array.from(new Set(allCards().map((c) => c.d)));
     const decks = ["All"].concat(allCards().some((c) => cardNotes(c).length) ? [NOTE_DECK] : [], deckNames);
-    const { due, fresh, all } = dueCards(fcState.deck);
+    if (!decks.includes(fcState.deck)) fcState.deck = "All";
+    const { due, fresh, all } = dueCards(fcState.deck, f);
     const queue = due.concat(fresh);
     if (!fcState.current || !queue.find((c) => c.id === fcState.current)) { fcState.current = queue.length ? queue[0].id : null; fcState.shown = false; }
     const card = all.find((c) => c.id === fcState.current), notes = card ? cardNotes(card) : [];
+    const wkTxt = f.wk === "upto" ? (curWeekN() > 1 ? `weeks 1–${curWeekN()}` : "week 1") : f.wk === "p1" ? `Phase 1 (weeks 1–${P1_END})` : f.wk === "all" ? "every week" : "week " + f.wk.slice(1);
     setContext("Flashcards", card ? "Current card: " + card.q : "Flashcards page");
-    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1><p class="lead">Spaced repetition, 15 minutes a day. Space shows the answer; 1–4 grade it.${NOTES.length ? ` Cards made from <a href="#/notes">your Notion notes</a> link back to the note; pick “${NOTE_DECK}” to review only those.` : ""}</p></section>
-      <div class="panel row"><label>Deck <select id="fc-deck">${decks.map((d) => `<option ${d === fcState.deck ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
-        <span>Due: <strong>${due.length}</strong> · New today: <strong>${fresh.length}</strong> · Total: ${all.length}</span>
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1><p class="lead">Spaced repetition, 15 minutes a day. Space shows the answer; 1–4 grade it. New cards arrive in plan order, week 1 first, so you review what you have learned and nothing you haven't.${NOTES.length ? ` Cards made from <a href="#/notes">your Notion notes</a> link back to the note; pick “${NOTE_DECK}” to review only those.` : ""}</p></section>
+      ${fcFilters(f, true, decks)}
+      <div class="panel row"><span>Due: <strong>${due.length}</strong> · New today: <strong>${fresh.length}</strong> · In this set: ${all.length}</span>
         <span class="grow"></span><span class="small muted">Review streak: ${streak(Store.state.reviews)} days</span></div>
+      <p class="small muted fc-scope">New cards from ${wkTxt}${co ? `, the cards ${esc(co.n)} needs (<a href="#/company/${co.id}">its page</a>)` : ""}${f.dom ? `, domain: ${esc(domName(...f.dom.split(":")))}` : ""}. The ${CHECK_DECK} deck holds every week's self-check with its model answer. Everything a week taught on one page: <a href="#/flashback/${curWeekN()}">week ${curWeekN()} flashback</a> · <a href="#/flashback">all weeks</a></p>
       <div class="panel fc">${card ? `
-        <span class="pill">${esc(card.d)}</span>${notes.length ? ` <span class="pill note">${icon("doc")} Your notes</span>` : ""}
+        <span class="pill">${esc(card.d)}</span>${card.w ? ` <a class="pill" href="#/flashback/${card.w}">Week ${card.w}</a>` : ""}${notes.length ? ` <span class="pill note">${icon("doc")} Your notes</span>` : ""}
         <div class="fc-q">${inl(card.q)}</div>
-        ${fcState.shown ? `<div class="fc-a">${inl(card.a)}</div>
+        ${fcState.shown ? `<div class="fc-a">${cardAns(card)}</div>
+          ${card.wk ? `<p class="fc-src">${icon("check")}<span>From the <a href="${learnHref(card.wk, "wrap")}">${wkLabel(card.wk)} self-check</a></span></p>` : ""}
           ${notes.length ? `<p class="fc-src">${icon("doc")}<span>Your note: ${notes.map(noteLink).join(" · ")}</span></p>` : ""}
           <div class="fc-grades"><button data-grade="0" class="btn bad">Again</button><button data-grade="3" class="btn ghost">Hard</button><button data-grade="4" class="btn good">Good</button><button data-grade="5" class="btn ghost">Easy</button></div>`
           : `<p class="small muted">Answer out loud (or on paper) first.</p><button id="fc-show" class="btn primary">Show answer (space)</button>`}
         <p>${askBtn("Explain this card deeper", `Explain this flashcard more deeply and give me a related harder question: Q: ${card.q} A: ${card.a}`, "explain")}</p>`
-        : `<p>Nothing due. Add 5–10 cards for today's topic below.</p>`}</div>
+        : `<p>Nothing due in this set. ${f.wk === "upto" ? `New cards unlock as your weeks start; to read ahead, set Weeks to “Phase 1” or “All weeks”.` : "Widen the filters above, or add 5–10 cards for today's topic below."}</p>`}</div>
       <div class="two-col">
         <section class="panel"><h3>Add a card</h3>
-          <label>Deck <input id="fc-new-d" list="fc-decks" value="${esc(fcState.deck === "All" || fcState.deck === NOTE_DECK ? "DL" : fcState.deck)}"><datalist id="fc-decks">${deckNames.map((d) => `<option value="${esc(d)}">`).join("")}</datalist></label>
+          <label>Deck <input id="fc-new-d" list="fc-decks" value="${esc(fcState.deck === "All" || fcState.deck === NOTE_DECK || fcState.deck === CHECK_DECK ? "DL" : fcState.deck)}"><datalist id="fc-decks">${deckNames.map((d) => `<option value="${esc(d)}">`).join("")}</datalist></label>
           <label>Question <textarea id="fc-new-q" rows="2"></textarea></label>
           <label>Answer <textarea id="fc-new-a" rows="3"></textarea></label>
           <button id="fc-add" class="btn primary">Add card</button></section>
@@ -1568,17 +1921,75 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   };
 
   /* ---- flagship */
-  const DOMAINS = ["Post-training/RL", "Pretraining", "Inference/GPU", "Interp", "Evals", "Distributed/Systems"];
-  const CRIT = ["Enjoyment", "Result quality", "Hiring demand", "Fit with target teams", "Fit on 12 GB"];
+  /* The spike chooser (tier1.js PLAN.spikes): one deterministic score from your target companies, the weeks you
+     have finished, how much you enjoyed each spike and your hardware. The same function scores the worked examples. */
+  const SPIKES = P.spikes || [];
+  const GPUS = [["g12", "12 GB GPU (the plan's default)"], ["g24", "24 GB GPU"], ["free", "Free cloud only (Colab, Kaggle)"], ["multi", "Several GPUs, or rented A100/H100 time"]];
+  const SPW = { demand: 0.35, evidence: 0.25, enjoy: 0.25, compute: 0.15 };
+  const r2 = (x) => Math.round(x * 100) / 100;
+  function spikeScores(inp) {
+    const tg = inp.targets.map((id) => T1BY[id]).filter(Boolean), pool = tg.length ? tg : T1, gi = Math.max(0, GPUS.findIndex((g) => g[0] === inp.gpu));
+    const rows = SPIKES.map((s, i) => {
+      const wants = pool.filter((c) => c.mlT.some((d) => s.ml.includes(d)) || c.swT.some((d) => s.sw.includes(d)));
+      const r = { s, i, wants, pool, demand: r2((5 * wants.length) / pool.length), evidence: r2(5 * (inp.ev[s.id] || 0)), enjoy: inp.enjoy[s.id] || 3, rated: !!inp.enjoy[s.id], compute: s.gpu[gi] };
+      r.total = r2(SPW.demand * r.demand + SPW.evidence * r.evidence + SPW.enjoy * r.enjoy + SPW.compute * r.compute);
+      return r;
+    }).sort((a, b) => b.total - a.total || a.i - b.i);
+    // A spike whose compute fit is 1 can't be picked on your hardware (unless every spike is at 1).
+    const ok = rows.filter((r) => r.compute > 1), cand = ok.length ? ok : rows;
+    const gated = ok.length ? rows.filter((r) => r.compute <= 1) : [];
+    const ties = cand.filter((r) => cand[0].total - r.total <= 0.25 + 1e-9);
+    const pick = ties.slice().sort((a, b) => b.evidence - a.evidence || b.demand - a.demand || b.total - a.total || a.i - b.i)[0];
+    return { rows, ties, pick, gated };
+  }
+  const spikeSeed = (s) => { const i = (P.flagships || []).findIndex((f) => f.spike === s.n); return i >= 0 ? P.flagships[i].idea : s.seed || ""; };
+  function spikeWhy(res) {
+    const p = res.pick, others = res.rows.filter((r) => r !== p && !res.gated.includes(r)), ru = others[0];
+    // Name only the criteria that separate the pick from the field: strictly highest ("leads"), or level with the best while some spikes score lower ("level with the best").
+    const crit = [["demand", "demand"], ["evidence", "evidence"], ["enjoy", "enjoyment"], ["compute", "compute fit"]].filter(([k]) => others.length && others.every((r) => r[k] <= p[k]) && others.some((r) => r[k] < p[k]));
+    const lead = crit.filter(([k]) => others.every((r) => r[k] < p[k])).map(([, t]) => t), level = crit.filter(([k]) => others.some((r) => r[k] === p[k])).map(([, t]) => t);
+    const and = (a) => a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0];
+    const won = (b) => b.evidence < p.evidence ? "evidence" : b.demand < p.demand ? "demand (evidence is equal)" : b.total < p.total ? "the higher total" : "list order (everything else is equal)";
+    let out = `Total ${p.total.toFixed(2)}`;
+    if (ru) out += ru.total > p.total ? `; ${ru.s.n} scores ${ru.total.toFixed(2)}, but that is within 0.25, a tie, and ${p.s.n} wins it on ${won(ru)}.` : `, against ${ru.total.toFixed(2)} for the runner-up, ${ru.s.n}${res.ties.length > 1 ? ` (a tie within 0.25, won on ${won(ru)})` : ""}.`;
+    else out += ".";
+    if (lead.length || level.length) out += ` ${[lead.length ? `Leads on ${and(lead)}` : "", level.length ? `${lead.length ? "level" : "Level"} with the best on ${and(level)}` : ""].filter(Boolean).join("; ")}.`;
+    if (res.gated.length) out += ` Ruled out by your hardware (compute fit 1): ${res.gated.map((r) => r.s.n).join(", ")}${res.gated.some((r) => r.total > p.total) ? ", even though " + res.gated.filter((r) => r.total > p.total).map((r) => r.s.n).join(" and ") + " scored higher" : ""}.`;
+    return out;
+  }
   pages.flagship = function () {
-    const sp = Store.state.spike;
-    const totals = DOMAINS.map((d) => CRIT.reduce((s, c) => s + (+(sp[d + "|" + c] || 0)), 0));
-    const best = Math.max(...totals);
-    setContext("Flagship & spike decision", "Flagship examples: " + P.flagships.map((f) => f.spike + ": " + f.idea).join("; ") + "\nExample plans:\n" + (P.flagshipPlans || []).map((f) => `- ${f.spike}: ${f.q} Baselines: ${f.base} Ablations: ${f.abl.join(" | ")}`).join("\n") + "\nProposal draft:\n" + Store.getText("proposal"));
-    return `<section class="page-head"><div class="eyebrow">Career</div><h1>Spike decision and flagship</h1><p class="lead">Decide your spike by ${DT(W["43"].end, "mdy")} (week 43), then build one original project that shows research taste (unit 8, weeks 44–46).</p></section>
-      <section class="panel"><h3>Spike scorer (1–5 each)</h3><div class="tablewrap"><table><thead><tr><th>Domain</th>${CRIT.map((c) => `<th>${esc(c)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
-        ${DOMAINS.map((d, i) => `<tr class="${totals[i] === best && best > 0 ? "best" : ""}"><td><strong>${esc(d)}</strong></td>${CRIT.map((c) => `<td><select data-spike="${esc(d + "|" + c)}">${["", 1, 2, 3, 4, 5].map((v) => `<option ${String(sp[d + "|" + c] || "") === String(v) ? "selected" : ""}>${v}</option>`).join("")}</select></td>`).join("")}<td><strong>${totals[i]}</strong></td></tr>`).join("")}
-      </tbody></table></div><p class="small muted">Input: your unit-6 spike notes (enjoyment, results, how your weekly posts landed).</p></section>
+    const sp = Store.state.spike, targets = (Store.setting("spTargets", []) || []).filter((id) => T1BY[id]), gpu = Store.setting("spGpu", "g12");
+    const ev = {}, enjoy = {};
+    SPIKES.forEach((s) => { ev[s.id] = prog(s.wk.map(String).filter((k) => W[k]).flatMap(weekUnits)).p / 100; const v = +(sp[s.n + "|Enjoyment"] || 0); if (v) enjoy[s.id] = v; });
+    const res = spikeScores({ targets, gpu, ev, enjoy }), pick = res.pick;
+    const tbl = (rs, pk, own) => `<div class="tablewrap stack"><table class="spike-t"><thead><tr><th>Spike</th><th>Demand</th><th>Evidence</th><th>Enjoyment</th><th>Compute fit</th><th>Total</th></tr></thead><tbody>
+      ${rs.map((r) => `<tr class="${r === pk ? "best" : ""}"><td><strong>${esc(r.s.n)}</strong>${r === pk ? ' <span class="tag now">Pick</span>' : ""}</td>
+        <td data-label="Demand">${r.demand.toFixed(2)} <span class="small muted">(${r.wants.length}/${r.pool.length})</span></td>
+        <td data-label="Evidence">${r.evidence.toFixed(2)}${own ? ` <span class="small muted">(${Math.round(r.evidence * 20)}% of weeks ${r.s.wk.join(", ")})</span>` : ""}</td>
+        <td data-label="Enjoyment">${own ? `<select data-spike="${esc(r.s.n + "|Enjoyment")}" aria-label="Enjoyment of ${esc(r.s.n)}">${["", 1, 2, 3, 4, 5].map((v) => `<option value="${v}"${String(sp[r.s.n + "|Enjoyment"] || "") === String(v) ? " selected" : ""}>${v === "" ? "3 (rate it)" : v}</option>`).join("")}</select>` : r.enjoy}</td>
+        <td data-label="Compute fit">${r.compute}${r.compute <= 1 && rs.some((x) => x.compute > 1) ? ' <span class="small muted">(not on this hardware)</span>' : ""}</td><td data-label="Total"><strong>${r.total.toFixed(2)}</strong></td></tr>`).join("")}</tbody></table></div>`;
+    const ex = (P.spikeExamples || []).map((e) => {
+      const r = spikeScores({ targets: e.targets, gpu: e.gpu, ev: e.ev, enjoy: e.enjoy });
+      return `<details class="fplan"><summary>${icon("plus")} <span><b>${esc(e.t)}</b> → ${esc(r.pick.s.n)}</span></summary>
+        <p class="small"><b>Targets:</b> ${e.targets.map((id) => esc(T1BY[id].n)).join(", ")} · <b>Hardware:</b> ${esc(GPUS.find((g) => g[0] === e.gpu)[1])} · <b>Enjoyment:</b> ${Object.entries(e.enjoy).map(([k, v]) => `${esc(SPIKES.find((s) => s.id === k).n)} ${v}`).join(", ")} (others 3)</p>
+        ${tbl(r.rows.slice(0, 4).concat(r.rows.slice(0, 4).includes(r.pick) ? [] : [r.pick]), r.pick, false)}
+        <p class="small"><b>Why ${esc(r.pick.s.n)}:</b> ${spikeWhy(r)} <b>Flagship:</b> ${esc(spikeSeed(r.pick.s))}</p></details>`;
+    }).join("");
+    setContext("Flagship & spike decision", `Spike scores: ${res.rows.map((r) => `${r.s.n} ${r.total}`).join(", ")}. Pick: ${pick.s.n}.\nFlagship examples: ` + P.flagships.map((f) => f.spike + ": " + f.idea).join("; ") + "\nExample plans:\n" + (P.flagshipPlans || []).map((f) => `- ${f.spike}: ${f.q} Baselines: ${f.base} Ablations: ${f.abl.join(" | ")}`).join("\n") + "\nProposal draft:\n" + Store.getText("proposal"));
+    return `<section class="page-head"><div class="eyebrow">Career</div><h1>Spike decision and flagship</h1><p class="lead">Decide your spike by ${DT(W["43"].end, "mdy")} (week 43), then build one original project that shows research taste (unit 8, weeks 44–46). The chooser below makes the decision the same way every time: from the companies you target, the weeks you have finished, what you enjoyed and your hardware.</p></section>
+      <section class="panel"><h2>1 · Your inputs</h2>
+        <h4>Target companies</h4>
+        <div class="topic-chips">${targets.map((id) => `<span class="chip">${esc(T1BY[id].n)} <button class="btn ghost xs" data-sprm="${id}" aria-label="Remove ${esc(T1BY[id].n)}">✕</button></span>`).join("") || '<span class="small muted">None yet: demand is measured over all ' + T1.length + " companies.</span>"}</div>
+        <div class="fc-filters"><label>Add a target <select id="sp-add">${coOptions("", "Choose a company…")}</select></label>
+          <label>Hardware <select id="sp-gpu">${GPUS.map(([v, l]) => `<option value="${v}"${v === gpu ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div>
+        <p class="small muted">Evidence comes from your progress on each spike's weeks. Rate enjoyment in the table (1–5) after you have done those weeks; unrated spikes count as 3.</p></section>
+      <section class="panel"><h2>2 · The decision: ${esc(pick.s.n)}</h2>
+        ${tbl(res.rows, pick, true)}
+        <p><b>Why:</b> ${spikeWhy(res)} ${esc(pick.s.why)}</p>
+        <p><b>Flagship to start from:</b> ${esc(spikeSeed(pick.s))}</p>
+        <p class="small muted"><b>The rule.</b> Each criterion is 0–5. Demand = 5 × the share of your targets with a domain this spike serves. Evidence = 5 × the share of the spike's weeks you have finished. Compute fit is fixed per spike and hardware (pretraining and multi-GPU systems need the most). Total = 0.35 × demand + 0.25 × evidence + 0.25 × enjoyment + 0.15 × compute. A spike with compute fit 1 is ruled out on your hardware, because you could not finish it in three weeks. Among the rest, spikes within 0.25 of the top total tie; among ties, more evidence wins (you can build on it), then demand, then the higher total, then the list order.</p></section>
+      <section class="panel"><h2>3 · Worked examples: how the rule decides</h2><p class="small muted">Four learners, scored live by the same function (top four spikes shown). Open one to see the inputs and the arithmetic.</p>${ex}</section>
+      <section class="panel"><h3>Flagship ideas for the other spikes</h3><ul class="small">${SPIKES.filter((s) => s.seed).map((s) => `<li><b>${esc(s.n)}:</b> ${esc(s.seed)}</li>`).join("")}</ul></section>
       <section class="panel"><h3>Example flagships, each with a worked experiment plan</h3>
         <p class="small muted">Concrete starting points: question, hypothesis, setup, baselines, the main experiment, three ablations, metrics, seeds and statistics, compute on 12 GB, and what success looks like. Pick the one in your spike, then change it into your own question.</p>
         ${flagshipPlans()}
@@ -1736,6 +2147,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     ["topics", "#/topics", "Topic map", "map", "Every interview topic and where it's taught"],
     ...(NOTES.length ? [["notes", "#/notes", "My notes", "doc", "Your Notion notes, by topic, with their flashcards"]] : []),
     ["companies", "#/companies", "Company loops", "building", "What each lab's interview tests"],
+    ["tier1", "#/tier1", "Tier-1 companies", "briefcase", T1.length + " companies: DSA, ML drills, design, flashcards"],
+    ["design", "#/design", "System design Q&A", "layers", "ML and software design by company domain, with answers"],
+    ["flashback", "#/flashback", "Weekly flashback", "cal", "Everything a week taught, on one page"],
   ];
   const NAV = [
     { items: [["home", "#/", "Today", "home"], ["course", "#/course", "Course", "book"], ["projects", "#/projects", "Projects", "tool"], ["skills", "#/skills", "Skills", "target"]] },
@@ -1800,7 +2214,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   // Which menu item, and which phone tab, the page belongs to.
   function navState(p, arg) {
-    const id = p === "" ? "home" : ["course", "unit", "learn"].includes(p) ? "course" : p === "project" ? "projects" : p === "assignment" ? "assignments" : p === "s" ? "s/" + arg : p;
+    const id = p === "" ? "home" : ["course", "unit", "learn"].includes(p) ? "course" : p === "project" ? "projects" : p === "assignment" ? "assignments" : p === "company" ? "tier1" : p === "s" ? "s/" + arg : p;
     const tab = ["home", "course", "projects"].includes(id) ? id : id === "practice" || PRACTICE.some((x) => x[0] === id) ? "practice" : "";
     $$("[data-nav]").forEach((a) => { if (a.dataset.nav === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $$("[data-tabnav]").forEach((a) => { if (a.dataset.tabnav === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); // not data-tab: the starter kits use that for their file tabs
@@ -1871,7 +2285,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   /* ------------------------------------------------------------ search: Ctrl+K, ⌘K or / */
   const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const KIND_IC = { Continue: "play", Page: "grid", Plan: "doc", Unit: "book", Week: "cal", Math: "sigma", "Weekly project": "tool", Project: "tool", Assignment: "code", Video: "play", Reading: "book", Skill: "target", Topic: "map", Company: "building", "Concept area": "layers", Concept: "layers", Drill: "clock", Flashcards: "cards", DSA: "puzzle", Note: "doc" };
+  const KIND_IC = { Continue: "play", Page: "grid", Plan: "doc", Unit: "book", Week: "cal", Math: "sigma", "Weekly project": "tool", Project: "tool", Assignment: "code", Video: "play", Reading: "book", Skill: "target", Topic: "map", Company: "building", "Concept area": "layers", Concept: "layers", Drill: "clock", Flashcards: "cards", DSA: "puzzle", Note: "doc", Design: "layers", Flashback: "cal" };
   let IDX = null;
   function searchIndex() {
     if (IDX) return IDX;
@@ -1899,7 +2313,10 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     (P.companies || []).forEach((c) => add("Company", c.name, c.roles, "#/companies/" + c.id, 8));
     Object.keys(AREAS).forEach((a) => add("Concept area", AREAS[a], "Depth library", "#/depth/" + a, 8));
     Object.keys(CONCEPTS).forEach((c) => { if (CV[c] || CHOME[c]) add("Concept", conceptName(c), (AREAS[CONCEPTS[c][1]] || "Depth library"), "#/depth/" + c, 8); });
-    (P.mlDrills || []).forEach((d) => add("Drill", d.t, "ML coding · " + d.min + " min", "#/drills", 6));
+    DRILLS.forEach((d) => add("Drill", d.t, `${TYN[d.ty] || "From scratch"} · ${DRILL_AREAS[d.a] || "ML coding"} · ${d.min} min`, "#/drills/" + d.id, 6, d.spec));
+    T1.forEach((c) => add("Company", c.n, `${sectorName(c.s)} · ${AI_LEVEL[c.ai]}`, "#/company/" + c.id, 9, [c.ml, c.sw].join(" ")));
+    DQ.forEach((q) => { if (!q.drill) add("Design", q.t, (q.kind === "ml" ? "ML" : "Software") + " system design · " + q.dom.map((d) => domName(q.kind, d)).join(", "), "#/design/" + q.id, 7, q.q); });
+    WEEKS.forEach((k) => { if (k !== "0") add("Flashback", `Week ${W[k].n} flashback`, W[k].title, "#/flashback/" + W[k].n, 4, `flashback review recap week ${W[k].n}`); });
     (P.practical || []).forEach((d) => add("Drill", d.t, "Practical coding · " + d.min + " min", "#/drills", 6));
     ((P.sysDesign && P.sysDesign.drills) || []).forEach((d) => add("Drill", d.t, "ML system design", "#/drills/" + d.id, 6));
     const decks = {};
@@ -2039,7 +2456,21 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (p === "learn" && /^\d+\.\d+/.test(arg)) { location.replace(learnHref(String(MONTH_WEEK[arg.split(".")[0]] || 1))); return; }
     if (p === "videos") { location.replace("#/library"); return; }
     if (p === "learn" && !arg) { const k = currentKey(); location.replace(learnHref(k, resumeItem(k).slug)); return; }
+    if (p === "drills" && arg.startsWith("co/")) { Store.setSetting("drCo", T1BY[arg.slice(3)] ? arg.slice(3) : ""); location.replace("#/drills"); return; } // #/drills/co/<company>
+    if (p === "flashback" && arg.includes("/")) { // #/flashback/<n>/<company> sets the company filter
+      const [fn, fc] = arg.split("/");
+      Store.setSetting("fcCo", T1BY[fc] ? fc : "");
+      location.replace("#/flashback/" + fn); return;
+    }
     if (p === "flashcards" && arg) { // #/flashcards/<deck> opens the page on that deck
+      const [fa, fb] = arg.split("/"); // #/flashcards/co/<company>, /week/<n>, /dom/<ml|sw>:<domain> set a filter
+      if (fa === "co" || fa === "week" || fa === "dom") {
+        if (fa === "co") Store.setSetting("fcCo", T1BY[fb] ? fb : "");
+        if (fa === "week") Store.setSetting("fcWk", /^\d+$/.test(fb || "") && WEEKS.some((k) => k !== "0" && String(W[k].n) === fb) ? "w" + fb : "upto");
+        if (fa === "dom") { const [kd, dd] = (fb || "").split(":"); Store.setSetting("fcDom", DOMS[kd] && DOMS[kd][dd] ? fb : ""); }
+        fcState.current = null; fcState.shown = false;
+        location.replace("#/flashcards"); return;
+      }
       let d = arg;
       try { d = decodeURIComponent(arg); } catch (e) { /* a stray "%" */ }
       fcState.deck = (d === NOTE_DECK && NOTES.length) || allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
@@ -2061,6 +2492,10 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "dsa": html = pages.dsa(); break;
         case "topics": html = pages.topics(arg); break;
         case "companies": html = pages.companies(arg); break;
+        case "tier1": html = pages.tier1(arg); break;
+        case "company": html = pages.company(arg); break;
+        case "design": html = pages.design(arg); break;
+        case "flashback": html = pages.flashback(arg); break;
         case "drills": html = pages.drills(arg); break;
         case "flashcards": html = pages.flashcards(); break;
         case "notes": html = NOTES.length ? pages.notes() : notFound(); break;
@@ -2103,6 +2538,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     routedOnce = true;
     lastHash = location.hash;
     if (p === "skills" && arg) { const el = document.getElementById(arg.startsWith("a-") ? arg : "s-" + arg); if (el) el.scrollIntoView({ block: "start" }); }
+    if (p === "tier1") filterT1();
     if (p === "dsa" && arg) { const el = document.getElementById("dsa-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/dsa/u3: unit 3's problems
     if (p === "settings" && arg === "start") { const el = $("#start-date"); if (el) { el.scrollIntoView({ block: "start" }); $("#st-start").focus({ preventScroll: true }); } } // #/settings/start
     if (p === "notes" && arg) { const el = document.getElementById("n-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/notes/<id>: one note
@@ -2143,6 +2579,12 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.dataset.appstage) { const a = Store.apps(); a[+t.dataset.appstage].stage = t.value; Store.setApps(a); return; }
     if (t.dataset.appnext) { const a = Store.apps(); a[+t.dataset.appnext].next = t.value; Store.setApps(a); return; }
     if (t.id === "fc-deck") { fcState.deck = t.value; fcState.current = null; rerender(); return; }
+    if (["t1-s", "t1-d", "t1-ai"].includes(t.id)) { filterT1(); return; }
+    if (["dq-co", "dq-dom", "dq-kind"].includes(t.id)) { Store.setSetting({ "dq-co": "dqCo", "dq-dom": "dqDom", "dq-kind": "dqKind" }[t.id], t.value); rerender(); return; }
+    if (["dr-co", "dr-area", "dr-ty", "dr-wk"].includes(t.id)) { Store.setSetting({ "dr-co": "drCo", "dr-area": "drArea", "dr-ty": "drTy", "dr-wk": "drWk" }[t.id], t.value); rerender(); return; }
+    if (t.id === "sp-add" && T1BY[t.value]) { const a = (Store.setting("spTargets", []) || []).filter((x) => x !== t.value); a.push(t.value); Store.setSetting("spTargets", a); rerender(); return; }
+    if (t.id === "sp-gpu") { Store.setSetting("spGpu", t.value); rerender(); return; }
+    if (["fc-co", "fc-dom", "fc-wk"].includes(t.id)) { Store.setSetting({ "fc-co": "fcCo", "fc-dom": "fcDom", "fc-wk": "fcWk" }[t.id], t.value); fcState.current = null; fcState.shown = false; rerender(); return; }
     if (t.id === "fc-newday") { Store.setSetting("newPerDay", +t.value); return; }
     if (t.id === "jr-week") { location.hash = "#/journal/" + t.value; return; }
     if (t.id === "st-date") { Store.setSetting("simDate", t.value); return; }
@@ -2159,6 +2601,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.dataset.text) Store.setText(t.dataset.text, t.value);
     if (t.dataset.journal) { Store.setJournal(t.dataset.journal, t.value); const p = $("#jr-prev"); if (p) p.innerHTML = MD.render(t.value); }
     if (t.id === "lib-q") filterLibrary();
+    if (t.id === "t1-q") filterT1();
   });
 
   function download(name, text, type) {
@@ -2213,9 +2656,10 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "fc-add") {
       const q = $("#fc-new-q").value.trim(), a = $("#fc-new-a").value.trim(), d = $("#fc-new-d").value.trim() || "DL";
       if (!q || !a) return;
-      Store.addCustomCard({ id: "u" + Date.now(), d, q, a }); rerender(); return;
+      Store.addCustomCard({ id: "u" + Date.now(), d, q, a, w: curWeekN() }); rerender(); return;
     }
     if (ds.delcard) { Store.removeCustomCard(ds.delcard); rerender(); return; }
+    if (ds.sprm) { Store.setSetting("spTargets", (Store.setting("spTargets", []) || []).filter((x) => x !== ds.sprm)); rerender(); return; }
     if (t.id === "fc-export") { download("cards.txt", allCards().map((c) => [c.q, c.a, c.d].map((x) => x.replace(/\t|\n/g, " ")).join("\t")).join("\n")); return; }
     if (ds.appdel) { const a = Store.apps(); a.splice(+ds.appdel, 1); Store.setApps(a); rerender(); return; }
     if (t.id === "jr-dl") { const k = $("#jr-text").dataset.journal; download(k + ".md", $("#jr-text").value, "text/markdown"); return; }

@@ -399,3 +399,58 @@ PLAN.tier1 = [
     sw: "Compilers, inference serving",
     mlT: ["accel", "infer"], swT: ["gpu", "api"] },
 ];
+
+/* Spikes for the flagship (Flagship and spike page). The spike chooser is deterministic:
+ *   demand   = 5 × the share of your target companies with a domain in ml / sw (all 78 when you name none)
+ *   evidence = 5 × the share of the spike's weeks (wk) you have finished, from your progress
+ *   enjoyment = your 1–5 rating (3 until you rate it)
+ *   compute  = gpu[...] for your hardware: 12 GB, 24 GB, free cloud only, several or rented GPUs
+ *   total    = 0.35 × demand + 0.25 × evidence + 0.25 × enjoyment + 0.15 × compute
+ * Spikes within 0.25 of the top total tie; among ties more evidence wins, then demand, then this order.
+ * n is also the key of your enjoyment rating (the first six keep the names of the old scorer).
+ * seed = a flagship idea for spikes without a worked plan (solutions.js has plans for the first four).
+ */
+PLAN.spikes = [
+  { id: "post", n: "Post-training/RL", ml: ["post", "rl", "safety"], sw: [], wk: [26, 27, 28, 29, 30, 32, 34], gpu: [4, 5, 3, 5],
+    why: "RLHF, DPO, GRPO and reasoning RL: what frontier labs and agent companies hire for most." },
+  { id: "pre", n: "Pretraining", ml: ["llm", "data"], sw: [], wk: [14, 15, 16, 17, 18, 21, 24], gpu: [2, 3, 1, 5],
+    why: "Architectures, optimizers, scaling laws and data. It needs the most compute to show anything new." },
+  { id: "inf", n: "Inference/GPU", ml: ["infer", "accel", "ondevice"], sw: ["gpu"], wk: [20, 37, 38, 39], gpu: [5, 5, 3, 5],
+    why: "Kernels, quantization and serving: speedups anyone can measure, needed wherever models are served." },
+  { id: "interp", n: "Interp", ml: ["safety"], sw: [], wk: [41, 42], gpu: [5, 5, 4, 5],
+    why: "Mechanistic interpretability. Small models are enough; strongest for safety-focused labs." },
+  { id: "evals", n: "Evals", ml: ["safety", "post", "agents"], sw: [], wk: [35], gpu: [4, 5, 4, 5],
+    why: "Benchmarks, contamination and agent evaluations: cheap to run, valued wherever models ship.",
+    seed: "How contaminated is a popular benchmark? n-gram and paraphrase checks across five open models, a cleaned subset, and how each model's score changes on it." },
+  { id: "dist", n: "Distributed/Systems", ml: ["mlinfra"], sw: ["hpc"], wk: [20, 22, 23, 24], gpu: [1, 1, 1, 5],
+    why: "Parallelism, fault tolerance and throughput. You need several GPUs to show a real result.",
+    seed: "FSDP vs tensor vs pipeline parallelism for a 1B model on 2–4 rented GPUs: throughput, memory and bubble size, with a reproducible benchmark and a cost model." },
+  { id: "rag", n: "RAG/Agents", ml: ["rag", "agents", "nlp"], sw: ["search", "saas"], wk: [14, 33, 35, 40], gpu: [5, 5, 4, 5],
+    why: "Retrieval, tool use and agent evaluation: what enterprise, SaaS and assistant teams build.",
+    seed: "Does a cross-encoder reranker beat a 4× larger embedding model? Retrieval ablations on BEIR subsets under a latency budget, plus a failure analysis of an agentic-RAG loop." },
+  { id: "rank", n: "Ranking/Recsys", ml: ["recsys", "ads", "rag", "exp"], sw: ["search", "media"], wk: [11, 35, 40], gpu: [5, 5, 4, 5],
+    why: "Recommendations, search and ads ranking, with the experiments around them: Big Tech's largest ML teams.",
+    seed: "Position-bias correction in a two-tower recommender: IPS vs a click model vs none on KuaiRand, scored on its randomly exposed test data." },
+  { id: "risk", n: "Risk/Forecasting", ml: ["fraud", "forecast", "quant", "secml", "pricing", "exp"], sw: ["payments", "trading"], wk: [7, 11, 35, 40], gpu: [5, 5, 5, 5],
+    why: "Fraud, credit, forecasting and quant: tabular and time-series ML for banks, fintech and trading.",
+    seed: "Label delay in fraud detection: how much do provisional labels and time-aware validation change measured performance? A leakage-safe study on the public IEEE-CIS fraud dataset." },
+  { id: "vision", n: "Vision/Multimodal", ml: ["vision", "gen", "speech", "robotics", "trust"], sw: ["embedded", "media"], wk: [9, 12, 40], gpu: [4, 5, 3, 5],
+    why: "Perception, generation, speech and robotics.",
+    seed: "Linear probe vs full fine-tuning vs LoRA for CLIP under distribution shift (ImageNet variants), comparing accuracy, calibration and compute." },
+];
+
+/* Worked examples for the spike chooser: fixed inputs, scored live by the same rule. ev = share of each spike's weeks done. */
+PLAN.spikeExamples = [
+  { t: "Frontier-lab researcher", targets: ["openai", "anthropic", "deepmind", "thinkingmachines"], gpu: "g24",
+    ev: { post: 0.9, pre: 0.7, inf: 0.5, interp: 0.6, evals: 0.8, dist: 0.5, rag: 0.5, rank: 0.4, risk: 0.4, vision: 0.4 },
+    enjoy: { post: 5, interp: 4, pre: 3, evals: 3 } },
+  { t: "Bank and fintech ML engineer", targets: ["jpmorgan", "capitalone", "stripe", "amex"], gpu: "g12",
+    ev: { post: 0.6, pre: 0.6, inf: 0.4, interp: 0.2, evals: 0.8, dist: 0.4, rag: 0.7, rank: 0.8, risk: 0.9, vision: 0.5 },
+    enjoy: { risk: 4, rag: 4, post: 3, rank: 3 } },
+  { t: "Kernels and inference", targets: ["nvidia", "groq", "cerebras", "meta"], gpu: "g12",
+    ev: { post: 0.5, pre: 0.7, inf: 0.9, interp: 0.3, evals: 0.6, dist: 0.7, rag: 0.4, rank: 0.4, risk: 0.3, vision: 0.5 },
+    enjoy: { inf: 5, dist: 4, pre: 3 } },
+  { t: "Loves pretraining, free cloud only", targets: ["mistral", "xai", "meta"], gpu: "free",
+    ev: { post: 0.7, pre: 0.9, inf: 0.6, interp: 0.4, evals: 0.6, dist: 0.5, rag: 0.5, rank: 0.4, risk: 0.4, vision: 0.4 },
+    enjoy: { pre: 5, post: 4, inf: 3 } },
+];

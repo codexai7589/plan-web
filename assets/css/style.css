@@ -135,6 +135,7 @@ button:disabled { opacity: .5; cursor: default; }
 .lead { font-size: 1.14rem; color: var(--text2); line-height: 1.6; margin: .35em 0 .9em; max-width: var(--read); }
 .panel p, .callout p, .done-when, .chk > span { max-width: 75ch; }
 .eyebrow { font-size: 15px; font-weight: 650; color: var(--muted); margin: 0 0 6px; } /* a label, not a link: not in link blue */
+.eyebrow a { text-decoration: underline; text-underline-offset: 3px; } /* breadcrumb links in a label: the underline marks them as links */
 ul.plain { list-style: none; padding-left: 0; }
 label.inline { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
 .loading { color: var(--muted); padding: 60px 0; text-align: center; }
@@ -1193,4 +1194,54 @@ details.unit-wp[open] .uw-chev { transform: rotate(180deg); }
   .shell, .learn { display: block !important; }
   body { background: #fff; }
   .panel, .hero, .step { box-shadow: none; break-inside: avoid; }
+}
+
+/* Tier-1 companies, drills bank, design Q&A, weekly flashback */
+.fc-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.fc-filters label { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; }
+.fc-filters label > select, .fc-filters label > input { margin-left: 0; max-width: 260px; }
+.panel .fc-filters { margin: 6px 0 14px; }
+.fc-scope { margin: -4px 0 12px; }
+details.drill, details.fb-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 8px; scroll-margin-top: calc(var(--top) + 70px); }
+details.drill > summary, details.fb-card > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 11px 14px; list-style: none; border-radius: var(--radius); cursor: pointer; }
+details.drill > summary::-webkit-details-marker, details.fb-card > summary::-webkit-details-marker { display: none; }
+details.drill > summary:hover, details.fb-card > summary:hover { background: var(--hover); }
+.dr-t { flex: 1 1 260px; min-width: 0; font-weight: 650; }
+details.drill > summary .topic-chev { margin-left: auto; }
+.dr-b { padding: 2px 16px 14px; }
+.dr-b .sol { margin-left: 0; }
+details.fb-card > summary { font-weight: 600; }
+details.fb-card .sol-body { margin: 0 14px 12px; }
+.fb-q { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.fb-q:last-child { border-bottom: 0; }
+.fb-q > p { margin: 0 0 6px; }
+.fb-q .sol { margin-left: 0; }
+.dq-list { list-style: none; margin: 0; padding: 0; }
+.dq-list > li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.dq-list > li:last-child { border-bottom: 0; }
+.dq-list .small { margin-top: 3px; color: var(--text2); }
+.dq-list .topic-chips { margin-top: 6px; }
+.dq-var, .note-box { margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.dq-group > h4 { margin: 1.1em 0 4px; }
+.dq-vars { margin: 0; padding-left: 1.2em; }
+.dq-vars li { margin: 0 0 8px; }
+.dq-vars li.hl { background: var(--accent-soft); border-radius: var(--radius-sm); padding: 4px 8px; }
+.dq-v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 8px; }
+.sdd-key > summary { cursor: pointer; }
+.sdd-key h4 { margin: 1em 0 4px; }
+.sdd-key ul { margin: 0 0 4px; }
+.wk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+.wk-cell { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); font-variant-numeric: tabular-nums; }
+.wk-cell b { color: var(--text); font-size: 15px; }
+.wk-cell span { font-size: 12.5px; color: var(--muted); }
+.wk-cell:hover { border-color: var(--accent); background: var(--hover); }
+.dom-row { margin: 0 0 12px; }
+.dom-row .topic-chips { margin-top: 6px; }
+.more-probs { margin-top: 10px; }
+.more-probs > summary, .dr-co > summary { cursor: pointer; font-weight: 600; color: var(--text2); padding: 6px 0; }
+.dr-co { margin-top: 14px; }
+table.t1 td { vertical-align: top; }
+@media (max-width: 640px) {
+  .fc-filters label { width: 100%; justify-content: space-between; }
+  .fc-filters label > select, .fc-filters label > input { max-width: 64%; }
 }
