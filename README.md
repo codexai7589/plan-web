@@ -123,7 +123,9 @@ git clone https://github.com/codexai7589/plan-web.git AIML_RESEARCH_COURSE_CRACK
 Then run `./start.sh` (Linux / macOS / WSL) or double-click `start.bat` (Windows). It serves the site at
 http://localhost:8000. Double-clicking `index.html` also opens it, but YouTube refuses to play videos inside a page
 opened as a file, so use the start script (or the GitHub Pages link) for the course.
-The start script is also what lets the AI tutor talk to **Ollama** on your machine.
+The start script runs `tools/serve.py` (Python standard library, nothing to install). Besides serving the site, it
+relays the AI tutor's **NVIDIA Nemotron** requests (NVIDIA's API does not accept calls made by web pages) and lets the
+tutor reach **Ollama** on your machine. Keep its window open while you study.
 
 ## Deploy (CI/CD)
 
@@ -150,15 +152,20 @@ Open it with the 🤖 button (bottom right) or `Ctrl+/`. Choose a provider in it
 
 | Provider | Cost | Setup |
 |---|---|---|
+| NVIDIA Nemotron 3 Ultra (550B) | free developer key (rate-limited) | Model `nvidia/nemotron-3-ultra-550b-a55b`, thinking on, streamed. Get a key: https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b → sign in → **Get API Key** → **Generate Key** → copy the `nvapi-…` key (shown once) and paste it in the tutor's ⚙. Then run `start.sh` / `start.bat`: its local helper passes the request to NVIDIA, because the API sends no CORS headers. The GitHub Pages site uses the helper too while it runs (allow "local network access" if the browser asks; in Safari use http://localhost:8000). |
 | Google Gemini (default) | free tier | Get a key at https://aistudio.google.com/apikey |
 | Ollama | free, runs on your GPU | Install https://ollama.com, run `ollama pull qwen2.5:7b`, open the site via `start.sh`/`start.bat`. To use Ollama from the GitHub Pages site, start Ollama with `OLLAMA_ORIGINS=https://codexai7589.github.io`. |
 | Anthropic Claude | paid API | Key from https://console.anthropic.com. Uses the current Opus model by default (Sonnet and Haiku selectable), with server-side refusal fallbacks enabled. |
 | OpenAI-compatible | varies | Any `/chat/completions` endpoint: OpenAI, Groq (free tier), OpenRouter, LM Studio. |
 
-Keys are stored only in your browser and are never included in Export. Requests go straight from your browser to the provider.
+Keys are stored only in your browser and are never included in Export. You paste your own key: none is shipped with
+the site. Requests go straight from your browser to the provider, except NVIDIA's, which go through the helper on your
+own computer (it never stores or logs the key).
 
-Modes: Tutor (hints, not answers), Explain simply, Quiz me, Review my code, Mock interviewer. The tutor knows which
-page (and which video) you are on. Following the plan's rule, it will **not** write your from-scratch assignment,
+Modes: Tutor (hints, not answers), Explain simply, Quiz me, Review my code, Mock interviewer, Plan & catch-up coach.
+The tutor knows which page (and which video) you are on, and gets a short snapshot of your progress: the current week,
+what is done, what is overdue and this week's habits, so it can plan your days and catch-up. Any answer can be saved as
+a flashcard for the current week (**＋ Add to flashcards**); **Stop** ends a long answer. Following the plan's rule, it will **not** write your from-scratch assignment,
 drill or DSA solutions for you.
 
 ## Starter kits (assignments/)

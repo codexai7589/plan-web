@@ -5,7 +5,7 @@
   const KEY = "aiml-plan-progress-v1";
   const empty = () => ({
     version: 1, checks: {}, dsa: {}, cards: {}, customCards: [], journal: {}, apps: [],
-    text: {}, drills: {}, spike: {}, numbers: {}, reviews: {}, activity: {}, settings: {},
+    text: {}, drills: {}, spike: {}, numbers: {}, reviews: {}, activity: {}, time: {}, settings: {},
   });
   let state;
   try { state = Object.assign(empty(), JSON.parse(localStorage.getItem(KEY) || "{}")); }
@@ -46,6 +46,8 @@
     setApps(a) { state.apps = a; save(); },
     drill: (id) => state.drills[id] || {},
     setDrill(id, patch) { state.drills[id] = Object.assign({}, state.drills[id] || {}, patch); touch(); save(); },
+    // seconds this tab was open and in use, per day (the weekly report shows them)
+    addTime(sec) { const d = today(); state.time[d] = (state.time[d] || 0) + sec; save(); },
     setting: (k, d) => (k in state.settings ? state.settings[k] : d),
     setSetting(k, v) { state.settings[k] = v; save(); },
     onChange(f) { listeners.push(f); },

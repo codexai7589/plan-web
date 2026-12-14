@@ -66,10 +66,17 @@
     sliders: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
     cap: '<path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3V11M21.5 9v5"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.5"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.8h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    coffee: '<path d="M5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c0 1.2 1 1.6 1 3M12 3.5c0 1.2 1 1.6 1 3"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
+    down: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
   };
   const icon = (n, cls) => `<svg class="ic${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 
   /* ------------------------------------------------------------ helpers */
+  // An "i" button that opens a short explanation: what a control does and how to use it.
+  const infoTip = (label, html) => `<details class="itip"><summary title="${esc(label)}"><span class="sr-only">${esc(label)}</span>${icon("info")}</summary><div class="itip-b" role="note">${html}</div></details>`;
   const parseD = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const todayStr = () => Store.setting("simDate", "") || Store.today();
@@ -296,6 +303,7 @@
     (PROJ_BY_WEEK[k] || []).forEach((p) => it.push({ t: "proj", slug: "p/" + p.id, pre: "Project", title: p.title, ic: "tool", p }));
     it.push({ t: "dsa", slug: "dsa", pre: "DSA", title: w.dsa || "practice", ic: "puzzle" });
     if (isExitWeek(k)) it.push({ t: "exit", slug: "exit", title: `Unit ${w.u} exit test`, ic: "flag" });
+    if (k !== "0") { const nc = weekCardList(+w.n).length; if (nc) it.push({ t: "cards", slug: "cards", pre: "Flashcards", title: "This week's flashcards", ic: "cards", meta: plural(nc, "card") }); }
     it.push({ t: "wrap", slug: "wrap", title: k === "0" ? "Wrap-up: done when…" : "Self-check + ship it", ic: "check" });
     return it;
   }
@@ -318,6 +326,7 @@
       case "dsa": { const ps = dsaGroups(k).flatMap((g) => g.items.map(parseProb)); return ps.length ? ps.every((p) => Store.dsa(p.slug).done) : Store.isChecked("wk:" + k + ":dsa"); }
       case "exit": return Store.isChecked(`u${w.u}:exit`);
       case "wrap": return Store.isChecked("wk:" + k + ":wrap");
+      case "cards": { const cs = weekCardList(+w.n); return cs.length > 0 && cs.every((c) => Store.card(c.id)); }
     }
     return false;
   }
@@ -401,7 +410,7 @@
     const nextReview = WEEKS.slice(WEEKS.indexOf(k)).find((kk) => W[kk].review);
     return `<section class="panel behind">${icon("warn")}<div><h3>Behind schedule: ${plural(behind.length, "week")} past its due date</h3>
       <div class="topic-chips">${behind.slice(0, 8).map((kk) => { const p = weekProg(kk); return `<a class="chip" href="${learnHref(kk, resumeItem(kk).slug)}">${wkShort(kk)} · ${p.done}/${p.total}</a>`; }).join("")}${behind.length > 8 ? `<span class="pill">+${behind.length - 8} more</span>` : ""}</div>
-      <p class="small">Don't redo everything. Finish the math problems, the assignment and the self-check of the oldest week first; optional videos can wait.${nextReview ? ` Your next catch-up buffer is <a href="${learnHref(nextReview)}">${wkLabel(nextReview)} (review week, due ${fmtDay(W[nextReview].end)})</a>.` : ""} <a href="#/s/schedule">Rules for falling behind</a></p></div></section>`;
+      <p class="small">Don't redo everything. Finish the math problems, the assignment and the self-check of the oldest week first; optional videos can wait.${nextReview ? ` Your next catch-up buffer is <a href="${learnHref(nextReview)}">${wkLabel(nextReview)} (review week, due ${fmtDay(W[nextReview].end)})</a>.` : ""}</p><div class="btn-row"><a class="btn primary sm" href="#/report">${icon("cal")} Your catch-up plan</a><a class="btn ghost sm" href="#/s/schedule">Rules for falling behind</a></div></div></section>`;
   }
   const pad2 = (m) => String(m).padStart(2, "0");
   // Non-AI month m is the m-th calendar month of the plan (month 1 = the month week 1 starts in).
@@ -448,7 +457,21 @@
   });
   // Your own cards carry the week you made them in (older ones: week 0, so they come first).
   const allCards = () => BUILT_CARDS.concat(CHECK_CARDS, Store.state.customCards.map((c) => Object.assign({ w: 0, lvl: 0, dom: [], sw: [], co: [] }, c)));
-  const fcState = { deck: "All", current: null, shown: false };
+  const fcState = { deck: "All", current: null, shown: false, q: "" };
+  // A card's review state: never seen, due today, or scheduled for later.
+  const cardState = (c) => { const s = Store.card(c.id); return !s ? "new" : s.due <= todayStr() ? "due" : "later"; };
+  const cardStateTxt = (c) => { const s = Store.card(c.id); return !s ? "New" : s.due <= todayStr() ? "Due today" : "Next " + fmtDay(s.due); };
+  const weekCardList = (n) => allCards().filter((c) => (c.w || 0) === n);
+  // One card with its answer a click away (browse, the week's flashcards step, flashbacks, notes).
+  function fbCard(c, o) {
+    o = o || {};
+    const st = cardState(c), notes = cardNotes(c);
+    return `<details class="fb-card"${o.search ? ` data-t="${esc(norm(c.q + " " + c.a + " " + c.d))}"` : ""}><summary>${o.deck === false ? "" : `<span class="pill">${esc(c.d)}</span>`}<span class="fb-cq">${inl(c.q)}</span>${o.week && c.w ? `<span class="pill">Week ${c.w}</span>` : ""}<span class="fc-st ${st}">${esc(cardStateTxt(c))}</span></summary>
+      <div class="sol-body">${cardAns(c)}
+        ${c.wk ? `<p class="fc-src">${icon("check")}<span>From the <a href="${learnHref(c.wk, "wrap")}">${wkLabel(c.wk)} self-check</a></span></p>` : ""}
+        ${notes.length && o.notes !== false ? `<p class="fc-src">${icon("doc")}<span>Your note: ${notes.map(noteLink).join(" · ")}</span></p>` : ""}
+        ${String(c.id).startsWith("u") ? `<button class="btn ghost xs" data-delcard="${esc(c.id)}">${icon("x")} Delete my card</button>` : ""}</div></details>`;
+  }
   const curWeekN = () => { const k = currentKey(); return k === "0" ? 1 : +W[k].n; };
   const P1_END = (() => { const us = UNITS.filter((u) => u.phase === 1), ws = us.length ? us[us.length - 1].weeks : []; return ws.length ? +ws[ws.length - 1].n : 46; })();
   // A card belongs to a company's set when the company is named on it, or its level is within the company's AI level,
@@ -736,6 +759,7 @@
             ${budgetBlock(k, true)}
             ${stepList(k, weekSteps(k), false)}
           </section>
+          ${k !== "0" ? `<section class="panel"><div class="panel-h"><h2>This week's habits</h2><a href="#/report">Weekly report ${icon("chevR")}</a></div>${habitsBlock(k)}</section>` : ""}
           <section class="panel"><div class="panel-h"><h2>The ${UNITS.length} units</h2><a href="#/course">Course outline ${icon("chevR")}</a></div>
             ${PHASES.map(([ph2, label]) => `<h3 class="tl-phase">${esc(label)} <span class="muted">until ${fmtDayY(phaseEnd(ph2))}</span></h3><div class="timeline">${ph2 === 1 ? tile(0) : ""}${phaseUnits(ph2).map((u) => tile(u.n)).join("")}</div>`).join("")}
           </section>
@@ -954,6 +978,7 @@
       case "dsa": body = lessonDsa(k, prev, next); break;
       case "exit": body = lessonExit(k, prev, next); break;
       case "wrap": body = lessonWrap(k, prev, next); break;
+      case "cards": body = lessonCards(k, prev, next); break;
       default: body = lessonOverview(k, items, next, prev);
     }
     return `<div class="learn">${outline(k, it.slug)}<div class="ol-scrim" data-ol-toggle></div><section class="lesson" id="lesson">${body}</section></div>`;
@@ -984,6 +1009,8 @@
     if (d) { const n = dsaGroups(k).reduce((s2, g) => s2 + g.items.length, 0); S.push({ slug: "dsa", ic: "puzzle", k: "DSA", t: w.dsa || "practice", s: `${n ? plural(n, "problem") + " · " : ""}2 h`, done: itemDone(k, d) }); }
     const ex = of("exit")[0];
     if (ex) S.push({ slug: "exit", ic: "flag", k: "Unit exit test", t: ex.title, s: "Closed book, timed", done: itemDone(k, ex) });
+    const cd = of("cards")[0];
+    if (cd) { const cs = weekCardList(+w.n); S.push({ slug: "cards", ic: "cards", k: "Flashcards", t: plural(cs.length, "card") + " for this week", s: `${cs.filter((c) => Store.card(c.id)).length} of ${cs.length} started · 15 min a day`, done: itemDone(k, cd) }); }
     const wr = of("wrap")[0];
     S.push({ slug: "wrap", ic: "check", k: k === "0" ? "Wrap-up" : "Sunday", t: k === "0" ? "Done when…" : "Self-check + ship it", s: k === "0" ? "Before " + DT(P.meta.start, "Md") : `${plural(w.chk.length, "question")} · one small post · 1 h`, done: itemDone(k, wr) });
     return S;
@@ -1215,6 +1242,27 @@
         <a class="btn ghost sm" href="#/journal/${isoWeekKey(w.start < P.setup.start ? P.setup.start : w.start)}">Open the journal for this week</a></section>
       ${a1 || a4 ? `<section class="panel"><h3>This Sunday's blank-file rebuild</h3><ul class="plain">${a1 ? `<li>1 week ago: <a href="${learnHref(a1)}">${esc(W[a1].title)}</a></li>` : ""}${a4 ? `<li>4 weeks ago: <a href="${learnHref(a4)}">${esc(W[a4].title)}</a></li>` : ""}</ul></section>` : ""}
       <section class="panel done-box">${chk("wk:" + k + ":wrap", "<strong>I meet the done-when bar for this week</strong>")}</section>
+      ${pager(prev, next)}`;
+  }
+
+  // The week's flashcards: read them once, then let spaced repetition bring each back.
+  function lessonCards(k, prev, next) {
+    const w = W[k], n = +w.n, cs = weekCardList(n), byDeck = {};
+    cs.forEach((c) => (byDeck[c.d] = byDeck[c.d] || []).push(c));
+    const started = cs.filter((c) => Store.card(c.id)).length, due = cs.filter((c) => cardState(c) === "due").length;
+    const decks = Array.from(new Set(allCards().map((c) => c.d))).filter((d) => d !== CHECK_DECK);
+    setContext(`Flashcards: ${wkLabel(k)}`, cs.map((c) => "Q: " + c.q + "\nA: " + c.a).join("\n").slice(0, 6000));
+    return `${crumbs(k, "Flashcards")}
+      <div class="eyebrow">Flashcards · ${esc(w.dates)}</div><h1 class="lesson-title">This week's flashcards</h1>
+      <p class="lead">${plural(cs.length, "card")} test what week ${n} teaches. Read them once now. Then spaced repetition brings each one back just before you would forget it: 15 minutes a day on the Flashcards page, or the ${icon("cards")} button at the top of any page.</p>
+      <div class="panel row"><span>${started} of ${cs.length} started · ${due} due today</span><span class="grow"></span><a class="btn primary sm" href="#/flashcards/week/${n}">${icon("cards")} Review these now</a><button class="btn ghost sm" data-qreview="w${n}">${icon("bolt")} Quick review</button><a class="btn ghost sm" href="#/flashcards/browse/${n}">All weeks</a></div>
+      ${Object.entries(byDeck).map(([d, list]) => `<section class="panel"><h2>${esc(d)} <span class="muted small">${list.length}</span></h2>${list.map((c) => fbCard(c, { deck: false })).join("")}</section>`).join("")}
+      <section class="panel"><h3>Add your own card for week ${n}</h3>
+        <p class="small muted">The plan's rule: 5–10 cards of your own each week, in your own words, on what you got wrong or found hard. They join week ${n} and your daily reviews.</p>
+        <div class="fc-addrow"><label>Deck <input id="fc-new-d" list="fc-decks" value="DL"><datalist id="fc-decks">${decks.map((d) => `<option value="${esc(d)}">`).join("")}</datalist></label>
+          <label>Question <textarea id="fc-new-q" rows="2"></textarea></label>
+          <label>Answer <textarea id="fc-new-a" rows="3"></textarea></label>
+          <button id="fc-add" class="btn primary" data-w="${n}">Add card to week ${n}</button></div></section>
       ${pager(prev, next)}`;
   }
 
@@ -1767,7 +1815,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       ${w.chk.length ? `<section class="panel"><h2>Self-check</h2>${w.chk.map(([q], i) => `<div class="fb-q"><p><b>${i + 1}.</b> ${inl(q)}</p>${checkAnswer(k, i)}</div>`).join("")}</section>` : ""}
       <section class="panel"><div class="panel-h"><h2>Flashcards from this week: ${cards.length}</h2>${cards.length ? `<a class="btn sm primary" href="#/flashcards/week/${n}">${icon("cards")} Review them</a>` : ""}</div>
         ${co || f.dom ? `<p class="small muted">Filtered to ${co ? esc(co.n) : ""}${co && f.dom ? ", " : ""}${f.dom ? esc(domName(...f.dom.split(":"))) : ""}.</p>` : ""}
-        ${cards.map((c) => `<details class="fb-card"><summary><span class="pill">${esc(c.d)}</span> ${inl(c.q)}</summary><div class="sol-body">${cardAns(c)}</div></details>`).join("") || '<p class="muted small">No cards for this week with these filters.</p>'}</section>
+        ${cards.map((c) => fbCard(c)).join("") || '<p class="muted small">No cards for this week with these filters.</p>'}</section>
       ${drills.length ? `<section class="panel"><h2>Coding drills that open this week</h2>${drills.map((d) => drillCard(d)).join("")}</section>` : ""}
       ${qs.length ? `<section class="panel"><h2>System design questions that use this week</h2><ul class="dq-list">${qs.map((q) => `<li><a href="${qHref(q, co)}"><b>${esc(q.t)}</b></a><div class="small">${inl(q.q)}</div></li>`).join("")}</ul></section>` : ""}`;
   };
@@ -1782,10 +1830,20 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       ${withDeck ? `<label>Deck <select id="fc-deck">${decks.map((d) => `<option ${d === fcState.deck ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>` : ""}
       <label>Company <select id="fc-co">${coOptions(f.co, "All companies")}</select></label>
       <label>Domain <select id="fc-dom">${domOptions(f.dom, "All domains")}</select></label>
-      ${withDeck ? `<label>Weeks <select id="fc-wk">${weekOptions(f.wk)}</select></label>` : ""}
+      ${withDeck ? `<label>Weeks <select id="fc-wk">${weekOptions(f.wk)}</select></label>${infoTip("About the Weeks filter", `<p><b>Up to my week</b> (the default): new cards come only from weeks you have reached, so you never review something the plan has not taught yet.</p><p><b>Phase 1</b> or <b>All weeks</b>: read ahead, or catch up on weeks you skipped. <b>One week</b>: drill a single week before its exit test.</p><p>Cards you have already started always stay in your reviews, whatever you pick here.</p>`)}` : ""}
+      ${withDeck ? infoTip("About the Company and Domain filters", `<p>Pick a company to review only the cards its interviews need (the same rule as its company page). Pick a domain (fraud, recommender systems, payments…) to drill one area.</p><p>Leave both on “All” for your normal daily review.</p>`) : ""}
     </div>`;
   }
-  pages.flashcards = function () {
+  const fcTabs = (view) => `<nav class="fc-tabs" aria-label="Flashcard views"><a href="#/flashcards"${view === "review" ? ' aria-current="page"' : ""}>${icon("cards")} Review</a><a href="#/flashcards/browse"${view === "browse" ? ' aria-current="page"' : ""}>${icon("grid")} Browse all ${allCards().length}</a><button type="button" class="btn ghost sm" data-qreview>${icon("bolt")} Quick review</button></nav>`;
+  const ANKI_TIP = `<p><b>Anki</b> is a free flashcard app for computers and Android (paid on iPhone) that schedules cards the same way this page does. This button downloads every card of the plan, plus yours, as <code>cards.txt</code>: one card per line, question, answer and deck separated by tabs.</p>
+    <ol><li>Install Anki from <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">apps.ankiweb.net</a>.</li><li>In Anki: <b>File → Import</b>, choose <code>cards.txt</code>.</li><li>Set <b>Field separator: Tab</b>; map field 1 to <b>Front</b>, field 2 to <b>Back</b>, field 3 to <b>Tags</b> (or <b>Deck</b>).</li><li>Import, then review there.</li></ol>
+    <p>Use it if you would rather review on your phone. Your review history here does not move to Anki: pick one place to review, or every card comes up twice.</p>`;
+  const NEWDAY_TIP = `<p>How many cards you have <b>never seen</b> join your reviews each day. Cards you already study come back on their own schedule and are always shown, whatever this number is.</p>
+    <p>Each new card a day adds about 10 short reviews a day once it settles: <b>10 new a day ≈ 100 reviews ≈ 15 minutes</b>.</p>
+    <ul><li><b>10</b>: the default, fits the plan's 15 minutes a day.</li><li><b>5</b>: a heavy week, or more than ~100 cards due.</li><li><b>15–20</b>: catching up on earlier weeks.</li><li><b>0</b>: pause new cards; reviews go on.</li></ul>`;
+  const GRADE_TIP = `<p>Grade how well you recalled the answer <b>before</b> you saw it:</p><ul><li><b>Again</b> (1): wrong or blank. The card comes back tomorrow.</li><li><b>Hard</b> (2): right, but slowly or partly. A short gap.</li><li><b>Good</b> (3): right with some effort. The normal gap, which grows each time.</li><li><b>Easy</b> (4): instant. A long gap.</li></ul><p>Be honest: grading generously only moves the forgetting to your interview.</p>`;
+  pages.flashcards = function (view) {
+    if (view === "browse") return fcBrowse();
     const f = fcFilter(), co = f.co && T1BY[f.co];
     const deckNames = Array.from(new Set(allCards().map((c) => c.d)));
     const decks = ["All"].concat(allCards().some((c) => cardNotes(c).length) ? [NOTE_DECK] : [], deckNames);
@@ -1796,7 +1854,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const card = all.find((c) => c.id === fcState.current), notes = card ? cardNotes(card) : [];
     const wkTxt = f.wk === "upto" ? (curWeekN() > 1 ? `weeks 1–${curWeekN()}` : "week 1") : f.wk === "p1" ? `Phase 1 (weeks 1–${P1_END})` : f.wk === "all" ? "every week" : "week " + f.wk.slice(1);
     setContext("Flashcards", card ? "Current card: " + card.q : "Flashcards page");
-    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1><p class="lead">Spaced repetition, 15 minutes a day. Space shows the answer; 1–4 grade it. New cards arrive in plan order, week 1 first, so you review what you have learned and nothing you haven't.${NOTES.length ? ` Cards made from <a href="#/notes">your Notion notes</a> link back to the note; pick “${NOTE_DECK}” to review only those.` : ""}</p></section>
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1><p class="lead">Spaced repetition, 15 minutes a day. Space shows the answer; 1–4 grade it. New cards arrive in plan order, week 1 first, so you review what you have learned and nothing you haven't.${NOTES.length ? ` Cards made from <a href="#/notes">your Notion notes</a> link back to the note; pick “${NOTE_DECK}” to review only those.` : ""}</p>${fcTabs("review")}</section>
       ${fcFilters(f, true, decks)}
       <div class="panel row"><span>Due: <strong>${due.length}</strong> · New today: <strong>${fresh.length}</strong> · In this set: ${all.length}</span>
         <span class="grow"></span><span class="small muted">Review streak: ${streak(Store.state.reviews)} days</span></div>
@@ -1807,7 +1865,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         ${fcState.shown ? `<div class="fc-a">${cardAns(card)}</div>
           ${card.wk ? `<p class="fc-src">${icon("check")}<span>From the <a href="${learnHref(card.wk, "wrap")}">${wkLabel(card.wk)} self-check</a></span></p>` : ""}
           ${notes.length ? `<p class="fc-src">${icon("doc")}<span>Your note: ${notes.map(noteLink).join(" · ")}</span></p>` : ""}
-          <div class="fc-grades"><button data-grade="0" class="btn bad">Again</button><button data-grade="3" class="btn ghost">Hard</button><button data-grade="4" class="btn good">Good</button><button data-grade="5" class="btn ghost">Easy</button></div>`
+          <div class="fc-grades"><button data-grade="0" class="btn bad">Again</button><button data-grade="3" class="btn ghost">Hard</button><button data-grade="4" class="btn good">Good</button><button data-grade="5" class="btn ghost">Easy</button>${infoTip("What do Again, Hard, Good and Easy do?", GRADE_TIP)}</div>`
           : `<p class="small muted">Answer out loud (or on paper) first.</p><button id="fc-show" class="btn primary">Show answer (space)</button>`}
         <p>${askBtn("Explain this card deeper", `Explain this flashcard more deeply and give me a related harder question: Q: ${card.q} A: ${card.a}`, "explain")}</p>`
         : `<p>Nothing due in this set. ${f.wk === "upto" ? `New cards unlock as your weeks start; to read ahead, set Weeks to “Phase 1” or “All weeks”.` : "Widen the filters above, or add 5–10 cards for today's topic below."}</p>`}</div>
@@ -1818,13 +1876,122 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
           <label>Answer <textarea id="fc-new-a" rows="3"></textarea></label>
           <button id="fc-add" class="btn primary">Add card</button></section>
         <section class="panel"><h3>Anki export / settings</h3>
-          <p class="small">Prefer real Anki? Export all cards as a tab-separated file and import it in Anki (File → Import).</p>
-          <button id="fc-export" class="btn ghost">Download cards.txt for Anki</button>
-          <label>New cards per day <input id="fc-newday" type="number" min="0" max="100" value="${Store.setting("newPerDay", 10)}"></label>
+          <p class="small">Prefer the Anki app? Download every card as a file Anki can import.</p>
+          <div class="tip-row"><button id="fc-export" class="btn ghost">Download cards.txt for Anki</button>${infoTip("What is the Anki download and how do I use it?", ANKI_TIP)}</div>
+          <div class="tip-row"><label for="fc-newday">New cards per day</label>${infoTip("What does New cards per day change?", NEWDAY_TIP)}</div>
+          <input id="fc-newday" type="number" min="0" max="100" value="${Store.setting("newPerDay", 10)}">
           <h4>Your cards (${Store.state.customCards.length})</h4>
           <div class="mycards">${Store.state.customCards.map((c) => `<div class="small">${esc(c.d)} · ${esc(c.q)} <button class="btn ghost xs" data-delcard="${esc(c.id)}">✕</button></div>`).join("") || '<p class="small muted">None yet.</p>'}</div></section>
       </div>`;
   };
+
+  // Browse every card, grouped by the week that teaches it, the answer one click away. The search box filters in place.
+  function fcBrowse() {
+    const f = fcFilter(), co = f.co && T1BY[f.co], wk = Store.setting("fbrWk", "all"), cur = curWeekN();
+    const deckNames = Array.from(new Set(allCards().map((c) => c.d)));
+    const decks = ["All"].concat(allCards().some((c) => cardNotes(c).length) ? [NOTE_DECK] : [], deckNames);
+    if (!decks.includes(fcState.deck)) fcState.deck = "All";
+    const deck = fcState.deck;
+    const cards = allCards().filter((c) => (deck === "All" || (deck === NOTE_DECK ? cardNotes(c).length : c.d === deck)) && (!co || coCard(c, co)) && (!f.dom || domCard(c, f.dom)) && weekOk(c, wk));
+    const groups = new Map();
+    cards.slice().sort((a, b) => (a.w || 0) - (b.w || 0)).forEach((c) => { const n = c.w || 0; if (!groups.has(n)) groups.set(n, []); groups.get(n).push(c); });
+    const kOf = (n) => WEEKS.find((x) => x !== "0" && +W[x].n === n);
+    const st = { new: 0, due: 0, later: 0 };
+    cards.forEach((c) => st[cardState(c)]++);
+    const wopts = [["all", "All weeks"], ["upto", `Up to my week (week ${cur})`], ["p1", `Phase 1 (weeks 1–${P1_END})`]].map(([v, l]) => `<option value="${v}"${wk === v ? " selected" : ""}>${l}</option>`).join("")
+      + `<optgroup label="One week">${WEEKS.filter((x) => x !== "0").map((x) => `<option value="w${W[x].n}"${wk === "w" + W[x].n ? " selected" : ""}>Week ${W[x].n}: ${esc(W[x].title)}</option>`).join("")}</optgroup>`;
+    setContext("Flashcards: browse", `${cards.length} cards. ` + cards.slice(0, 60).map((c) => c.q).join(" | "));
+    return `<section class="page-head"><div class="eyebrow">Practice</div><h1>Flashcards</h1>
+        <p class="lead">Every card in the plan, grouped by the week that teaches it. Open a card to see its answer; review a whole week with one click. Your current week (${cur}) is open.</p>${fcTabs("browse")}</section>
+      <div class="panel fc-filters">
+        <label class="fcb-search">Search <input id="fcb-q" type="search" value="${esc(fcState.q)}" placeholder="attention, KV cache, fraud…" autocomplete="off"></label>
+        <label>Deck <select id="fc-deck">${decks.map((d) => `<option ${d === deck ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
+        <label>Company <select id="fc-co">${coOptions(f.co, "All companies")}</select></label>
+        <label>Domain <select id="fc-dom">${domOptions(f.dom, "All domains")}</select></label>
+        <label>Weeks <select id="fcb-wk">${wopts}</select></label></div>
+      <div class="panel row"><span>${plural(cards.length, "card")} · ${st.new} new · ${st.due} due today · ${st.later} scheduled</span> <span class="small muted" id="fcb-shown" aria-live="polite"></span>
+        <span class="grow"></span><button type="button" class="btn ghost sm" data-fcb-open="1">Open all weeks</button><button type="button" class="btn ghost sm" data-fcb-open="0">Close all</button></div>
+      ${[...groups.keys()].map((n) => {
+        const k = kOf(n), list = groups.get(n);
+        return `<details class="panel fcb-week" id="fcb-w${n}"${n === cur ? " open" : ""}><summary><span class="fcb-wn">${n ? "Week " + n : "Your own cards"}</span><span class="fcb-wt">${k ? esc(W[k].title) : "made before week 1"}</span><span class="pill fcb-n">${list.length}</span>${icon("chevD", "topic-chev")}</summary>
+          ${k ? `<div class="btn-row"><a class="btn sm primary" href="#/flashcards/week/${n}">${icon("cards")} Review week ${n}</a><a class="btn sm ghost" href="${learnHref(k, "cards")}">Open week ${n}</a><a class="btn sm ghost" href="#/flashback/${n}">Week ${n} flashback</a></div>` : ""}
+          ${list.map((c) => fbCard(c, { search: true })).join("")}</details>`;
+      }).join("") || '<p class="panel muted">No cards match these filters.</p>'}`;
+  }
+  function fcbFilter() {
+    const q = $("#fcb-q");
+    if (!q) return;
+    fcState.q = q.value;
+    const toks = norm(q.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    $$(".fcb-week").forEach((g) => {
+      let n = 0;
+      $$("details.fb-card", g).forEach((c) => { const ok = toks.every((t) => (c.dataset.t || "").includes(t)); c.hidden = !ok; if (ok) n++; });
+      g.hidden = !n;
+      const pill = $(".fcb-n", g);
+      if (pill) pill.textContent = n;
+      if (toks.length && n) g.open = true;
+      shown += n;
+    });
+    const out = $("#fcb-shown");
+    if (out) out.textContent = toks.length ? `· ${plural(shown, "match", "matches")} for “${q.value.trim()}”` : "";
+  }
+
+  /* ---- quick review: the flashcards in a dialog, from the top bar of every page */
+  const qr = { current: null, shown: false, done: 0, wk: "" };
+  let qrFrom = null;
+  function qrRender() {
+    const d = $("#qreview");
+    if (!d) return;
+    const f = Object.assign(fcFilter(), qr.wk ? { wk: qr.wk } : {}), { due, fresh } = dueCards("All", f), queue = due.concat(fresh);
+    if (!qr.current || !queue.find((c) => c.id === qr.current)) { qr.current = queue.length ? queue[0].id : null; qr.shown = false; }
+    const c = qr.current && allCards().find((x) => x.id === qr.current);
+    const wkN = qr.wk ? +qr.wk.slice(1) : 0, curK = currentKey() === "0" ? WEEKS[1] : currentKey();
+    d.innerHTML = `<div class="qr-box">
+      <div class="qr-h"><h2 id="qr-h">${icon("cards")} Quick review${wkN ? `: week ${wkN}` : ""}</h2><span class="grow"></span><button type="button" class="pal-esc" data-qr-close aria-label="Close quick review">Esc</button></div>
+      <p class="qr-c small muted">${due.length} due · ${fresh.length} new left today${qr.done ? ` · ${qr.done} reviewed now` : ""}</p>
+      <div class="qr-body">${c ? `<div class="qr-meta"><span class="pill">${esc(c.d)}</span>${c.w ? `<a class="pill" href="#/flashback/${c.w}" data-qr-nav>Week ${c.w}</a>` : ""}</div>
+        <div class="fc-q">${inl(c.q)}</div>
+        ${qr.shown ? `<div class="fc-a">${cardAns(c)}</div><div class="fc-grades" role="group" aria-label="How well did you recall it?"><button class="btn bad" data-qr-grade="0">Again <kbd>1</kbd></button><button class="btn ghost" data-qr-grade="3">Hard <kbd>2</kbd></button><button class="btn good" data-qr-grade="4">Good <kbd>3</kbd></button><button class="btn ghost" data-qr-grade="5">Easy <kbd>4</kbd></button></div>`
+          : `<p class="small muted">Say the answer out loud first.</p><button type="button" class="btn primary" data-qr-show>Show answer <kbd>Space</kbd></button>`}`
+        : `<p><b>Nothing due${wkN ? ` in week ${wkN}` : ""} right now.</b> ${qr.done ? `You reviewed ${plural(qr.done, "card")}. ` : ""}${wkN ? "" : "New cards unlock as your weeks start; browse every card to read ahead."}</p>`}</div>
+      <div class="qr-foot"><a href="#/flashcards/browse" data-qr-nav>${icon("grid")} Browse all cards</a><a href="${learnHref(curK, "cards")}" data-qr-nav>${icon("cal")} This week's cards</a><a href="#/flashcards" data-qr-nav>${icon("cards")} Flashcards page</a></div></div>`;
+  }
+  function openQuick(from, wk) {
+    const d = $("#qreview");
+    if (!d) return;
+    closeMenu(false);
+    if (!d.open) { qrFrom = from || document.activeElement; qr.done = 0; }
+    qr.wk = wk && /^w\d+$/.test(wk) ? wk : ""; qr.current = null; qr.shown = false;
+    qrRender();
+    if (!d.open) d.showModal();
+    qrFocus();
+  }
+  const qrFocus = () => { const b = $("#qreview [data-qr-show], #qreview [data-qr-grade='4'], #qreview [data-qr-close]"); if (b) b.focus(); };
+  function qrAct(e) {
+    const d = $("#qreview"), t = e.target;
+    if (t === d || t.closest("[data-qr-close]")) { d.close(); return; }
+    if (t.closest("[data-qr-nav]")) { d.close(); return; } // the link then navigates
+    if (t.closest("[data-qr-show]")) { qr.shown = true; qrRender(); qrFocus(); return; }
+    const g = t.closest("[data-qr-grade]");
+    if (g) { gradeCard(qr.current, +g.dataset.qrGrade); qr.done++; qr.current = null; qr.shown = false; qrRender(); qrFocus(); refreshSide(); }
+  }
+  function initQuick() {
+    const d = $("#qreview");
+    if (!d) return;
+    d.addEventListener("click", qrAct);
+    d.addEventListener("keydown", (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.key === " " || e.key === "Enter") && !qr.shown && qr.current && !e.target.closest("a")) { e.preventDefault(); qr.shown = true; qrRender(); qrFocus(); return; }
+      const g = { 1: 0, 2: 3, 3: 4, 4: 5 }[e.key];
+      if (g !== undefined && qr.shown && qr.current) { e.preventDefault(); gradeCard(qr.current, g); qr.done++; qr.current = null; qr.shown = false; qrRender(); qrFocus(); refreshSide(); }
+    });
+    d.addEventListener("close", () => {
+      if (qr.done && document.body.dataset.page === "flashcards") { fcState.current = null; fcState.shown = false; rerender(); }
+      if (qrFrom && qrFrom.isConnected) qrFrom.focus();
+      qrFrom = null;
+    });
+  }
 
   /* ---- library */
   pages.library = function () {
@@ -2019,6 +2186,277 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       ${tail ? `<section class="panel prose">${MD.render("## Rules for falling behind" + tail)}</section>` : ""}`;
   };
 
+  /* ------------------------------------------------------------ weekly report, study time, breaks, reminders
+   * The report compares what you did with what the calendar expected, estimates the backlog in hours and
+   * works out a catch-up plan with one fixed rule (below). Hours come from the plan's own weekly budget
+   * (≈ 20 h; review weeks are buffers at half that), shared between a week's items by their size. */
+  const DAY_MS = 86400000;
+  const inRange = (d, a, b) => d >= a && d <= b;
+  const sumH = (xs) => xs.reduce((s, x) => s + x.h, 0);
+  function unitWeight(k, id) {
+    const w = W[k];
+    if (id.startsWith("y:")) { const v = WATCH[k].find((x) => x.id === id.slice(2)); return v ? (v.sec / 3600) * 1.4 : 0.5; }
+    if (id.startsWith("a:")) { const a = findAssign(id.slice(2).replace(/:done$/, "")); return a ? +a.hours || 3 : 3; }
+    if (/^u\d+:exit$/.test(id)) return 2;
+    if (id === "wk:" + k + ":wrap") return 1;
+    if (id.startsWith("wp:")) { const b = weekBudget(k), n = WPJ[k] ? WPJ[k].l1.length : 1; return b ? b.build / n : 1; }
+    if (w.math && (w.math.p || []).some((_, i) => w.mp(i) === id)) return 0.35;
+    return 0.25; // a goal on the week's overview, mostly done through the other items
+  }
+  const weekNeed = (k) => (k === "0" ? 6 : (W[k].review ? 0.5 : 1) * ((weekBudget(k) || {}).total || 20));
+  function unitInfo(k, id) {
+    const w = W[k];
+    if (id.startsWith("y:")) { const v = WATCH[k].find((x) => x.id === id.slice(2)); return { t: "Video: " + (v ? shortTitle(v.title) : id.slice(2)), slug: "v/" + id.slice(2), pr: 3 }; }
+    if (id.startsWith("a:")) {
+      const aid = id.slice(2).replace(/:done$/, ""), a = findAssign(aid);
+      return { t: "Assignment: " + (a ? a.title : aid), slug: aid === w.assignment ? "asg" : aid === w.track ? "asg2" : "asg3", pr: 1 };
+    }
+    if (/^u\d+:exit$/.test(id)) return { t: `Unit ${w.u} exit test`, slug: "exit", pr: 1 };
+    if (id === "wk:" + k + ":wrap") return { t: "Self-check + ship it", slug: "wrap", pr: 1 };
+    if (id.startsWith("wp:")) {
+      const p = WPJ[k], i = +id.split(":").pop(), st = p && p.l1[i] ? inl(p.l1[i]).replace(/<[^>]+>/g, "") : "";
+      return { t: p ? `Project step ${i + 1} of ${p.l1.length}: ${st}` : "This week's project", slug: "project", pr: 2 };
+    }
+    if (w.math && (w.math.p || []).some((_, i) => w.mp(i) === id)) return { t: "Math problem " + (+id.split(":").pop() + 1) + ": " + w.math.t, slug: "math", pr: 1 };
+    const i = +id.split(":").pop();
+    return { t: "Goal: " + (w.core[i] ? inl(w.core[i]).replace(/<[^>]+>/g, "") : "week overview"), slug: "overview", pr: 2 };
+  }
+  // The items of week k still open, each with its hours (the week's budget shared by size).
+  function weekLeft(k) {
+    const ids = weekUnits(k), tot = ids.reduce((s, id) => s + unitWeight(k, id), 0) || 1, need = weekNeed(k);
+    return ids.filter((id) => !Store.isChecked(id)).map((id) => Object.assign({ id, k, h: (need * unitWeight(k, id)) / tot }, unitInfo(k, id)));
+  }
+  // The catch-up rule: clear the backlog in the time the current week leaves free, then in each later week's spare
+  // hours (your weekly hours minus that week's own need; review weeks need half). Oldest week first; inside a week,
+  // math problems, assignments, self-checks and exit tests first, then projects and goals, then videos.
+  function catchUp(H) {
+    const t = todayStr(), cur = currentKey(), { behind } = pace();
+    const items = behind.flatMap(weekLeft).sort((a, b) => +W[a.k].n - +W[b.k].n || a.pr - b.pr);
+    const B = sumH(items);
+    const res = { B, items, H, clearK: null, extra: null, nextReview: WEEKS.slice(WEEKS.indexOf(cur) + 1).find((kk) => W[kk].review) || null };
+    if (!B) return res;
+    const daysLeft = cur === "0" ? 7 : Math.max(0, daysBetween(t, W[cur].end) + 1);
+    const curLeft = cur === "0" ? 0 : sumH(weekLeft(cur));
+    res.daysLeft = daysLeft; res.curLeft = curLeft;
+    const sim = (h) => {
+      let left = B - Math.max(0, (h * daysLeft) / 7 - curLeft);
+      if (left <= 0) return cur;
+      for (const kk of WEEKS.slice(WEEKS.indexOf(cur) + 1)) { left -= Math.max(0, h - weekNeed(kk)); if (left <= 0) return kk; }
+      return null;
+    };
+    res.clearK = sim(H);
+    res.opts = [5, 10].map((e) => ({ e, k: sim(H + e) })); // what a few more hours a week would change
+    return res;
+  }
+  // What you did in week k: everything ticked, solved, reviewed or written between its Monday and Sunday.
+  function weekActivity(k) {
+    const w = W[k], a = w.start, b = w.end, st = Store.state;
+    const checks = Object.entries(st.checks).filter(([, d]) => typeof d === "string" && inRange(d, a, b)).map(([id]) => id);
+    const drillLog = Object.values(st.drills || {}).flatMap((d) => d.log || []).filter((d) => inRange(d, a, b)).length;
+    return {
+      videos: checks.filter((id) => id.startsWith("y:")).length,
+      math: checks.filter((id) => /^w\d+:mp:/.test(id)).length,
+      items: checks.length,
+      dsa: Object.values(st.dsa).filter((x) => typeof x.done === "string" && inRange(x.done, a, b)).length,
+      reviews: Object.entries(st.reviews || {}).filter(([d]) => inRange(d, a, b)).reduce((s, [, n]) => s + n, 0),
+      drills: drillLog + checks.filter((id) => /^(pr|sd|sdd|dq):/.test(id)).length,
+      mins: Math.round(Object.entries(st.time || {}).filter(([d]) => inRange(d, a, b)).reduce((s, [, n]) => s + n, 0) / 60),
+      days: new Set(Object.keys(st.activity || {}).filter((d) => inRange(d, a, b))).size,
+      journal: !!Store.journal(isoWeekKey(a)).trim(),
+    };
+  }
+  const hm = (mins) => (mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") + " min" : mins + " min");
+
+  let lastReport = null; // the page as Markdown, for the Download button
+  pages.report = function (arg) {
+    const t = todayStr(), cur = currentKey();
+    const k = arg && W[arg] && arg !== "0" ? arg : cur === "0" ? "1" : cur;
+    const w = W[k], wp = weekProg(k), act = weekActivity(k), pc = pace();
+    const H = +Store.setting("rep.hours", 20) || 20;
+    const elapsed = t < w.start ? 0 : t > w.end ? 7 : daysBetween(w.start, t) + 1;
+    const expected = Math.round((wp.total * elapsed) / 7);
+    const isCur = k === cur, i = WEEKS.indexOf(k);
+    const prevK = i > 1 ? WEEKS[i - 1] : null, nextK = i < WEEKS.length - 1 ? WEEKS[i + 1] : null;
+    const cu = catchUp(H);
+    const left = weekLeft(k);
+    const stat = (n, label, sub, tone) => `<li class="rp-s${tone ? " " + tone : ""}"><b>${n}</b><span class="rp-l">${label}</span>${sub ? `<span class="rp-sub">${sub}</span>` : ""}</li>`;
+    const behindWeeks = pc.behind.map((kk) => ({ kk, l: weekLeft(kk) }));
+    const tone = wp.done >= expected ? "ok" : wp.done >= expected * 0.6 ? "warn" : "bad";
+    const lines = [];
+    lines.push(`# Weekly report: week ${w.n} of ${NWEEKS} (${w.dates})`, "", `${w.title}`, "");
+    lines.push(`- This week: ${wp.done} of ${wp.total} items done; the calendar expects ${expected} by ${fmtDay(t < w.end ? t : w.end)}.`);
+    lines.push(`- Course: ${pc.done}% done; the calendar expects ${pc.exp}%.`);
+    lines.push(`- Activity: ${act.videos} videos, ${act.math} math problems, ${act.dsa} DSA problems, ${act.drills} drills, ${act.reviews} flashcard reviews, ${hm(act.mins)} active on the site over ${plural(act.days, "day")}. Journal: ${act.journal ? "written" : "not written yet"}.`);
+    if (cu.B) lines.push(`- Backlog: ${plural(cu.items.length, "item")} from ${plural(pc.behind.length, "past week")}, about ${fmtH(cu.B)}.${cu.clearK ? ` At ${H} h a week it clears by week ${W[cu.clearK].n} (${fmtDay(W[cu.clearK].end)}).` : ""}`);
+    if (left.length) lines.push("", `## Still open in week ${w.n}`, ...left.slice().sort((a, b) => a.pr - b.pr).map((x) => `- ${x.t} (≈ ${fmtH(x.h)})`));
+    if (cu.B) lines.push("", "## Catch-up: do these first", ...cu.items.slice(0, 15).map((x, j) => `${j + 1}. ${x.t} (week ${W[x.k].n}, ≈ ${fmtH(x.h)})`));
+    lines.push("", "## Habits", ...habits(k).map((h) => `- ${h.t}: ${h.st}`));
+    setContext("Weekly report", lines.join("\n"));
+    lastReport = { n: w.n, md: lines.join("\n") + "\n" };
+    return `<section class="page-head"><div class="eyebrow">Track</div><h1>Weekly report</h1>
+        <p class="lead">Week ${w.n} of ${NWEEKS}: ${esc(w.title)} <span class="muted">· ${esc(w.dates)}${w.review ? " · review week" : ""}</span></p>
+        <div class="btn-row">${prevK && prevK !== "0" ? `<a class="btn ghost sm" href="#/report/${prevK}">${icon("chevL")} Week ${W[prevK].n}</a>` : ""}${!isCur && cur !== "0" ? `<a class="btn ghost sm" href="#/report">This week</a>` : ""}${nextK && W[nextK].start <= t ? `<a class="btn ghost sm" href="#/report/${nextK}">Week ${W[nextK].n} ${icon("chevR")}</a>` : ""}
+          <span class="grow"></span>${askBtn("Plan my next 7 days", "Using my learner snapshot and this weekly report, plan my next 7 days: what to do each day, in what order and for how long, and how to clear my backlog without burning out.", "coach", "primary")}<button class="btn ghost sm" id="rp-dl">${icon("down")} Download (.md)</button></div></section>
+      <ul class="rp-stats" aria-label="Summary">
+        ${stat(`${wp.done}<span class="kpi-of">/ ${wp.total}</span>`, "items done this week", `the calendar expects ${expected} by ${t > w.end ? "Sunday" : "today"}`, tone)}
+        ${stat(`${pc.done}%`, "of the course done", `the calendar: ${pc.exp}%`, pc.done >= pc.exp ? "ok" : pc.behind.length ? "bad" : "warn")}
+        ${stat(cu.B ? fmtH(cu.B) : "0 h", "backlog", cu.B ? `${plural(cu.items.length, "open item")} in ${plural(pc.behind.length, "past week")}` : "nothing overdue", cu.B ? "bad" : "ok")}
+        ${stat(hm(act.mins), "active on the site", `${plural(act.days, "day")} with activity`)}
+      </ul>
+      <section class="panel"><div class="panel-h"><h2>What you did in week ${w.n}</h2>${infoTip("How these numbers are counted", `<p>Everything you tick, solve, review or write is stored with its date in this browser. The report counts what falls between the week's Monday and Sunday.</p><p><b>Active on the site</b> counts the minutes this tab was open and in use (you touched it in the last 3 minutes, or a video had focus). Work in your editor or on paper isn't counted, so it reads low.</p><p><b>Expected</b> is the week's items × the days gone ÷ 7.</p>`)}</div>
+        <ul class="rp-acts">
+          <li>${icon("play")} ${plural(act.videos, "video")} watched</li><li>${icon("sigma")} ${plural(act.math, "math problem")}</li><li>${icon("puzzle")} ${plural(act.dsa, "DSA problem")}</li>
+          <li>${icon("clock")} ${plural(act.drills, "drill")}</li><li>${icon("cards")} ${plural(act.reviews, "flashcard review")}</li><li>${icon("pen")} <span>Journal: ${act.journal ? "written" : `<a href="#/journal/${isoWeekKey(w.start)}">not written yet</a>`}</span></li>
+        </ul>
+        ${left.length ? `<h3>Still open in week ${w.n} (${plural(left.length, "item")}, ≈ ${fmtH(sumH(left))})</h3><ul class="rp-left">${left.sort((a, b) => a.pr - b.pr).slice(0, 12).map((x) => `<li><a href="${learnHref(x.k, x.slug)}">${esc(x.t)}</a> <span class="muted small">≈ ${fmtH(x.h)}</span></li>`).join("")}${left.length > 12 ? `<li class="muted small">+${left.length - 12} more</li>` : ""}</ul>` : `<p class="pace-ok">${icon("check")} Everything in week ${w.n} is done.</p>`}
+      </section>
+      <section class="panel" id="catch-up"><div class="panel-h"><h2>${cu.B ? "Falling behind: how to catch up" : "Backlog"}</h2>${infoTip("How the catch-up plan is worked out", `<p>Each week is planned at about 20 hours (the plan's weekly budget); review weeks are buffers, counted at half. An open item's hours are its share of its week's budget, by size (videos by their length).</p><p>The backlog is cleared, oldest week first, in the hours the current week leaves free and then in each later week's spare hours: your weekly hours minus that week's own need.</p><p>Inside a week: math problems, assignments, self-checks and exit tests first; then projects and goals; videos last (watch at 1.5× or skip what you already know).</p>`)}</div>
+        <label class="rp-h">Hours I can study per week <input type="number" id="rp-hours" min="5" max="40" step="0.5" value="${H}"></label>
+        ${!cu.B ? `<p class="pace-ok">${icon("check")} No past week is unfinished. Keep going: finish this week's core items by Sunday and review your flashcards daily.</p>` : `
+          <p>${plural(cu.items.length, "item")} from ${behindWeeks.map(({ kk, l }) => `<a href="#/report/${kk}">week ${W[kk].n}</a> (${l.length})`).join(", ")}, about <b>${fmtH(cu.B)}</b>.</p>
+          <ul class="rp-plan">
+            ${isCur ? `<li>This week still needs about ${fmtH(cu.curLeft)} of its own${cu.daysLeft ? `, with ${plural(cu.daysLeft, "day")} to Sunday` : ""}.</li>` : ""}
+            <li>${cu.clearK ? `At ${H} h a week the backlog is gone by <b>week ${W[cu.clearK].n}</b> (${fmtDay(W[cu.clearK].end)})${W[cu.clearK].review ? ", a review week" : ""}.` : `At ${H} h a week the backlog doesn't clear before the plan ends: every week already uses its hours.`}${H <= 20 ? ` At ${H} hours a week every regular week is full, so only the review weeks (buffers) have time spare.` : ""}</li>
+            ${cu.opts.filter((o) => o.k && o.k !== cu.clearK).map((o) => `<li>Add ${o.e} h a week (about ${Math.round((o.e * 60) / 7)} min a day): gone by week ${W[o.k].n} (${fmtDay(W[o.k].end)}).</li>`).join("")}
+            <li>${pc.behind.length >= 2 ? "The plan's rule when 2+ weeks behind: cut breadth, not depth. In this order: week 24's build (watch only), week 39 (watch only), then applied-track assignments your target labs don't test. Never cut the math problems or the GPT-2 (week 18), DPO (29), GRPO (32–34) and FlashAttention (38) replications." : "The plan's rule when 1 week behind: use the unit's review week, and drop Stretch items, project Levels 2 and 3, and Deepen videos."}</li>
+            ${cu.nextReview ? `<li>Your next buffer: <a href="${learnHref(cu.nextReview)}">week ${W[cu.nextReview].n}</a>, a review week (${esc(W[cu.nextReview].dates)}).</li>` : ""}
+            <li>Do not redo everything. Keep up with flashcards (15 min a day) so older weeks stay fresh while you catch up.</li>
+          </ul>
+          <h3>Do these first</h3>
+          <ol class="rp-left">${cu.items.slice(0, 10).map((x) => `<li><a href="${learnHref(x.k, x.slug)}">${esc(x.t)}</a> <span class="muted small">· week ${W[x.k].n} · ≈ ${fmtH(x.h)}</span></li>`).join("")}</ol>
+          ${cu.items.length > 10 ? `<p class="small muted">+${cu.items.length - 10} more, in the same order. <a href="#/s/schedule">The plan's rules for falling behind</a></p>` : `<p class="small muted"><a href="#/s/schedule">The plan's rules for falling behind</a></p>`}`}
+      </section>
+      <section class="panel"><h2>This week's habits</h2>${habitsBlock(k)}</section>`;
+  };
+
+  /* Weekly habits: drills, the assignment, the journal and flashcards. The Today page and the report show them;
+   * a reminder pops up at most once a day when one is falling behind (Settings → Breaks and reminders). */
+  function habits(k) {
+    const w = W[k], act = weekActivity(k), t = todayStr(), dow = (parseD(t).getDay() + 6) % 7; // 0 = Monday
+    const goalDr = +Store.setting("rem.drills", 2) || 2;
+    const asg = [w.assignment, w.track, w.track2].filter(Boolean).map(findAssign).filter(Boolean);
+    const asgDone = asg.filter((a) => Store.isChecked("a:" + a.id + ":done")).length;
+    const dc = dueCards();
+    return [
+      { id: "drills", ic: "clock", t: "ML drills", st: `${Math.min(act.drills, goalDr)} of ${goalDr} this week`, ok: act.drills >= goalDr, late: dow >= 2 && act.drills < Math.min(goalDr, Math.ceil(((dow + 1) * goalDr) / 7)), href: "#/drills", nudge: `${plural(Math.max(0, goalDr - act.drills), "drill")} to go this week` },
+      { id: "asg", ic: "code", t: "Assignment", st: asg.length ? `${asgDone} of ${asg.length} done · due ${fmtDay(w.end)}` : "none this week", ok: !asg.length || asgDone === asg.length, late: dow >= 4 && asg.length > asgDone, href: asg.length ? learnHref(k, "asg") : "#/assignments", nudge: asg.length ? `“${asg.find((a) => !Store.isChecked("a:" + a.id + ":done"))?.title || ""}” is due ${fmtDay(w.end)}` : "" },
+      { id: "journal", ic: "pen", t: "Journal", st: act.journal ? "written this week" : "not written yet", ok: act.journal, late: dow >= 5 && !act.journal, href: "#/journal/" + isoWeekKey(w.start), nudge: "write this week's journal (10 minutes: what you learned, predictions vs results)" },
+      { id: "cards", ic: "cards", t: "Flashcards", st: dc.due.length + dc.fresh.length ? `${dc.due.length + dc.fresh.length} to review today` : "all caught up today", ok: !(dc.due.length + dc.fresh.length), late: dc.due.length >= 20, href: "#/flashcards", nudge: `${plural(dc.due.length, "card")} due for review` },
+    ];
+  }
+  function habitsBlock(k) {
+    return `<ul class="habits">${habits(k).map((h) => `<li class="${h.ok ? "ok" : h.late ? "late" : ""}"><a class="hb" href="${h.href}">${icon(h.ok ? "check" : h.ic)}<span><b>${h.t}</b><span>${esc(h.st)}</span></span></a></li>`).join("")}</ul>`;
+  }
+
+  /* A short, factual summary of where you stand; the AI tutor adds it to its instructions. */
+  function snapshot() {
+    const t = todayStr(), ph = currentPhase(), k = currentKey(), L = [`Today: ${fmtDate(t)}.`];
+    if (ph.kind === "before" || ph.kind === "setup") L.push(`Week 1 starts ${fmtDayY(P.meta.start)} (in ${plural(ph.startDays, "day")}).${ph.kind === "setup" ? " This is the optional setup week." : ""}`);
+    if (ph.kind === "after") L.push(`All ${NWEEKS} weeks are over.`);
+    if (k !== "0") {
+      const w = W[k], wp = weekProg(k), it = resumeItem(k), left = daysBetween(t, w.end), pc = pace();
+      L.push(`Current week: ${w.n} of ${NWEEKS}, "${w.title}" (unit ${w.u}: ${modTitle(w.u)}${w.review ? "; a review week" : ""}), due ${fmtDay(w.end)} (${left >= 0 ? plural(left, "day") + " left" : plural(-left, "day") + " overdue"}). Done: ${wp.done} of ${wp.total} items. Next step: ${itemLabel(it)} → ${learnHref(k, it.slug)}.`);
+      L.push(`Whole course: ${pc.done}% done; the calendar expects ${pc.exp}% by today.`);
+      if (pc.behind.length) { const cu = catchUp(+Store.setting("rep.hours", 20) || 20); L.push(`Behind: ${plural(pc.behind.length, "past week")} unfinished (${pc.behind.slice(0, 8).map((kk) => "week " + W[kk].n).join(", ")}${pc.behind.length > 8 ? ", …" : ""}), backlog ≈ ${fmtH(cu.B)}. Oldest open items: ${cu.items.slice(0, 4).map((x) => `${x.t} (week ${W[x.k].n})`).join("; ")}. Details: #/report.`); }
+      else L.push("No past week is unfinished.");
+      const hb = habits(k);
+      L.push("This week's habits: " + hb.map((h) => `${h.t}: ${h.st}`).join("; ") + ".");
+      const a = weekActivity(k);
+      if (a.mins) L.push(`Active on the site this week: ${hm(a.mins)}.`);
+    }
+    return L.join("\n");
+  }
+
+  /* ---- study clock + break reminder */
+  let brkTimer = 0;
+  function initStudyClock() {
+    let lastInput = Date.now(), streak = 0, idle = 0;
+    const seen = () => { lastInput = Date.now(); };
+    ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"].forEach((ev) => window.addEventListener(ev, seen, { passive: true, capture: true }));
+    setInterval(() => {
+      const now = Date.now(), ae = document.activeElement, vid = ae && ae.tagName === "IFRAME";
+      const active = document.visibilityState === "visible" && (now - lastInput < 180000 || (vid && now - lastInput < 1800000));
+      if (active) { Store.addTime(30); streak += 30; idle = 0; } else { idle += 30; if (idle >= 300) streak = 0; }
+      if (Store.setting("brk.on", true) && streak >= (+Store.setting("brk.min", 50) || 50) * 60 && now >= (+Store.setting("brk.snooze", 0) || 0) && !$("#brk:not([hidden])")) { showBreak(Math.round(streak / 60)); streak = 0; }
+    }, 30000);
+    // the daily nudge about habits, a few seconds after the first page of the day
+    setTimeout(dailyNudge, 4000);
+  }
+  function showBreak(mins) {
+    const b = $("#brk");
+    b.innerHTML = `<div class="brk-h">${icon("coffee")}<h2 id="brk-h">Time for a short break</h2><button class="icon-btn" data-brk="close" aria-label="Close">${icon("x")}</button></div>
+      <p>You've been studying for <b>${plural(mins, "minute")}</b>. Stand up, drink some water, and look at something far away for 20 seconds. Five to ten minutes is enough: memory consolidates while you rest.</p>
+      <div class="btn-row"><button class="btn primary sm" data-brk="take">Start a 5-minute break</button><button class="btn ghost sm" data-brk="snooze">In 15 minutes</button><button class="btn ghost sm" data-brk="off">Turn off</button></div>`;
+    b.hidden = false;
+    notify("Time for a short break", `You've been studying for ${plural(mins, "minute")}. Stand up, water, look far away.`);
+  }
+  function breakAct(a) {
+    const b = $("#brk");
+    clearInterval(brkTimer);
+    if (a === "take") {
+      const end = Date.now() + 5 * 60000;
+      const tick = () => {
+        const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+        if (!s) { clearInterval(brkTimer); b.innerHTML = `<div class="brk-h">${icon("check")}<h2 id="brk-h">Break's over</h2><button class="icon-btn" data-brk="close" aria-label="Close">${icon("x")}</button></div><p>Welcome back. Pick up where you left off.</p>`; notify("Break's over", "Welcome back."); setTimeout(() => { b.hidden = true; }, 15000); return; }
+        const tEl = $("#brk-t"); if (tEl) tEl.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      };
+      b.innerHTML = `<div class="brk-h">${icon("coffee")}<h2 id="brk-h">On a break</h2><button class="icon-btn" data-brk="close" aria-label="Close">${icon("x")}</button></div><p class="brk-t" id="brk-t" aria-live="off">5:00</p><p class="small muted">Step away from the screen. This window will say when the time is up.</p><div class="btn-row"><button class="btn ghost sm" data-brk="close">I'm back</button></div>`;
+      brkTimer = setInterval(tick, 1000);
+      Store.setSetting("brk.snooze", end);
+      return;
+    }
+    if (a === "snooze") Store.setSetting("brk.snooze", Date.now() + 15 * 60000);
+    if (a === "off") { Store.setSetting("brk.on", false); toast(`Break reminders are off. <a href="#/settings/reminders">Turn them back on in Settings</a>.`); }
+    b.hidden = true;
+  }
+
+  /* ---- reminders: an in-app nudge at most once a day, optional browser notifications, a calendar file */
+  function notify(title, body) {
+    if (!Store.setting("rem.notify", false) || !("Notification" in window) || Notification.permission !== "granted") return;
+    try { new Notification(title, { body, tag: "re-plan" }); } catch (e) { /* some browsers only allow notifications from a service worker */ }
+  }
+  function toast(html, ms) {
+    const el = $("#toast");
+    el.innerHTML = `<div class="toast-b">${html}</div><button class="icon-btn" data-toast-close aria-label="Dismiss">${icon("x")}</button>`;
+    el.hidden = false;
+    clearTimeout(el._t);
+    if (ms) el._t = setTimeout(() => { el.hidden = true; }, ms);
+  }
+  function dailyNudge() {
+    const t = todayStr(), k = currentKey();
+    if (!Store.setting("rem.on", true) || currentPhase().kind !== "week" || Store.setting("rem.last", "") === Store.today()) return;
+    const late = habits(k).filter((h) => h.late && h.nudge);
+    const pc = pace();
+    const lines = late.map((h) => `<li><a href="${h.href}">${esc(h.t)}</a>: ${esc(h.nudge)}</li>`);
+    if (pc.behind.length) lines.push(`<li><a href="#/report">Weekly report</a>: ${plural(pc.behind.length, "past week")} unfinished; see the catch-up plan</li>`);
+    if (!lines.length) return;
+    Store.setSetting("rem.last", Store.today());
+    toast(`<b>${icon("bell")} This week</b><ul>${lines.join("")}</ul>`);
+    notify("This week in your plan", late.map((h) => h.t + ": " + h.nudge).concat(pc.behind.length ? ["Weekly report: you're behind; see the catch-up plan"] : []).join(" · "));
+  }
+  // A calendar file (.ics) with weekly study reminders until the plan ends; any calendar app can import it.
+  function icsFile() {
+    const site = /^https?:/.test(location.protocol) ? location.href.split("#")[0] : "https://codexai7589.github.io/plan-web/";
+    const d8 = (s) => s.replace(/-/g, "");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const until = d8(LAST.end) + "T235959";
+    const esc2 = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+    const fold = (line) => { const out = []; let s = line; while (s.length > 74) { out.push(s.slice(0, 74)); s = " " + s.slice(74); } out.push(s); return out.join("\r\n"); };
+    const day = (dow) => PlanDates.addDays(P.meta.start, dow); // P.meta.start is a Monday; dow 0 = Monday
+    const ev = (uid, dow, hhmm, mins, by, title, desc, path) => [
+      "BEGIN:VEVENT", "UID:" + uid + "-" + d8(P.meta.start) + "@re-plan", "DTSTAMP:" + stamp,
+      "DTSTART:" + d8(day(dow)) + "T" + hhmm + "00", "DURATION:PT" + mins + "M",
+      "RRULE:FREQ=WEEKLY;BYDAY=" + by + ";UNTIL=" + until, "SUMMARY:" + esc2(title), "DESCRIPTION:" + esc2(desc + "\n" + site + path), "URL:" + site + path,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc2(title), "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT"];
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//RE Plan//Study reminders//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:RE Plan reminders",
+      ...ev("drills", 1, "1900", 45, "TU,TH", "ML coding drill (45 min)", "One timed drill from the Drills page: from scratch, no notes.", "#/drills"),
+      ...ev("assignment", 5, "1000", 30, "SA", "Assignment check-in", "Is this week's assignment done and its tests green? It's due Sunday.", "#/learn"),
+      ...ev("journal", 6, "1800", 30, "SU", "Weekly journal + report", "Write the week's journal (what you learned, predictions vs results), then read the weekly report and plan next week.", "#/report"),
+      ...ev("cards", 0, "0800", 15, "MO,TU,WE,TH,FR,SA,SU", "Flashcards (15 min)", "Review today's due cards.", "#/flashcards"),
+      "END:VCALENDAR"];
+    return lines.map(fold).join("\r\n") + "\r\n";
+  }
+
   /* ---- journal */
   pages.journal = function (key) {
     const t = todayStr();
@@ -2056,6 +2494,20 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       </tbody></table>`;
   }
 
+  /* Settings → Breaks and reminders (#/settings/reminders) */
+  function remindersPanel() {
+    const on = (k, d) => (Store.setting(k, d) ? " checked" : "");
+    const bm = +Store.setting("brk.min", 50) || 50, perm = "Notification" in window ? Notification.permission : "unsupported";
+    return `<section class="panel set-rem" id="reminders"><div class="panel-h"><h3>Breaks and reminders</h3>${infoTip("How breaks and reminders work", `<p><b>Break pop-up.</b> The site counts the minutes this tab is open and in use (you clicked, typed or scrolled in the last 3 minutes, or a video is playing). After the time you pick, a small window in the bottom-left corner suggests a 5-minute break. Five minutes of rest after ~50 minutes of focus keeps attention and memory up.</p><p><b>Daily nudge.</b> Once a day, when you open the site, a note lists this week's habits that are falling behind: drills, the assignment, the journal, flashcards; and the backlog, if any.</p><p><b>Calendar file.</b> The .ics file adds repeating events to Google Calendar, Apple Calendar or Outlook (File → Import): drills Tue + Thu 19:00, an assignment check Sat 10:00, journal + weekly report Sun 18:00, flashcards daily 08:00, each with an alert 10 minutes before, until the plan ends. Edit the times in your calendar app.</p><p>Nothing leaves this browser.</p>`)}</div>
+      <label class="cs-inline"><input type="checkbox" id="rem-brk"${on("brk.on", true)}> <span>Suggest a short break when I've studied without one for a while</span></label>
+      <div class="rem-row"><label for="rem-brk-min">Break after</label><select id="rem-brk-min">${[25, 50, 90].map((m) => `<option value="${m}"${m === bm ? " selected" : ""}>${m} minutes${m === 25 ? " (Pomodoro)" : m === 50 ? " (recommended)" : ""}</option>`).join("")}</select><button class="btn ghost sm" id="rem-brk-try">Show me the pop-up</button></div>
+      <label class="cs-inline"><input type="checkbox" id="rem-on"${on("rem.on", true)}> <span>Remind me once a day about this week's drills, assignment, journal and flashcards</span></label>
+      <div class="rem-row"><label for="rem-drills">Drills per week</label><input type="number" id="rem-drills" min="1" max="7" step="1" value="${+Store.setting("rem.drills", 2) || 2}"><span class="small muted">timed coding drills or design practices</span></div>
+      <label class="cs-inline"><input type="checkbox" id="rem-notify"${Store.setting("rem.notify", false) && perm === "granted" ? " checked" : ""}${perm === "unsupported" || perm === "denied" ? " disabled" : ""}> <span>Also show them as browser notifications${perm === "denied" ? " (blocked in this browser's site settings)" : perm === "unsupported" ? " (not supported in this browser)" : " (the browser asks once)"}</span></label>
+      <div class="btn-row"><button class="btn ghost" id="rem-ics">${icon("cal")} Download calendar reminders (.ics)</button><a class="btn ghost" href="#/report">${icon("chart")} This week's report</a></div>
+    </section>`;
+  }
+
   pages.settings = function () {
     setContext("Settings", "");
     return `<section class="page-head"><div class="eyebrow">Settings</div><h1>Settings and data</h1></section>
@@ -2068,7 +2520,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <div id="st-start-prev" aria-live="polite">${startPreview(P.meta.start)}</div></section>
       <section class="panel"><h3>Date</h3><p class="small">Preview the site on a different day (e.g. ${PlanDates.addDays(P.meta.start, 65)}) to see the due dates and the pace bar move. Leave empty for today.</p>
         <div class="btn-row"><input type="date" id="st-date" aria-label="Preview date" value="${esc(Store.setting("simDate", ""))}"> <button class="btn ghost" id="st-date-clear">Use today</button></div></section>
-      <section class="panel"><h3>AI Tutor</h3><p class="small">Open the AI Tutor (bottom right, or Ctrl+/) → ⚙ to choose a provider. Free options: Google Gemini's free tier, or Ollama running locally.</p><button class="btn primary" id="st-tutor">Open tutor</button></section>
+      ${remindersPanel()}
+      <section class="panel"><h3>AI Tutor</h3><p class="small">Open the AI Tutor (bottom right, or Ctrl+/) → ⚙ to choose a provider and paste your own API key. NVIDIA Nemotron 3 Ultra (550B) has a free key at build.nvidia.com and runs through the small helper in <code>start.sh</code> / <code>start.bat</code>; the ⚙ panel lists the steps. Other free options: Google Gemini's free tier, or Ollama running locally. Keys stay in this browser and are never exported.</p><button class="btn primary" id="st-tutor">Open tutor</button></section>
       <section class="panel"><h3>About</h3><p class="small">Static site, no build step, no tracking. The course lives in <code>assets/js/data/</code>: <code>course.js</code> (videos, readings and concepts per week), <code>library.js</code> (video titles), <code>months.js</code> (the 78 dated weeks in 12 units), <code>assignments.js</code>, <code>projects.js</code>, <code>dsa.js</code>. Push to GitHub and the Deploy workflow publishes it.</p></section>`;
   };
 
@@ -2156,7 +2609,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     { h: "Practice", items: PRACTICE },
     { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"]] },
     { h: "Career", items: [["s/interview", "#/s/interview", secTitle("interview"), "mic"], ["applications", "#/applications", "Applications", "briefcase"], ["flagship", "#/flagship", "Flagship and spike", "star"], ["s/masters", "#/s/masters", secTitle("masters"), "cap"]] },
-    { h: "Track", items: [["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Journal", "pen"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
+    { h: "Track", items: [["report", "#/report", "Weekly report", "cal"], ["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Journal", "pen"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
     { h: "The plan", fold: true, items: ["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map((id) => ["s/" + id, "#/s/" + id, secTitle(id)]) },
   ];
   const brand = () => `<a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>${P.meta.start.slice(0, 4)}–${LAST.end.slice(2, 4)}</span></span></a>`;
@@ -2168,6 +2621,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       ${brand()}
       <button class="tb-search" data-search aria-haspopup="dialog" aria-keyshortcuts="${isMac ? "Meta+K" : "Control+K"} /">${icon("search")}<span class="tb-sl">Search weeks, videos, topics…</span><span class="tb-ss">Search</span><kbd>${isMac ? "⌘" : "Ctrl"} K</kbd></button>
       <span class="grow"></span>
+      <button class="icon-btn tb-cards" data-qreview aria-label="Quick flashcard review" title="Flashcards: quick review from any page">${icon("cards")}<span class="tb-badge" data-fc-badge hidden></span></button>
       <button class="icon-btn" data-theme-toggle aria-label="Switch to ${dark ? "light" : "dark"} mode" title="Light / dark">${icon(dark ? "sun" : "moon")}</button>
     </div>`;
   }
@@ -2196,7 +2650,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <a class="btn sm sn-wk-go" href="${learnHref(k, it.slug)}" aria-label="Continue: ${esc(itemLabel(it))}">${icon(it.t === "video" ? "play" : "chevR")} Continue</a>`;
     }
     const dc = dueCards(), n = dc.due.length + dc.fresh.length;
-    $$("[data-fc-badge]").forEach((b) => { b.hidden = !n; b.innerHTML = `${n}<span class="sr-only"> due</span>`; });
+    $$("[data-fc-badge]").forEach((b) => { b.hidden = !n; b.innerHTML = `${n}<span class="sr-only"> ${n === 1 ? "card" : "cards"} to review</span>`; });
   }
 
   function tabbar() {
@@ -2224,7 +2678,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   /* the side menu as a drawer (narrow screens, and lesson pages below 1600px) */
   let menuFrom = null;
-  const BEHIND_MENU = ["#top", "#main", "#tabbar", "#lessonbar", "#chat-fab", ".skip"];
+  const BEHIND_MENU = ["#top", "#main", "#tabbar", "#lessonbar", "#chat-fab", ".popstack", ".skip"];
   function openMenu(from) {
     const sn = $("#sidenav");
     if (getComputedStyle(sn).position !== "fixed") { const a = $("[aria-current]", sn) || $(".sn-a", sn); if (a) a.focus(); return; }
@@ -2271,7 +2725,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         const cs = cardsOf(n);
         return `<li class="note-i" id="n-${esc(n.id)}"><div class="note-t">${icon("doc")}${noteLink(n)}</div>
           <div class="topic-chips">${n.topics.map(topicOf).filter(Boolean).map((t) => `<a class="chip sm" href="#/topics/${t.id}">${esc(t.t)}</a>`).join("")}</div>
-          ${cs.length ? `<details class="note-cards"><summary>${plural(cs.length, "flashcard")}</summary><ul>${cs.map((c) => `<li>${inl(c.q)} <span class="muted small">· ${esc(c.d)}</span></li>`).join("")}</ul></details>` : ""}</li>`;
+          ${cs.length ? `<details class="note-cards"><summary>${plural(cs.length, "flashcard")}, with answers</summary><div class="note-cl">${cs.map((c) => fbCard(c, { notes: false, week: true })).join("")}</div></details>` : ""}</li>`;
       }).join("")}</ul></section>`).join("")}`;
   };
 
@@ -2462,7 +2916,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       Store.setSetting("fcCo", T1BY[fc] ? fc : "");
       location.replace("#/flashback/" + fn); return;
     }
-    if (p === "flashcards" && arg) { // #/flashcards/<deck> opens the page on that deck
+    if (p === "flashcards" && arg && !/^browse(\/\d+)?$/.test(arg)) { // #/flashcards/<deck> opens the page on that deck; #/flashcards/browse[/<week>] browses
       const [fa, fb] = arg.split("/"); // #/flashcards/co/<company>, /week/<n>, /dom/<ml|sw>:<domain> set a filter
       if (fa === "co" || fa === "week" || fa === "dom") {
         if (fa === "co") Store.setSetting("fcCo", T1BY[fb] ? fb : "");
@@ -2497,7 +2951,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "design": html = pages.design(arg); break;
         case "flashback": html = pages.flashback(arg); break;
         case "drills": html = pages.drills(arg); break;
-        case "flashcards": html = pages.flashcards(); break;
+        case "flashcards": html = pages.flashcards(arg ? "browse" : ""); break;
         case "notes": html = NOTES.length ? pages.notes() : notFound(); break;
         case "library": html = pages.library(); break;
         case "depth": html = pages.depth(arg); break;
@@ -2507,6 +2961,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "flagship": html = pages.flagship(); break;
         case "scorecard": html = pages.scorecard(); break;
         case "journal": html = pages.journal(arg); break;
+        case "report": html = pages.report(arg); break;
         case "settings": html = pages.settings(); break;
         case "practice": html = pages.practice(); break;
         default: html = notFound();
@@ -2539,7 +2994,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     lastHash = location.hash;
     if (p === "skills" && arg) { const el = document.getElementById(arg.startsWith("a-") ? arg : "s-" + arg); if (el) el.scrollIntoView({ block: "start" }); }
     if (p === "tier1") filterT1();
+    if (p === "flashcards" && arg) { fcbFilter(); const n = arg.split("/")[1], el = n && $("#fcb-w" + n); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }
     if (p === "dsa" && arg) { const el = document.getElementById("dsa-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/dsa/u3: unit 3's problems
+    if (p === "settings" && arg === "reminders") { const el = $("#reminders"); if (el) el.scrollIntoView({ block: "start" }); }
     if (p === "settings" && arg === "start") { const el = $("#start-date"); if (el) { el.scrollIntoView({ block: "start" }); $("#st-start").focus({ preventScroll: true }); } } // #/settings/start
     if (p === "notes" && arg) { const el = document.getElementById("n-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/notes/<id>: one note
     if ((p === "topics" || p === "drills" || p === "companies" || p === "depth") && arg) { // deep link to one topic, design drill, company, concept or area
@@ -2585,8 +3042,19 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "sp-add" && T1BY[t.value]) { const a = (Store.setting("spTargets", []) || []).filter((x) => x !== t.value); a.push(t.value); Store.setSetting("spTargets", a); rerender(); return; }
     if (t.id === "sp-gpu") { Store.setSetting("spGpu", t.value); rerender(); return; }
     if (["fc-co", "fc-dom", "fc-wk"].includes(t.id)) { Store.setSetting({ "fc-co": "fcCo", "fc-dom": "fcDom", "fc-wk": "fcWk" }[t.id], t.value); fcState.current = null; fcState.shown = false; rerender(); return; }
-    if (t.id === "fc-newday") { Store.setSetting("newPerDay", +t.value); return; }
+    if (t.id === "fc-newday") { Store.setSetting("newPerDay", Math.max(0, Math.min(100, Math.round(+t.value) || 0))); refreshSide(); return; }
+    if (t.id === "fcb-wk") { Store.setSetting("fbrWk", t.value); rerender(); return; }
     if (t.id === "jr-week") { location.hash = "#/journal/" + t.value; return; }
+    if (t.id === "rp-hours") { Store.setSetting("rep.hours", Math.max(5, Math.min(40, +t.value || 20))); rerender(); return; }
+    if (t.id === "rem-brk") { Store.setSetting("brk.on", t.checked); return; }
+    if (t.id === "rem-brk-min") { Store.setSetting("brk.min", +t.value || 50); return; }
+    if (t.id === "rem-on") { Store.setSetting("rem.on", t.checked); return; }
+    if (t.id === "rem-drills") { Store.setSetting("rem.drills", Math.max(1, Math.min(7, Math.round(+t.value) || 2))); return; }
+    if (t.id === "rem-notify") {
+      if (!t.checked || !("Notification" in window)) { Store.setSetting("rem.notify", false); return; }
+      Promise.resolve(Notification.requestPermission()).then((perm) => { Store.setSetting("rem.notify", perm === "granted"); rerender(); });
+      return;
+    }
     if (t.id === "st-date") { Store.setSetting("simDate", t.value); return; }
     if (["lib-ch", "lib-st", "lib-core"].includes(t.id)) { filterLibrary(); return; }
     if (t.id === "st-import") {
@@ -2602,6 +3070,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.dataset.journal) { Store.setJournal(t.dataset.journal, t.value); const p = $("#jr-prev"); if (p) p.innerHTML = MD.render(t.value); }
     if (t.id === "lib-q") filterLibrary();
     if (t.id === "t1-q") filterT1();
+    if (t.id === "fcb-q") fcbFilter();
   });
 
   function download(name, text, type) {
@@ -2612,12 +3081,25 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   }
 
   document.addEventListener("click", (e) => {
+    // one info tip open at a time; a click elsewhere closes it
+    const tip = e.target.closest("details.itip");
+    $$("details.itip[open]").forEach((x) => { if (x !== tip) x.open = false; });
+    const qb = e.target.closest("[data-qreview]");
+    if (qb) { e.preventDefault(); openQuick(qb, qb.dataset.qreview); return; }
+    const fo = e.target.closest("[data-fcb-open]");
+    if (fo) { $$(".fcb-week:not([hidden])").forEach((g) => (g.open = fo.dataset.fcbOpen === "1")); return; }
     if (e.target.closest("[data-skip]")) { e.preventDefault(); const m = $("#main"); m.focus(); m.scrollIntoView(); return; }
     const play = e.target.closest("[data-play]");
     if (play && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); openVideo(play.dataset.play); return; }
     const t = e.target.closest("button, a, label, [data-vm-close], [data-menu-close], .ol-scrim");
     if (!t) return;
     const ds = t.dataset;
+    if (ds.brk) { breakAct(ds.brk); return; }
+    if (ds.toastClose !== undefined) { $("#toast").hidden = true; return; }
+    if (t.tagName === "A" && t.closest("#toast")) $("#toast").hidden = true; // follow the link, close the note
+    if (t.id === "rp-dl" && lastReport) { download(`week-${lastReport.n}-report.md`, lastReport.md, "text/markdown"); return; }
+    if (t.id === "rem-ics") { download("re-plan-reminders.ics", icsFile(), "text/calendar"); return; }
+    if (t.id === "rem-brk-try") { showBreak(+Store.setting("brk.min", 50) || 50); return; }
     if (ds.vmClose !== undefined) { if (t.tagName !== "A") e.preventDefault(); closeVideo(); return; }
     if (ds.ask !== undefined) { e.preventDefault(); Tutor.ask(ds.ask, ds.mode); return; }
     if (ds.tf) { const box = $("#topics"); if (box) box.dataset.f = ds.tf; $$("[data-tf]").forEach((b) => { b.classList.toggle("on", b === t); b.setAttribute("aria-pressed", b === t); }); return; }
@@ -2656,7 +3138,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "fc-add") {
       const q = $("#fc-new-q").value.trim(), a = $("#fc-new-a").value.trim(), d = $("#fc-new-d").value.trim() || "DL";
       if (!q || !a) return;
-      Store.addCustomCard({ id: "u" + Date.now(), d, q, a, w: curWeekN() }); rerender(); return;
+      Store.addCustomCard({ id: "u" + Date.now(), d, q, a, w: +t.dataset.w || curWeekN() }); rerender(); return;
     }
     if (ds.delcard) { Store.removeCustomCard(ds.delcard); rerender(); return; }
     if (ds.sprm) { Store.setSetting("spTargets", (Store.setting("spTargets", []) || []).filter((x) => x !== ds.sprm)); rerender(); return; }
@@ -2684,7 +3166,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       const el = t.closest(".timer"); const tm = timers[el.dataset.timer]; const sec = elapsed(tm);
       if (sec < 5) return;
       const id = el.dataset.record; const s = Store.drill(id);
-      Store.setDrill(id, { attempts: (s.attempts || 0) + 1, best: s.best ? Math.min(s.best, sec) : sec, last: sec });
+      Store.setDrill(id, { attempts: (s.attempts || 0) + 1, best: s.best ? Math.min(s.best, sec) : sec, last: sec, log: [...(s.log || []), Store.today()].slice(-100) });
       tm.start = null; tm.elapsed = 0; rerender(); return;
     }
     if (t.tagName === "A" && t.getAttribute("href") === location.hash && !t.target && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); route(); }
@@ -2704,12 +3186,14 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
     if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openPalette(); return; }
     if (e.key === "Escape") {
-      if ($("#palette").open) return; // the search closes itself
+      if ($("#palette").open || $("#qreview").open) return; // the dialogs close themselves
+      const tips = $$("details.itip[open]");
+      if (tips.length) { tips.forEach((x) => (x.open = false)); const sm = $("summary", tips[0]); if (sm) sm.focus(); return; }
       if (!$("#vmodal").hidden) { closeVideo(); return; }
       if (document.body.classList.contains("nav-open")) { closeMenu(true); return; }
       if (document.body.classList.contains("ol-open")) { toggleOutline(false); return; }
     }
-    if (location.hash.startsWith("#/flashcards") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    if (location.hash === "#/flashcards" && !$("#qreview").open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
       if (e.key === " " && !fcState.shown && fcState.current) { e.preventDefault(); fcState.shown = true; rerender(); }
       else if (fcState.shown && ["1", "2", "3", "4"].includes(e.key)) { gradeCard(fcState.current, [0, 3, 4, 5][+e.key - 1]); fcState.current = null; fcState.shown = false; rerender(); }
     }
@@ -2721,6 +3205,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     $$("[data-theme-toggle]").forEach((b) => { b.innerHTML = icon(th === "dark" ? "sun" : "moon"); b.setAttribute("aria-label", `Switch to ${th === "dark" ? "light" : "dark"} mode`); });
   }
 
+  // for the AI tutor (chat.js): your progress in words, the (i) tips, the current week, a refresh after it adds a card
+  window.App = { snapshot, infoTip, weekN: curWeekN, refresh: refreshSide };
+
   document.addEventListener("DOMContentLoaded", () => {
     document.documentElement.dataset.theme = Store.setting("theme", "light");
     migrate();
@@ -2728,6 +3215,19 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     $("#sidenav").innerHTML = sidebar();
     $("#tabbar").innerHTML = tabbar();
     initPalette();
+    initQuick();
+    // keep an open info tip inside the window
+    document.addEventListener("toggle", (e) => {
+      const d = e.target;
+      if (!(d instanceof HTMLDetailsElement) || !d.classList.contains("itip") || !d.open) return;
+      const b = $(".itip-b", d); b.style.left = ""; b.classList.remove("up");
+      if (getComputedStyle(b).position !== "absolute") return;
+      const r = b.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 12);
+      if (over > 0) b.style.left = Math.max(-8 - over, -r.left + 12 - 8) + "px";
+      // no room below but room above: open upwards
+      const st = d.querySelector("summary").getBoundingClientRect().top;
+      if (r.bottom > window.innerHeight - 8 && st - r.height - 6 > 64) b.classList.add("up");
+    }, true);
     // a drawer left open when the window widens (the menu then sits beside the page)
     let rsz = 0;
     window.addEventListener("resize", () => {
@@ -2737,5 +3237,6 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     document.addEventListener("toggle", (e) => { if (e.target.open) markScroll(e.target); }, true); // a <details> opened: its tables can now scroll
     window.addEventListener("hashchange", route);
     route();
+    initStudyClock();
   });
 })();
