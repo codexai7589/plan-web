@@ -1,7 +1,8 @@
 /* App: hash router + page renderers. No framework, no build step.
  *
- * Layout: a top bar, then the page. The course player (#/learn/<week>/<item>) works like Coursera:
- * the course outline (units → weeks → items) on the left, the lesson on the right.
+ * Layout: a top bar (menu, brand, search, theme), a side menu with every destination (a drawer on narrow
+ * screens), then the page. Phones get a tab bar. The course player (#/learn/<week>/<item>) works like
+ * Coursera: the course outline (units → weeks → items) on the left, the lesson on the right.
  * Week keys: "0" = the optional setup week, "1"…"78" = the dated weeks of months.js (12 units).
  * Items: overview, math (math first), v/<YouTube ID>, read, asg / asg2 / asg3 (assignment, applied track,
  * second track), p/<project id>, dsa, exit (unit exit test, in the unit's last week), wrap (self-check + ship it).
@@ -46,6 +47,23 @@
     bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
     sigma: '<path d="M18 5H6.5l6 7-6 7H18"/>',
     warn: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+    home: '<path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
+    layers: '<path d="M12 3.5l9 5-9 5-9-5z"/><path d="M3 13.5l9 5 9-5"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
+    cards: '<rect x="3.5" y="7.5" width="13" height="13" rx="2"/><path d="M7.5 4h11a2 2 0 0 1 2 2v11"/>',
+    map: '<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
+    building: '<path d="M4.5 21V4.5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1V21M14.5 9.5h4a1 1 0 0 1 1 1V21M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+    chart: '<path d="M4 20.5h16.5M6.5 17v-5M11 17V7M15.5 17v-8M20 17V4.5"/>',
+    pen: '<path d="M4.5 19.5h4L19 9a2.1 2.1 0 0 0-3-3L5.5 16.5z"/><path d="M14 8l3 3"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7M3 12.5h18"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    sliders: '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    cap: '<path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3V11M21.5 9v5"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   };
   const icon = (n, cls) => `<svg class="ic${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 
@@ -72,8 +90,8 @@
     return t.getUTCFullYear() + "-W" + String(w).padStart(2, "0");
   }
 
-  function chk(id, label, cls) {
-    return `<label class="chk${cls ? " " + cls : ""}"><input type="checkbox" data-check="${esc(id)}" ${Store.isChecked(id) ? "checked" : ""}><span>${label}</span></label>`;
+  function chk(id, label, cls, name) {
+    return `<label class="chk${cls ? " " + cls : ""}"><input type="checkbox" data-check="${esc(id)}"${name ? ` aria-label="${esc(name)}"` : ""} ${Store.isChecked(id) ? "checked" : ""}><span>${label}</span></label>`;
   }
   function setContext(title, text) {
     window.CURRENT_CONTEXT = { title, text: String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+\n/g, "\n").replace(/[ \t]+/g, " ").trim() };
@@ -83,7 +101,7 @@
     return `<button class="btn ${cls || "ghost"} sm ask" data-ask="${esc(prompt)}" data-mode="${esc(mode || "tutor")}">${icon("spark")} ${esc(label)}</button>`;
   }
   function progressBar(p, label) {
-    return `<div class="pbar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><div style="width:${p}%"></div></div>${label ? `<div class="pbar-l">${label}</div>` : ""}`;
+    return `<div class="pbar" role="progressbar" aria-label="Progress" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><div style="width:${p}%"></div></div>${label ? `<div class="pbar-l">${label}</div>` : ""}`;
   }
   const ring = (p) => `<svg class="ring" viewBox="0 0 36 36" aria-label="${p}% complete"><circle cx="18" cy="18" r="15" class="ring-bg"/>${p > 0 ? `<circle cx="18" cy="18" r="15" class="ring-fg" stroke-dasharray="${(p * 0.9425).toFixed(1)} 94.25"/>` : ""}${p >= 100 ? '<path d="M12 18.5l4 4 8-8.5" class="ring-ck"/>' : ""}</svg>`;
   const ext = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
@@ -802,13 +820,16 @@
         <span class="st">${icon("check")}</span><span class="oi-ic">${icon(it.ic)}</span>
         <span class="oi-tx"><span class="oi-t">${it.pre ? `<b>${esc(it.pre)}:</b> ` : ""}${esc(it.short || it.title)}</span>${it.meta ? `<span class="oi-m">${esc(it.meta)}${it.t === "video" && it.ch ? " · " + esc(it.ch) : ""}</span>` : ""}</span></a></li>`;
     const html = items.map(li).join("");
-    return `<details class="ol-wk" ${isCur ? "open" : ""}><summary><span class="ol-wn">${k === "0" ? "Setup" : "Week " + w.n}${w.review ? " · R" : ""}</span><span class="ol-wt">${esc(w.title)}</span><span class="ol-wp" data-k="${k}">${wp.done}/${wp.total}</span></summary><ul class="ol-items">${html}</ul></details>`;
+    // the week's optional (Fix / Deepen) videos, folded: each has its own lesson page
+    const extra = WATCH[k].some((v) => v.opt) ? weekItems(k, true).filter((it) => it.opt) : [];
+    const ex = extra.length ? `<li class="ol-opt"><details${isCur && extra.some((it) => it.slug === curSlug) ? " open" : ""}><summary>${icon("plus")} Extra videos (optional) · ${extra.length}</summary><ul>${extra.map(li).join("")}</ul></details></li>` : "";
+    return `<details class="ol-wk" ${isCur ? "open" : ""}><summary><span class="ol-wn">${k === "0" ? "Setup" : "Week " + w.n}${w.review ? " · R" : ""}</span><span class="ol-wt">${esc(w.title)}</span><span class="ol-wp" data-k="${k}">${wp.done}/${wp.total}</span></summary><ul class="ol-items">${html}${ex}</ul></details>`;
   }
   function refreshOutline() {
     if (!$("#outline")) return;
     const cache = {};
     $$(".ol-item").forEach((a) => {
-      const k = a.dataset.k; const items = cache[k] || (cache[k] = weekItems(k));
+      const k = a.dataset.k; const items = cache[k] || (cache[k] = weekItems(k, true));
       const it = items.find((x) => x.slug === a.dataset.slug);
       if (it) a.classList.toggle("done", itemDone(k, it));
     });
@@ -824,6 +845,7 @@
       <nav class="crumbs" aria-label="Breadcrumb"><a href="#/course">Course</a> › ${k === "0" ? `<a href="${learnHref("0")}">Setup</a>` : `<a href="#/unit/${w.u}">Unit ${w.u}</a> › <a href="${learnHref(k)}">Week ${w.n}</a>`}${extra ? " › " + extra : ""}</nav></div>`;
   }
   let pagerK = null; // the week being shown: the pager names the week only when a link leaves it
+  let lessonNav = null; // the lesson's previous and next items, for the phone lesson bar
   function pager(prev, next) {
     const l = (x, dir) => x ? `<a class="pg pg-${dir}" href="${learnHref(x.k, x.it.slug)}"><span class="pg-d">${dir === "prev" ? icon("chevL") + " Previous" : "Next " + icon("chevR")}</span><span class="pg-t">${esc(itemLabel(x.it))}</span>${x.k !== pagerK ? `<span class="pg-w">${wkLabel(x.k)}</span>` : ""}</a>` : "<span></span>";
     return `<nav class="pager">${l(prev, "prev")}${l(next, "next")}</nav>`;
@@ -846,6 +868,7 @@
     const nb = neighbors(k, idx, items);
     const { prev, next } = it.opt ? { prev: { k, it: items[0] }, next: null } : nb;
     pagerK = k;
+    lessonNav = { prev, next };
     let body;
     switch (it.t) {
       case "math": body = lessonMath(k, prev, next); break;
@@ -1367,8 +1390,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <div class="panel-h"><h2>${esc(c.name)}</h2><span class="pill">${prog(c)}/${c.checklist.length} ready</span></div>
         <p class="small muted">${esc(c.roles)}</p>
         <p>${inl(c.summary)}</p>
-        <div class="tablewrap"><table class="co-rounds"><thead><tr><th>Round</th><th>What it tests</th><th>Prepare here</th></tr></thead><tbody>
-          ${c.rounds.map((r) => `<tr><td><strong>${esc(r.r)}</strong></td><td>${inl(r.what)}</td><td>${r.prep.map(([t, h]) => `<a class="chip" href="${esc(h)}">${esc(t)}</a>`).join(" ")}</td></tr>`).join("")}
+        <div class="tablewrap stack"><table class="co-rounds"><thead><tr><th>Round</th><th>What it tests</th><th>Prepare here</th></tr></thead><tbody>
+          ${c.rounds.map((r) => `<tr><td><strong>${esc(r.r)}</strong></td><td data-label="What it tests">${inl(r.what)}</td><td data-label="Prepare here">${r.prep.map(([t, h]) => `<a class="chip" href="${esc(h)}">${esc(t)}</a>`).join(" ")}</td></tr>`).join("")}
         </tbody></table></div>
         <h4>Interview topics to have ready</h4>
         <div class="topic-chips">${c.topics.map(topic).filter(Boolean).map((t) => `<a class="chip${Store.isChecked("tp:" + t.id) ? " done" : ""}" href="#/topics/${t.id}">${demandTag(t.demand)} ${esc(t.t)}</a>`).join("")}</div>
@@ -1443,7 +1466,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const watched = Object.keys(P.lib).filter((id) => Store.isChecked("y:" + id)).length;
     const row = (x) => { const L = lib(x.id); const d = Store.isChecked("y:" + x.id);
       return `<div class="lrow${d ? " done" : ""}" data-st="y:${esc(x.id)}" data-f="${esc((L[0] + " " + L[1] + " " + (x.k ? wkShort(x.k) : "")).toLowerCase())}" data-ch="${esc(L[1])}" data-opt="${x.opt ? 1 : 0}">
-        <input type="checkbox" title="Watched" aria-label="Watched" data-check="y:${esc(x.id)}" ${d ? "checked" : ""}>
+        <input type="checkbox" title="Watched" aria-label="Watched: ${esc(L[0])}" data-check="y:${esc(x.id)}" ${d ? "checked" : ""}>
         <a class="lr-t" href="${ytUrl(x.id)}" data-play="${esc(x.id)}">${esc(L[0])}</a>
         <span class="lr-m">${esc(L[1])}${L[2] ? " · " + dur(L[2]) : ""}</span>
         ${x.k ? `<a class="chip sm${x.opt ? " opt" : ""}" href="${learnHref(x.k, "v/" + x.id)}" title="${x.opt ? "Optional in" : "Core in"} ${wkLabel(x.k)}">${wkShort(x.k)}</a>` : ""}</div>`; };
@@ -1452,9 +1475,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     return `<section class="page-head"><div class="eyebrow">Library</div><h1>Video library</h1>
         <p class="lead">Every video in the course, ${watched}/${total} watched. Click a title to play it here; the week tag opens it inside the course. Looking for one concept? The <a href="#/depth">Depth library</a> groups the Fix and Deepen videos by concept.</p></section>
       <div class="panel filters">
-        <input id="lib-q" type="search" placeholder="Search titles, channels, weeks (e.g. “attention”, “Vizuara”, “W12”)…">
-        <select id="lib-ch"><option value="">All channels</option>${channels.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join("")}</select>
-        <select id="lib-st"><option value="">All</option><option value="todo">Not watched</option><option value="done">Watched</option></select>
+        <input id="lib-q" type="search" aria-label="Search the video library" placeholder="Search titles, channels, weeks (e.g. “attention”, “Vizuara”, “W12”)…">
+        <select id="lib-ch" aria-label="Channel"><option value="">All channels</option>${channels.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join("")}</select>
+        <select id="lib-st" aria-label="Watched or not"><option value="">All</option><option value="todo">Not watched</option><option value="done">Watched</option></select>
         <label class="inline"><input type="checkbox" id="lib-core"> Core only</label>
       </div>
       ${groups.map((g) => `<details class="panel lgroup" ${g.closed ? "" : "open"}><summary><b>${esc(g.title)}</b> <span class="muted small">${g.ids.length}</span></summary><div class="lrows">${g.ids.map(row).join("")}</div></details>`).join("")}
@@ -1505,7 +1528,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <form id="app-form" class="appform">
           <input name="company" placeholder="Company" required><input name="role" placeholder="Role"><input name="loc" placeholder="Location">
           <input name="link" placeholder="Posting URL"><input name="referral" placeholder="Referral (who)">
-          <select name="stage">${STAGES.map((s) => `<option>${s}</option>`).join("")}</select>
+          <select name="stage" aria-label="Stage">${STAGES.map((s) => `<option>${s}</option>`).join("")}</select>
           <input name="next" placeholder="Next step / date"><button class="btn primary">Add</button></form>
         <div class="tablewrap"><table><thead><tr><th>Company</th><th>Role</th><th>Location</th><th>Referral</th><th>Stage</th><th>Next</th><th></th></tr></thead><tbody>
         ${apps.map((a, i) => `<tr><td>${a.link ? ext(a.link, esc(a.company)) : esc(a.company)}</td><td>${esc(a.role)}</td><td>${esc(a.loc)}</td><td>${esc(a.referral)}</td>
@@ -1555,7 +1578,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         const posts = wks.filter((kk) => Store.isChecked("wk:" + kk + ":shipped")).length;
         const qs = wks.flatMap((kk) => W[kk].chk.map((_, i) => Store.getText(`sc:${kk}:${i}`)));
         return `<tr><td><a href="#/unit/${n}">U${n}</a></td><td class="muted">${unitSpan(n).replace("Weeks ", "")}</td><td>${chk("sc:u" + n + ":repo", esc(s.repo))}</td><td>${s.paper === "—" ? "—" : chk("sc:u" + n + ":paper", esc(s.paper))}</td>
-        <td>${posts} / ${wks.length}</td><td>${cum} <span class="muted">(${s.dsa})</span></td><td>${qs.filter((v) => v === "ok").length}/${qs.length}</td><td>${chk(`u${n}:exit`, "")}${unitOf(n).phase === "season" ? chk("offer", "Offer") : ""}</td></tr>`; }).join("")}
+        <td>${posts} / ${wks.length}</td><td>${cum} <span class="muted">(${s.dsa})</span></td><td>${qs.filter((v) => v === "ok").length}/${qs.length}</td><td>${chk(`u${n}:exit`, "", "", `Unit ${n} exit test passed`)}${unitOf(n).phase === "season" ? chk("offer", "Offer") : ""}</td></tr>`; }).join("")}
       </tbody></table></div>
       ${tail ? `<section class="panel prose">${MD.render("## Rules for falling behind" + tail)}</section>` : ""}`;
   };
@@ -1575,7 +1598,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       <div class="panel row"><label>Week <select id="jr-week">${keys.map((k) => `<option ${k === key ? "selected" : ""}>${k}</option>`).join("")}</select></label>
         <span class="grow"></span><button class="btn ghost" id="jr-dl">Download ${key}.md</button><button class="btn ghost" id="jr-all">Download all</button></div>
       <div class="two-col">
-        <section class="panel"><textarea id="jr-text" class="tall mono" data-journal="${key}">${esc(val || tpl)}</textarea><p class="small muted">Autosaves. Copy into journal/${key}.md in your repo on Sundays.</p></section>
+        <section class="panel"><textarea id="jr-text" class="tall mono" data-journal="${key}" aria-label="Journal for ${key}">${esc(val || tpl)}</textarea><p class="small muted">Autosaves. Copy into journal/${key}.md in your repo on Sundays.</p></section>
         <section class="panel"><h3>Preview</h3><div class="prose" id="jr-prev">${MD.render(val || tpl)}</div></section>
       </div>`;
   };
@@ -1589,7 +1612,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <button class="btn ghost danger" id="st-reset">Reset all progress</button></div></section>
       <section class="panel"><h3>Appearance</h3><div class="btn-row"><button class="btn ghost" data-set-theme="light">${icon("sun")} Light</button><button class="btn ghost" data-set-theme="dark">${icon("moon")} Dark</button></div></section>
       <section class="panel"><h3>Date</h3><p class="small">Preview the site on a different day (e.g. 2027-03-10) to see the due dates and the pace bar move. Leave empty for today.</p>
-        <div class="btn-row"><input type="date" id="st-date" value="${esc(Store.setting("simDate", ""))}"> <button class="btn ghost" id="st-date-clear">Use today</button></div></section>
+        <div class="btn-row"><input type="date" id="st-date" aria-label="Preview date" value="${esc(Store.setting("simDate", ""))}"> <button class="btn ghost" id="st-date-clear">Use today</button></div></section>
       <section class="panel"><h3>AI Tutor</h3><p class="small">Open the AI Tutor (bottom right, or Ctrl+/) → ⚙ to choose a provider. Free options: Google Gemini's free tier, or Ollama running locally.</p><button class="btn primary" id="st-tutor">Open tutor</button></section>
       <section class="panel"><h3>About</h3><p class="small">Static site, no build step, no tracking. The course lives in <code>assets/js/data/</code>: <code>course.js</code> (videos, readings and concepts per week), <code>library.js</code> (video titles), <code>months.js</code> (the 78 dated weeks in 12 units), <code>assignments.js</code>, <code>projects.js</code>, <code>dsa.js</code>. Push to GitHub and the Deploy workflow publishes it.</p></section>`;
   };
@@ -1651,34 +1674,282 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     $$(`[data-st="${CSS.escape(id)}"]`).forEach((e) => e.classList.toggle("done", on));
     if (id.startsWith("y:")) $$(`[data-watch="${CSS.escape(id.slice(2))}"]`).forEach((b) => { b.classList.toggle("ok", on); b.classList.toggle("ghost", !on); $("span", b).textContent = on ? "Watched" : "Mark as watched"; });
     refreshOutline();
+    refreshSide();
   }
 
-  /* ------------------------------------------------------------ header + router */
-  function header() {
-    const sec = (id) => { const s = P.sections.find((x) => x.id === id); return s ? `<a href="#/s/${id}">${esc(s.title.replace(/^\d+ · /, ""))}</a>` : ""; };
-    const dd = (id, label, body, wide) => `<details class="dd"><summary data-nav="${id}">${label} ${icon("chevD")}</summary><div class="dd-panel${wide ? " dd-wide" : ""}">${body}</div></details>`;
-    const item = (href, t, d) => `<a href="${href}"><b>${t}</b>${d ? `<span>${d}</span>` : ""}</a>`;
-    return `<div class="top-in">
-      <button class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false" aria-controls="topnav">${icon("menu")}</button>
-      <a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>2027–28</span></span></a>
-      <nav class="topnav" id="topnav" aria-label="Main">
-        <a href="#/" data-nav="home">Today</a>
-        <a href="#/course" data-nav="course">Course</a>
-        <a href="#/projects" data-nav="projects">Projects</a>
-        <a href="#/skills" data-nav="skills">Skills</a>
-        ${dd("practice", "Practice", item("#/dsa", "DSA", "LeetCode patterns, week by week") + item("#/assignments", "Assignments", "All " + P.assignments.length + ", with starter kits") + item("#/drills", "Drills", "ML coding, practical rounds, system design") + item("#/flashcards", "Flashcards", "Spaced repetition") + item("#/topics", "Topic map", "Every interview topic and where it's taught") + item("#/companies", "Company loops", "What each lab's interview tests"))}
-        ${dd("library", "Library", item("#/library", "Video library", "Every video, searchable") + item("#/depth", "Depth library", "Extra videos by concept: Fix and Deepen"))}
-        ${dd("more", "More", `<div><div class="dd-h">The plan</div>${["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map(sec).join("")}</div>
-          <div><div class="dd-h">Career</div>${sec("interview")}<a href="#/applications">Applications</a><a href="#/flagship">Flagship and spike</a>${sec("masters")}
-            <div class="dd-h">Track</div><a href="#/scorecard">Scorecard</a><a href="#/journal">Journal</a><a href="#/nonai">Non-AI learning</a><a href="#/settings">Settings</a></div>`, true)}
-      </nav>
+  /* ------------------------------------------------------------ app shell
+   * A top bar (menu button, brand, search, theme), a side menu with every destination (always shown on
+   * wide screens, a drawer otherwise), a tab bar on phones and a lesson bar (outline, previous, next) on
+   * phone lesson pages. The search (Ctrl+K, ⌘K or /) finds weeks, videos, projects, topics and more. */
+  const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || "");
+  const secTitle = (id) => { const s = P.sections.find((x) => x.id === id); return s ? s.title.replace(/^\d+ · /, "") : id; };
+  // [nav id, link, label, icon, description]
+  const PRACTICE = [
+    ["dsa", "#/dsa", "DSA", "puzzle", "LeetCode patterns, week by week"],
+    ["assignments", "#/assignments", "Assignments", "code", "All " + P.assignments.length + ", with starter kits"],
+    ["drills", "#/drills", "Drills", "clock", "ML coding, practical rounds, system design"],
+    ["flashcards", "#/flashcards", "Flashcards", "cards", "Spaced repetition"],
+    ["topics", "#/topics", "Topic map", "map", "Every interview topic and where it's taught"],
+    ["companies", "#/companies", "Company loops", "building", "What each lab's interview tests"],
+  ];
+  const NAV = [
+    { items: [["home", "#/", "Today", "home"], ["course", "#/course", "Course", "book"], ["projects", "#/projects", "Projects", "tool"], ["skills", "#/skills", "Skills", "target"]] },
+    { h: "Practice", items: PRACTICE },
+    { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"]] },
+    { h: "Career", items: [["s/interview", "#/s/interview", secTitle("interview"), "mic"], ["applications", "#/applications", "Applications", "briefcase"], ["flagship", "#/flagship", "Flagship and spike", "star"], ["s/masters", "#/s/masters", secTitle("masters"), "cap"]] },
+    { h: "Track", items: [["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Journal", "pen"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
+    { h: "The plan", fold: true, items: ["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map((id) => ["s/" + id, "#/s/" + id, secTitle(id)]) },
+  ];
+  const brand = () => `<a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>2027–28</span></span></a>`;
+
+  function topbar() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    return `<div class="tb-in">
+      <button class="tb-menu" data-menu aria-controls="sidenav" aria-expanded="false">${icon("menu")}<span>Menu</span></button>
+      ${brand()}
+      <button class="tb-search" data-search aria-haspopup="dialog" aria-keyshortcuts="${isMac ? "Meta+K" : "Control+K"} /">${icon("search")}<span class="tb-sl">Search weeks, videos, topics…</span><span class="tb-ss">Search</span><kbd>${isMac ? "⌘" : "Ctrl"} K</kbd></button>
       <span class="grow"></span>
-      <button class="icon-btn" data-theme-toggle aria-label="Switch to ${document.documentElement.dataset.theme === "dark" ? "light" : "dark"} mode" title="Light / dark">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon")}</button>
+      <button class="icon-btn" data-theme-toggle aria-label="Switch to ${dark ? "light" : "dark"} mode" title="Light / dark">${icon(dark ? "sun" : "moon")}</button>
     </div>`;
   }
-  const NAV_OF = { "": "home", course: "course", unit: "course", learn: "course", projects: "projects", project: "projects", skills: "skills", assignments: "practice", assignment: "practice", dsa: "practice", topics: "practice", companies: "practice", drills: "practice", flashcards: "practice", library: "library", depth: "library" };
 
+  function sidebar() {
+    const li = ([id, href, label, ic]) => `<li><a class="sn-a" href="${href}" data-nav="${id}">${ic ? icon(ic) : ""}<span class="sn-l">${esc(label)}</span>${id === "flashcards" ? '<span class="sn-badge" data-fc-badge hidden></span>' : ""}</a></li>`;
+    return `<div class="sn-head">${brand()}<button class="icon-btn" data-menu-close aria-label="Close menu">${icon("x")}</button></div>
+      <div class="sn-scroll">
+        <section class="sn-week" id="sn-week" aria-label="This week"></section>
+        <nav class="sn-nav" aria-label="Main">${NAV.map((g, i) => {
+          const ul = `<ul class="sn-list"${g.h ? ` aria-labelledby="sn-g${i}"` : ""}>${g.items.map(li).join("")}</ul>`;
+          if (g.fold) return `<details class="sn-fold" id="sn-plan"><summary class="sn-h" id="sn-g${i}"><span>${esc(g.h)}</span>${icon("chevD")}</summary>${ul}</details>`;
+          return (g.h ? `<div class="sn-h" id="sn-g${i}">${esc(g.h)}</div>` : "") + ul;
+        }).join("")}</nav>
+      </div>
+      <div class="sn-foot"><ul class="sn-list">${li(["settings", "#/settings", "Settings", "sliders"])}</ul></div>`;
+  }
+  // The side menu's week card and flashcard count follow your progress.
+  function refreshSide() {
+    const box = $("#sn-week");
+    if (box) {
+      const k = currentKey(), w = W[k], wp = weekProg(k), it = resumeItem(k);
+      box.innerHTML = `<div class="sn-wk-l">${k === "0" ? "Setup week" : `Week ${w.n} of ${NWEEKS}`}</div>
+        <a class="sn-wk-t" href="${learnHref(k)}">${esc(w.title)}</a>
+        <div class="sn-wk-p"><div class="pbar" aria-hidden="true"><div style="width:${wp.p}%"></div></div><span>${wp.done} of ${wp.total} done</span></div>
+        <a class="btn sm sn-wk-go" href="${learnHref(k, it.slug)}" aria-label="Continue: ${esc(itemLabel(it))}">${icon(it.t === "video" ? "play" : "chevR")} Continue</a>`;
+    }
+    const dc = dueCards(), n = dc.due.length + dc.fresh.length;
+    $$("[data-fc-badge]").forEach((b) => { b.hidden = !n; b.innerHTML = `${n}<span class="sr-only"> due</span>`; });
+  }
+
+  function tabbar() {
+    return [["home", "#/", "Today", "home"], ["course", "#/course", "Course", "book"], ["projects", "#/projects", "Projects", "tool"], ["practice", "#/practice", "Practice", "grid"]]
+      .map(([id, href, label, ic]) => `<a href="${href}" data-tabnav="${id}">${icon(ic)}<span>${label}</span></a>`).join("")
+      + `<button data-menu aria-controls="sidenav" aria-expanded="false">${icon("menu")}<span>Menu</span></button>`;
+  }
+
+  function lessonBar() {
+    const l = (x, dir) => x
+      ? `<a class="lb-${dir}" href="${learnHref(x.k, x.it.slug)}" aria-label="${dir === "prev" ? "Previous" : "Next"}: ${esc(itemLabel(x.it))}">${dir === "prev" ? icon("chevL") + "<span>Previous</span>" : "<span>Next</span>" + icon("chevR")}</a>`
+      : `<span class="lb-${dir} lb-none"></span>`;
+    return `<button class="lb-ol" data-ol-toggle aria-controls="outline" aria-expanded="false">${icon("list")}<span>Outline</span></button>${l(lessonNav.prev, "prev")}${l(lessonNav.next, "next")}`;
+  }
+
+  // Which menu item, and which phone tab, the page belongs to.
+  function navState(p, arg) {
+    const id = p === "" ? "home" : ["course", "unit", "learn"].includes(p) ? "course" : p === "project" ? "projects" : p === "assignment" ? "assignments" : p === "s" ? "s/" + arg : p;
+    const tab = ["home", "course", "projects"].includes(id) ? id : id === "practice" || PRACTICE.some((x) => x[0] === id) ? "practice" : "";
+    $$("[data-nav]").forEach((a) => { if (a.dataset.nav === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $$("[data-tabnav]").forEach((a) => { if (a.dataset.tabnav === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); // not data-tab: the starter kits use that for their file tabs
+    const fold = $("#sn-plan");
+    if (fold && $$("[data-nav]", fold).some((a) => a.dataset.nav === id)) fold.open = true;
+  }
+
+  /* the side menu as a drawer (narrow screens, and lesson pages below 1600px) */
+  let menuFrom = null;
+  const BEHIND_MENU = ["#top", "#main", "#tabbar", "#lessonbar", "#chat-fab", ".skip"];
+  function openMenu(from) {
+    const sn = $("#sidenav");
+    if (getComputedStyle(sn).position !== "fixed") { const a = $("[aria-current]", sn) || $(".sn-a", sn); if (a) a.focus(); return; }
+    menuFrom = from || document.activeElement;
+    document.body.classList.add("nav-open");
+    $$("[data-menu]").forEach((b) => b.setAttribute("aria-expanded", "true"));
+    BEHIND_MENU.forEach((s) => { const el = $(s); if (el) el.inert = true; });
+    $("[data-menu-close]", sn).focus();
+  }
+  function closeMenu(restore) {
+    if (!document.body.classList.contains("nav-open")) return;
+    document.body.classList.remove("nav-open");
+    $$("[data-menu]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    BEHIND_MENU.forEach((s) => { const el = $(s); if (el) el.inert = false; });
+    if (restore && menuFrom && menuFrom.isConnected) menuFrom.focus();
+    menuFrom = null;
+  }
+
+  /* the course outline as a panel (below 980px) */
+  let olFrom = null;
+  function toggleOutline(force) {
+    const open = force !== undefined ? force : !document.body.classList.contains("ol-open");
+    document.body.classList.toggle("ol-open", open);
+    $$("[data-ol-toggle][aria-controls]").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    const ol = $("#outline");
+    if (!ol || getComputedStyle(ol).position !== "fixed") return;
+    if (open) { olFrom = document.activeElement; const c = $(".ol-item.cur", ol) || $(".ol-close", ol); if (c) c.focus(); }
+    else { if (olFrom && olFrom.isConnected) olFrom.focus(); olFrom = null; }
+  }
+
+  /* ---- practice hub (the phone tab bar's Practice tab) */
+  pages.practice = function () {
+    const dc = dueCards(), due = dc.due.length + dc.fresh.length;
+    setContext("Practice", PRACTICE.map((x) => x[2] + ": " + x[4]).join("\n"));
+    return `<section class="page-head"><h1>Practice</h1></section>
+      <ul class="hub">${PRACTICE.map(([id, href, label, ic, d]) => `<li><a class="hub-a" href="${href}"><span class="hub-ic">${icon(ic)}</span><span class="hub-b"><b>${esc(label)}</b><span>${esc(d)}</span></span>${id === "flashcards" && due ? `<span class="sn-badge">${due}<span class="sr-only"> due</span></span>` : ""}${icon("chevR", "hub-go")}</a></li>`).join("")}</ul>`;
+  };
+
+  /* ------------------------------------------------------------ search: Ctrl+K, ⌘K or / */
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const KIND_IC = { Continue: "play", Page: "grid", Plan: "doc", Unit: "book", Week: "cal", Math: "sigma", "Weekly project": "tool", Project: "tool", Assignment: "code", Video: "play", Reading: "book", Skill: "target", Topic: "map", Company: "building", "Concept area": "layers", Concept: "layers", Drill: "clock", Flashcards: "cards", DSA: "puzzle" };
+  let IDX = null;
+  function searchIndex() {
+    if (IDX) return IDX;
+    const X = [], pagesSeen = new Set();
+    const add = (k, t, s, h, w, more, play) => X.push({ k, t, s: s || "", h, w, play, tn: norm(t), q: norm([t, s, more].join(" ")) });
+    const page = (k, t, s, h, w) => { if (pagesSeen.has(h)) return; pagesSeen.add(h); add(k, t, s, h, w); };
+    NAV.forEach((g) => { if (!g.fold) g.items.forEach(([, href, label, , d]) => page("Page", label, d || g.h || "", href, 30)); });
+    page("Page", "Practice", PRACTICE.map((x) => x[2]).join(" · "), "#/practice", 30);
+    page("Page", "Settings", "Backup, appearance, date, AI Tutor", "#/settings", 30);
+    P.sections.forEach((s) => page("Plan", s.title, "The plan", "#/s/" + s.id, 18));
+    add("Week", "Setup week", P.setup.dates + " · optional", learnHref("0"), 22, "w0");
+    UNITS.forEach((u) => add("Unit", `Unit ${u.n}: ${u.theme}`, `${unitSpan(u.n)} · ${u.dates}`, "#/unit/" + u.n, 20, u.name));
+    WEEKS.forEach((k) => {
+      if (k === "0") return;
+      const w = W[k];
+      add("Week", `Week ${w.n}: ${w.title}`, `${w.dates} · Unit ${w.u}`, learnHref(k), 25, `w${w.n} wk${w.n}`);
+      if (w.math) add("Math", w.math.t, `Week ${w.n} · math first`, learnHref(k, "math"), 9);
+      if (WPJ[k]) add("Weekly project", WPJ[k].t, `Week ${w.n}`, learnHref(k, "project"), 14);
+      readings(k).forEach((r) => add("Reading", r.t, `Week ${w.n}`, learnHref(k, "read"), 3, r.n));
+    });
+    P.projects.forEach((p) => add("Project", p.title, weeksLabel(p.weeks), "#/project/" + p.id, 15));
+    P.assignments.forEach((a) => add("Assignment", a.title, wkLabel(asgWeekKey(a)), "#/assignment/" + a.id, 12));
+    SKILLS.forEach((s) => add("Skill", s.name, (SKILL_AREAS[s.area] || {}).name || "", "#/skills/" + s.id, 10));
+    TOPICS.forEach((t) => add("Topic", t.t, t.area, "#/topics/" + t.id, 12));
+    (P.companies || []).forEach((c) => add("Company", c.name, c.roles, "#/companies/" + c.id, 8));
+    Object.keys(AREAS).forEach((a) => add("Concept area", AREAS[a], "Depth library", "#/depth/" + a, 8));
+    Object.keys(CONCEPTS).forEach((c) => { if (CV[c] || CHOME[c]) add("Concept", conceptName(c), (AREAS[CONCEPTS[c][1]] || "Depth library"), "#/depth/" + c, 8); });
+    (P.mlDrills || []).forEach((d) => add("Drill", d.t, "ML coding · " + d.min + " min", "#/drills", 6));
+    (P.practical || []).forEach((d) => add("Drill", d.t, "Practical coding · " + d.min + " min", "#/drills", 6));
+    ((P.sysDesign && P.sysDesign.drills) || []).forEach((d) => add("Drill", d.t, "ML system design", "#/drills/" + d.id, 6));
+    const decks = {};
+    P.cards.forEach((c) => { decks[c.d] = (decks[c.d] || 0) + 1; });
+    Object.keys(decks).forEach((d) => add("Flashcards", d, plural(decks[d], "card"), "#/flashcards/" + encodeURIComponent(d), 6, "deck"));
+    const DIFF = { E: "Easy", M: "Medium", H: "Hard" };
+    allProbs().forEach((p) => add("DSA", p.name, [p.topic, DIFF[p.diff], W[p.wk] ? wkLabel(p.wk) : ""].filter(Boolean).join(" · "), W[p.wk] ? learnHref(p.wk, "dsa") : "#/dsa", 4, "leetcode"));
+    const seen = new Set(); // a video's first core week, else its first week, else the library (it plays in the pop-up)
+    [false, true].forEach((opt) => WEEKS.forEach((k) => WATCH[k].forEach((v) => {
+      if (v.opt !== opt || seen.has(v.id)) return;
+      seen.add(v.id);
+      add("Video", v.title, [wkLabel(k) + (opt ? " · optional" : ""), v.ch, v.sec ? dur(v.sec) : ""].filter(Boolean).join(" · "), learnHref(k, "v/" + v.id), opt ? 3 : 5);
+    })));
+    Object.keys(P.lib || {}).forEach((id) => { if (seen.has(id)) return; const L = P.lib[id]; add("Video", L[0], [L[1], L[2] ? dur(L[2]) : ""].filter(Boolean).join(" · "), ytUrl(id), 2, "", id); });
+    return (IDX = X);
+  }
+  function palSearch(nq) {
+    const toks = nq.split(/\s+/).filter(Boolean);
+    const wk = nq.match(/^(?:w|wk|week)\s*(\d{1,2})$/);
+    const out = [];
+    for (const x of searchIndex()) {
+      if (!toks.every((t) => x.q.includes(t))) continue;
+      let s = x.w;
+      if (x.tn.startsWith(nq)) s += 100; else if (x.tn.includes(" " + nq)) s += 60; else if (x.tn.includes(nq)) s += 40;
+      toks.forEach((t) => { if (x.tn.includes(t)) s += 8; });
+      if (wk && x.k === "Week" && x.tn.startsWith("week " + +wk[1] + ":")) s += 500;
+      out.push([s, x]);
+    }
+    out.sort((a, b) => b[0] - a[0] || a[1].t.length - b[1].t.length);
+    return out.slice(0, 50).map((r) => r[1]);
+  }
+  function palDefault() {
+    const k = currentKey(), it = resumeItem(k);
+    return [{ k: "Continue", t: itemLabel(it), s: wkLabel(k) + ": " + W[k].title, h: learnHref(k, it.slug) }].concat(searchIndex().filter((x) => x.k === "Page"));
+  }
+  function hl(t, toks) { // the matched parts of a result, in <mark>
+    const low = t.toLowerCase(), on = new Array(t.length).fill(false);
+    toks.forEach((tk) => { for (let i = low.indexOf(tk); tk && i >= 0; i = low.indexOf(tk, i + tk.length)) for (let j = i; j < i + tk.length; j++) on[j] = true; });
+    let out = "", m = false;
+    for (let i = 0; i < t.length; i++) { if (on[i] !== m) { out += on[i] ? "<mark>" : "</mark>"; m = on[i]; } out += esc(t[i]); }
+    return out + (m ? "</mark>" : "");
+  }
+  let palRes = [], palAct = 0, palFrom = null;
+  function initPalette() {
+    const d = $("#palette");
+    if (!d) return;
+    d.innerHTML = `<div class="pal-box">
+      <div class="pal-in">${icon("search")}<input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" aria-label="Search the plan" placeholder="Search weeks, videos, projects, topics…" autocomplete="off" spellcheck="false"><button type="button" class="pal-esc" data-pal-close>Esc</button></div>
+      <ul id="pal-list" role="listbox" aria-label="Results"></ul>
+      <div class="pal-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+      <div id="pal-live" class="sr-only" aria-live="polite"></div></div>`;
+    const q = $("#pal-q", d), list = $("#pal-list", d);
+    q.addEventListener("input", palRender);
+    q.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); palSet(palAct + (e.key === "ArrowDown" ? 1 : -1), true); }
+      else if (e.key === "PageDown" || e.key === "PageUp") { e.preventDefault(); palSet(palAct + (e.key === "PageDown" ? 6 : -6), true); }
+      else if (e.key === "Enter") { e.preventDefault(); palGo(palAct); }
+    });
+    list.addEventListener("click", (e) => { const o = e.target.closest("[data-pi]"); if (o) palGo(+o.dataset.pi); });
+    list.addEventListener("mousemove", (e) => { const o = e.target.closest("[data-pi]"); if (o && +o.dataset.pi !== palAct) palSet(+o.dataset.pi, false); });
+    d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-pal-close]")) d.close(); });
+    d.addEventListener("close", () => { if (palFrom && palFrom.isConnected) palFrom.focus(); palFrom = null; });
+  }
+  function openPalette(from) {
+    const d = $("#palette");
+    if (!d) return;
+    if (d.open) { $("#pal-q").focus(); return; }
+    closeMenu(false);
+    palFrom = from || document.activeElement;
+    $("#pal-q").value = "";
+    palRender();
+    d.showModal();
+    $("#pal-q").focus();
+  }
+  function palRender() {
+    const raw = $("#pal-q").value, nq = norm(raw).trim(), toks = nq.split(/\s+/).filter(Boolean);
+    palRes = nq ? palSearch(nq) : palDefault();
+    $("#pal-list").innerHTML = palRes.length
+      ? (nq ? "" : '<li class="pal-h" role="presentation">Jump to</li>') + palRes.map((x, i) => `<li role="option" id="pal-o${i}" data-pi="${i}" aria-selected="false"><span class="po-ic">${icon(KIND_IC[x.k] || "chevR")}</span><span class="po-b"><span class="po-t">${hl(x.t, toks)}</span>${x.s ? `<span class="po-s">${esc(x.s)}</span>` : ""}</span><span class="po-k">${esc(x.k)}</span></li>`).join("")
+      : `<li class="pal-empty" role="presentation">No results for “${esc(raw.trim())}”. Try a week number (w15), a topic (attention) or a channel (Karpathy).</li>`;
+    palSet(0, true);
+    $("#pal-live").textContent = nq ? (palRes.length ? plural(palRes.length, "result") + (palRes.length >= 50 ? ", showing the first 50" : "") : "No results") : "";
+  }
+  function palSet(i, scroll) {
+    const q = $("#pal-q");
+    if (!palRes.length) { q.removeAttribute("aria-activedescendant"); return; }
+    palAct = Math.max(0, Math.min(palRes.length - 1, i));
+    $$("#pal-list [role=option]").forEach((o) => o.setAttribute("aria-selected", String(+o.dataset.pi === palAct)));
+    q.setAttribute("aria-activedescendant", "pal-o" + palAct);
+    if (scroll) { const o = $("#pal-o" + palAct); if (o) o.scrollIntoView({ block: "nearest" }); }
+  }
+  function palGo(i) {
+    const x = palRes[i];
+    if (!x) return;
+    palFrom = null; // the new page (or the video) takes the focus
+    $("#palette").close();
+    if (x.play) { openVideo(x.play); return; }
+    if (location.hash === x.h) route(); else location.hash = x.h;
+  }
+
+  /* ------------------------------------------------------------ router */
   let keepScroll = false, routedOnce = false;
+  // a box that scrolls (a wide table, a long code file) gets a tab stop, so the keyboard can scroll it too (WCAG 2.1.1)
+  function markScroll(root) {
+    $$(".tablewrap, pre", root || document).forEach((el) => {
+      if (!el.offsetParent) return; // hidden: measured when it is shown
+      const can = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+      if (can && !el.hasAttribute("tabindex")) {
+        el.tabIndex = 0; el.dataset.scrollTab = "1";
+        if (!el.matches("pre")) { el.setAttribute("role", "region"); el.setAttribute("aria-label", "Table (scrolls sideways)"); }
+      } else if (!can && el.dataset.scrollTab) {
+        el.removeAttribute("tabindex"); el.removeAttribute("role"); el.removeAttribute("aria-label"); delete el.dataset.scrollTab;
+      }
+    });
+  }
   function route() {
     closeVideo();
     const h = location.hash.replace(/^#\/?/, "");
@@ -1696,6 +1967,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       fcState.deck = allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
       location.replace("#/flashcards"); return;
     }
+    lessonNav = null;
     let html;
     try {
       switch (p) {
@@ -1722,6 +1994,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "scorecard": html = pages.scorecard(); break;
         case "journal": html = pages.journal(arg); break;
         case "settings": html = pages.settings(); break;
+        case "practice": html = pages.practice(); break;
         default: html = notFound();
       }
     } catch (e) { console.error(e); html = `<section class="page-head"><h1>Something broke</h1><pre>${esc(e.stack || e)}</pre></section>`; }
@@ -1730,11 +2003,13 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     document.body.dataset.page = p || "home";
     main.innerHTML = html;
     initTimers(main);
-    const navId = NAV_OF[p] || "more";
-    $$("#top [data-nav]").forEach((a) => { const on = a.dataset.nav === navId; a.classList.toggle("on", on); if (a.tagName === "A") { if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } });
-    const mb = $("#top [data-menu]"); if (mb) mb.setAttribute("aria-expanded", "false");
-    $$("#top details.dd").forEach((d) => (d.open = false));
-    document.body.classList.remove("menu-open", "ol-open");
+    markScroll(main);
+    navState(p, arg);
+    refreshSide();
+    closeMenu(false);
+    document.body.classList.remove("ol-open");
+    const lb = $("#lessonbar");
+    if (lb) { lb.innerHTML = p === "learn" && lessonNav ? lessonBar() : ""; lb.hidden = !lb.innerHTML; }
     if (p === "learn") {
       const sc = $("#ol-scroll"), cur = $(".ol-item.cur");
       if (sc) {
@@ -1809,17 +2084,11 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // close open dropdowns (and the phone menu drawer) when clicking elsewhere
-  document.addEventListener("click", (e) => {
-    $$("details.dd[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });
-    if (document.body.classList.contains("menu-open") && !e.target.closest(".topnav, [data-menu]")) document.body.classList.remove("menu-open");
-  }, true);
-
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-skip]")) { e.preventDefault(); const m = $("#main"); m.focus(); m.scrollIntoView(); return; }
     const play = e.target.closest("[data-play]");
     if (play && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); openVideo(play.dataset.play); return; }
-    const t = e.target.closest("button, a, label, [data-vm-close], .ol-scrim");
+    const t = e.target.closest("button, a, label, [data-vm-close], [data-menu-close], .ol-scrim");
     if (!t) return;
     const ds = t.dataset;
     if (ds.vmClose !== undefined) { if (t.tagName !== "A") e.preventDefault(); closeVideo(); return; }
@@ -1827,8 +2096,10 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (ds.tf) { const box = $("#topics"); if (box) box.dataset.f = ds.tf; $$("[data-tf]").forEach((b) => { b.classList.toggle("on", b === t); b.setAttribute("aria-pressed", b === t); }); return; }
     if (ds.watch !== undefined) { const id = "y:" + ds.watch; Store.setCheck(id, !Store.isChecked(id)); syncCheck(id); return; }
     if (ds.watchNext !== undefined) { Store.setCheck("y:" + ds.watchNext, true); return; }
-    if (ds.olToggle !== undefined) { e.preventDefault(); document.body.classList.toggle("ol-open"); return; }
-    if (ds.menu !== undefined) { const o = document.body.classList.toggle("menu-open"); t.setAttribute("aria-expanded", String(o)); return; }
+    if (ds.olToggle !== undefined) { e.preventDefault(); toggleOutline(); return; }
+    if (ds.menu !== undefined) { if (document.body.classList.contains("nav-open")) closeMenu(true); else openMenu(t); return; }
+    if (ds.menuClose !== undefined) { closeMenu(true); return; }
+    if (ds.search !== undefined) { openPalette(t); return; }
     if (ds.skip !== undefined) { e.preventDefault(); $("#main").focus(); return; }
     if (ds.themeToggle !== undefined) { setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); return; }
     if (ds.setTheme) { setTheme(ds.setTheme); return; }
@@ -1848,6 +2119,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       const kit = t.closest(".kit");
       $$(".tab", kit).forEach((b) => b.classList.toggle("on", b === t));
       $$(".tabpane", kit).forEach((p) => (p.hidden = p.dataset.pane !== ds.tab));
+      markScroll(kit);
       return;
     }
     if (ds.redo) { const d = parseD(todayStr()); d.setDate(d.getDate() + 7); Store.setDsa(ds.redo, { redo: ymd(d), redone: false }); rerender(); return; }
@@ -1892,7 +2164,16 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { if (!$("#vmodal").hidden) { closeVideo(); return; } document.body.classList.remove("ol-open", "menu-open"); }
+    const ae = document.activeElement || document.body, key = e.key || ""; // autofill sends keydown events without a key
+    const typing = /INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+    if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openPalette(); return; }
+    if (e.key === "Escape") {
+      if ($("#palette").open) return; // the search closes itself
+      if (!$("#vmodal").hidden) { closeVideo(); return; }
+      if (document.body.classList.contains("nav-open")) { closeMenu(true); return; }
+      if (document.body.classList.contains("ol-open")) { toggleOutline(false); return; }
+    }
     if (location.hash.startsWith("#/flashcards") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
       if (e.key === " " && !fcState.shown && fcState.current) { e.preventDefault(); fcState.shown = true; rerender(); }
       else if (fcState.shown && ["1", "2", "3", "4"].includes(e.key)) { gradeCard(fcState.current, [0, 3, 4, 5][+e.key - 1]); fcState.current = null; fcState.shown = false; rerender(); }
@@ -1902,14 +2183,23 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   function setTheme(th) {
     document.documentElement.dataset.theme = th;
     Store.setSetting("theme", th);
-    const b = $("#top [data-theme-toggle]");
-    if (b) { b.innerHTML = icon(th === "dark" ? "sun" : "moon"); b.setAttribute("aria-label", `Switch to ${th === "dark" ? "light" : "dark"} mode`); }
+    $$("[data-theme-toggle]").forEach((b) => { b.innerHTML = icon(th === "dark" ? "sun" : "moon"); b.setAttribute("aria-label", `Switch to ${th === "dark" ? "light" : "dark"} mode`); });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     document.documentElement.dataset.theme = Store.setting("theme", "light");
     migrate();
-    $("#top").innerHTML = header();
+    $("#top").innerHTML = topbar();
+    $("#sidenav").innerHTML = sidebar();
+    $("#tabbar").innerHTML = tabbar();
+    initPalette();
+    // a drawer left open when the window widens (the menu then sits beside the page)
+    let rsz = 0;
+    window.addEventListener("resize", () => {
+      if (document.body.classList.contains("nav-open") && getComputedStyle($("#sidenav")).position !== "fixed") closeMenu(false);
+      clearTimeout(rsz); rsz = setTimeout(() => markScroll($("#main")), 200);
+    });
+    document.addEventListener("toggle", (e) => { if (e.target.open) markScroll(e.target); }, true); // a <details> opened: its tables can now scroll
     window.addEventListener("hashchange", route);
     route();
   });

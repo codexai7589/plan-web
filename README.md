@@ -8,7 +8,11 @@ A personal course website laid out like an online course: the week-by-week outli
   hands-on work. Every video is marked **Concept** (paper notebook) or **Code-along** (editor open). Body text is
   17px with lines of about 75 characters, text contrast meets WCAG 2.2 AA in light and dark mode, focus rings are
   visible, there is a skip link, every status has an icon or text as well as a colour, and tap targets are 44px on
-  touch screens. The top bar has four links (Today, Course, Projects, Skills) and three menus (Practice, Library, More).
+  touch screens. A menu on the left lists every page (Today, Course, Projects, Skills, then Practice, Library,
+  Career, Track and The plan) under your current week and its Continue button; on lesson pages narrower than
+  1600px it folds into a Menu button so the course outline gets the room. Search finds any week, video, project or
+  topic (Ctrl/⌘ K or /). On phones a bottom tab bar holds Today, Course, Projects, Practice and Menu, and lesson
+  pages get a bottom bar with Outline, Previous and Next.
 
 - **78 dated weeks in 12 units, 20 hours a week.** Phase 1, *Interview-ready*: weeks 1–46 (Jan 4 → Nov 21, 2027).
   Interview season: weeks 47–60 (Nov 22, 2027 → Feb 27, 2028), with Phase 2 at half pace. Phase 2, *Mastery*:

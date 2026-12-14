@@ -91,9 +91,13 @@
         const rows = [];
         while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i++; }
         const emptyHead = head.every((h) => h === "");
-        let t = '<div class="tablewrap"><table>';
+        // 3+ columns: on phones each row becomes a card and each cell shows its column name (see .stack in style.css)
+        const stack = !emptyHead && head.length >= 3;
+        const lab = head.map((h) => inline(h).replace(/<[^>]+>/g, "").replace(/"/g, "&quot;"));
+        const td = (j) => (stack && j > 0 && lab[j] ? `<td data-label="${lab[j]}">` : "<td>");
+        let t = `<div class="tablewrap${stack ? " stack" : ""}"><table>`;
         if (!emptyHead) t += "<thead><tr>" + head.map((h) => "<th>" + inline(h) + "</th>").join("") + "</tr></thead>";
-        t += "<tbody>" + rows.map((r) => "<tr>" + r.map((c) => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+        t += "<tbody>" + rows.map((r) => "<tr>" + r.map((c, j) => td(j) + inline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
         out.push(t);
         continue;
       }
