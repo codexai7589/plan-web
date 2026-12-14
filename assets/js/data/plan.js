@@ -176,7 +176,7 @@ You learned the most from the iNeuron course: structured, teacher-led videos. Ke
 3. **Stuck for 20+ min?** Re-watch only that segment, close it again, continue.
 4. **Only then** compare your code with the instructor's.
 
-**Every week is a lecture list, not a playlist.** The Course page gives each week its videos in order: the math first, then the course, with a note on what to focus on. **Core** videos are what the week needs; together they cover it completely. Every **optional** video is tagged and mapped to one concept: **Fix** (watch it only if you're stuck on that concept or missed its self-check question) or **Deepen** (after the week, to go further). The **Depth library** lists every concept with its Fix and Deepen videos, plus full courses per area. Don't go hunting on other channels; that's how "breadth without depth" starts again.
+**Every week is a short path, not a playlist.** Each week page shows a handful of numbered steps: the math first, the course videos in order, the readings, this week's project, DSA and the Sunday self-check. Each video is marked **Concept** (watch with a paper notebook) or **Code-along** (editor open, type along), and a bar shows how the 20 hours split between theory and hands-on work. Only the core videos are on the week page; together they cover the week completely. Extra videos live in the **Depth library**, mapped to one concept each: **Fix** (when you're stuck on that concept, or missed its self-check question) or **Deepen** (to go further later). Don't go hunting on other channels; that's how "breadth without depth" starts again.
 
 If a gap remains (one derivation or one idea still doesn't click), re-watch that segment, then ask the AI Tutor to explain just that sub-topic. Don't reach for a textbook.
 
@@ -265,12 +265,12 @@ Pick one weekday slot and keep it fixed, e.g. 6:00–8:00 AM before work or 9:00
 | Day | Duration | What |
 |---|---|---|
 | Mon | 2 h | **Math first:** the week's math videos, then the problems by hand |
-| Tue | 2 h | Core course videos with a paper notebook: draw the shapes, don't code along |
-| Wed | 2 h | From a blank file: this week's implementation, plus the math kit's tests |
+| Tue | 2 h | Course videos: Concept videos with a paper notebook, Code-along videos with the editor open |
+| Wed | 2 h | Project, Level 1: from a blank file, until the kit's tests pass |
 | Thu | 2 h | DSA: 2 timed problems + the week's flashcards |
-| Fri | 2 h | Readings, or the **Fix** videos for anything shaky; verify and break your code |
-| Sat | 5 h | Build block: the assignment until the kit's tests are green, then experiments |
-| Sun | 5 h | 1 h blank-file rebuild (1 and 4 weeks ago) · 2 h assignment or project · 1 h self-check + ship-it post · 1 h DSA and next week's plan |
+| Fri | 2 h | The rest of the videos and the readings; rebuild what you watched from a blank file |
+| Sat | 5 h | Project block: finish Level 1 (tests green, numbers in the README); Level 2 if you're on pace |
+| Sun | 5 h | 1 h blank-file rebuild (1 and 4 weeks ago) · 2 h project · 1 h self-check + ship-it post · 1 h DSA and next week's plan |
 | Daily | 15 min | Flashcards (not counted above) |
 | Daily | 5 min | Journal (not counted) |
 | Daily | 30 min | Non-AI video/podcast (separate leisure time: commute, gym, before sleep) |
@@ -279,14 +279,14 @@ Pick one weekday slot and keep it fixed, e.g. 6:00–8:00 AM before work or 9:00
 
 **Interview season (weeks 47–60):** about 10 h a week of interviews, DSA, mocks and ML system design, and 10 h of Phase 2 (generative models and Bayesian ML), sized at half pace. When a loop is on, interviews win; the Phase 2 work waits.
 
-**If a week goes badly** (work crunch, illness), protect only three things: **the math problems, the flashcards and the Saturday build.** Skip everything else. Every unit ends with a review week: that's your buffer.
+**If a week goes badly** (work crunch, illness), protect only three things: **the math problems, the flashcards and the Saturday project block.** Skip everything else. Every unit ends with a review week: that's your buffer.
 
-**Core vs Stretch:** each week has Core (must do) and Stretch (only if you're ahead). Optional videos are Fix or Deepen: never skip Core for them.
+**Core vs Stretch:** each week has Core goals (must do) and Stretch goals (only if you're ahead). The weekly project has three levels: **Level 1** fits the week and counts toward progress; **Level 2** only if you're on pace; **Level 3** (portfolio grade) for the weeks you want employers to see. Fix and Deepen videos live in the Depth library: never skip Core for them.
 
 ## Rules for falling behind
 
 - **The pace bar is the truth.** The home page compares your progress with the calendar and lists every past week you haven't finished. Clear the oldest one first.
-- **Behind by 1 week:** use the unit's review week (the last week of every unit), drop Stretch items and Deepen videos.
+- **Behind by 1 week:** use the unit's review week (the last week of every unit), drop Stretch items, project Levels 2 and 3, and Deepen videos.
 - **Missed 2+ of a week's 5 self-check questions:** spend Friday on those concepts' Fix videos before the next week's new material. Don't move on with a hole in the math.
 - **Behind by 2+ weeks:** cut breadth, not depth. The order to cut: week 24 (MoE + data pipelines: watch, skip the build) → week 39 (quantization/speculative decoding: watch only) → applied-track assignments your target labs don't test (see the Company loops page). **Never cut the math problems, or the GPT-2 (week 18), DPO (week 29), GRPO (weeks 32–34) or FlashAttention (week 38) replications.** Those four are the core of your portfolio.
 - **Still behind in October 2027:** keep the application dates. Shrink the flagship (weeks 44–46) to one clean experiment rather than slipping the interview season.
@@ -473,7 +473,7 @@ Every video in the course is on the **Course** page (week by week, in order) and
 
 ## Vizuara: your core teacher
 
-Vizuara's free YouTube series are the first stop for almost every topic in units 1–6: Foundations for ML (linear algebra, calculus, probability, optimization), Machine Learning: Teach by Doing (regression, logistic regression, CNNs), Computer Vision from Scratch, Build DeepSeek from Scratch (MoE, MLA), Reasoning LLMs from Scratch (RL, PPO, GRPO), Transformers for Vision and Multimodal LLMs, DSA in Python, and the AI mental-model series. About 240 of the course's videos are Vizuara's. They're slow, whiteboard-first and code everything from scratch: the same style as the neural-networks series you restart from lecture 1 in week 1. Karpathy and Umar Jamil then build the same thing at full speed, and CS336 / GPU MODE add the systems depth RE interviews test.
+Vizuara's free YouTube series are the first stop for almost every topic in units 1–6: Foundations for ML (linear algebra, calculus, probability, optimization), Machine Learning: Teach by Doing (regression, logistic regression, CNNs), Computer Vision from Scratch, Build DeepSeek from Scratch (MoE, MLA), Reasoning LLMs from Scratch (RL, PPO, GRPO), Transformers for Vision and Multimodal LLMs, DSA in Python, and the AI mental-model series. About 370 of the course's videos are Vizuara's, 118 of them core. They're slow, whiteboard-first and code everything from scratch: the same style as the neural-networks series you restart from lecture 1 in week 1. Karpathy and Umar Jamil then build the same thing at full speed, and CS336 / GPU MODE add the systems depth RE interviews test.
 
 **LLM from scratch (weeks 14–18, 28):** Sebastian Raschka's free *Build an LLM from Scratch* series, chapters 2–7 in order, with Karpathy (tokenizer, GPT, GPT-2) and Umar Jamil (LLaMA 2 in code). Vizuara's Building LLMs lectures are no longer used: 21 of them became members-only on YouTube.
 

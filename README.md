@@ -1,7 +1,14 @@
 # AI Research Engineer Plan: 78 dated weeks, Jan 4, 2027 – Jul 2, 2028
 
 A personal course website laid out like an online course: the week-by-week outline on the left, the lesson
-(the week's math, a video, the readings, the assignment, a project, the DSA set, the self-check) on the right.
+(the week's math, a video, the readings, the week's project, the DSA set, the self-check) on the right.
+
+- **Built to be read:** each week page is a short numbered path (math → videos → readings → project → DSA →
+  Sunday) with one "Start / Continue" button, and a bar that shows how the 20 hours split between theory and
+  hands-on work. Every video is marked **Concept** (paper notebook) or **Code-along** (editor open). Body text is
+  17px with lines of about 75 characters, text contrast meets WCAG 2.2 AA in light and dark mode, focus rings are
+  visible, there is a skip link, every status has an icon or text as well as a colour, and tap targets are 44px on
+  touch screens. The top bar has four links (Today, Course, Projects, Skills) and three menus (Practice, Library, More).
 
 - **78 dated weeks in 12 units, 20 hours a week.** Phase 1, *Interview-ready*: weeks 1–46 (Jan 4 → Nov 21, 2027).
   Interview season: weeks 47–60 (Nov 22, 2027 → Feb 27, 2028), with Phase 2 at half pace. Phase 2, *Mastery*:
@@ -11,9 +18,11 @@ A personal course website laid out like an online course: the week-by-week outli
 - **Math first, from scratch:** every week opens with its math (linear algebra, calculus, probability, statistics,
   optimization, information theory, learning theory): videos, problems by hand, and one of 6 tested math kits,
   then the course part uses that math the same week.
-- **The course:** 1,407 video slots (1,302 different videos) from a library of 1,557: 438 core (about 329 hours) and 969
-  optional. **Every optional video is mapped to one concept** and tagged **Fix** (watch it if you're stuck on that
-  concept) or **Deepen** (to go further). Vizuara is the core teacher (393 videos), with Karpathy, 3Blue1Brown,
+- **The course:** 392 core videos (about 300 hours) on the week pages, in watching order. 1,000 more are
+  **mapped to one concept each** in the Depth library and tagged **Fix** (watch it if you're stuck on that concept)
+  or **Deepen** (to go further): 1,287 different videos from a library of 1,542. The LLM-from-scratch weeks use only
+  free videos: Vizuara, Karpathy, Umar Jamil and Sebastian Raschka's *Build an LLM from Scratch* series.
+  Vizuara is the core teacher (372 videos), with Karpathy, 3Blue1Brown,
   MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, CMU Deep Learning Systems, the UvA deep
   learning tutorials, David Silver, MacKay, Khan Academy (multivariable calculus), StatQuest, ritvikmath, Ben Lambert,
   Meerkat Statistics, Jia-Bin Huang, Outlier, GPU MODE and others where they are the best source. Every generative model
@@ -28,9 +37,18 @@ A personal course website laid out like an online course: the week-by-week outli
   shows its Fix videos and the week that teaches it. Then one small LinkedIn post: the wrap-up page drafts it from the week's ship-it idea.
 - **Depth library** (`#/depth`): 181 concepts in 21 areas, each with its Fix and Deepen videos, plus 48 full courses
   for when one video isn't enough.
-- **The Karpathy path:** 21 projects built from a blank file and checked against a reference number
-  (8 builds, 11 paper replications, a classic and the flagship), each with milestones, targets and a "teach it" step.
-- **94 assignments** and **57 Python starter kits** with tests (signatures and docstrings only, no solutions),
+- **A project every week, at three levels** (`#/projects`): 78 weekly projects on real data, each with a brief,
+  the dataset, Level 1 (core, fits the week, counts toward progress), Level 2 (extend, if you're on pace),
+  Level 3 (portfolio grade), a done-when bar, what to ship and a one-line interview answer.
+- **Skills** (`#/skills`): 32 market-facing skills in three tracks (ML coding, AI engineering, GenAI coding), each
+  linked to the weeks whose project practises it.
+- **The Karpathy path:** 21 multi-week projects built from a blank file and checked against a reference number
+  (8 builds, 11 paper replications, a classic and the flagship), each with a detailed brief, the pieces in build
+  order, milestones, targets and a "teach it" step.
+- **Positional encodings you can code:** the week-17 kit (`m03-w3-pe-swap`) has you implement sinusoidal, learned,
+  RoPE (with position interpolation and NTK scaling) and ALiBi in one tiny GPT, then compare them at 1×, 2× and 4×
+  the training length.
+- **94 assignments** and **58 Python starter kits** with tests (signatures and docstrings only, no solutions),
   including Phase 2 kits for generative models, Bayesian ML, deep RL, learning theory and convex optimization,
   SSMs/self-supervised learning/GNNs and classical ML.
 - **Applied track:** 20 assignments on what lab and AI-engineer interviews ask now: probability and sampling,
