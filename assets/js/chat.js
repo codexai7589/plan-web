@@ -2,8 +2,10 @@
  *
  * Providers (keys stay in this browser's localStorage and are never exported):
  *   - NVIDIA Nemotron 3 Ultra 550B   key from build.nvidia.com; streams its reasoning. NVIDIA's API does not
- *                                    answer browser requests (no CORS), so calls go through the local helper
- *                                    tools/serve.py that start.sh / start.bat run (it relays to NVIDIA and stores nothing).
+ *                                    answer browser requests (no CORS), so calls go through the site's relay, a
+ *                                    small Cloudflare Worker the site owner deploys once (relay/, address in
+ *                                    assets/js/config.js). A copy run with start.sh / start.bat uses the local
+ *                                    helper tools/serve.py instead. Neither stores anything.
  *   - Google Gemini     free tier key from https://aistudio.google.com/apikey  (₹0, default)
  *   - Ollama            fully local and free: http://localhost:11434
  *   - Anthropic Claude  API key from https://console.anthropic.com
@@ -18,21 +20,28 @@
   const NEMOTRON = "nvidia/nemotron-3-ultra-550b-a55b"; // the only NVIDIA model the tutor uses
   const NV_DIRECT = "https://integrate.api.nvidia.com/v1";
   const NV_PAGE = "https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b";
+  // The site owner's relay (relay/README.md). Learners can point at another one in ⚙ → Connection.
+  const RELAY = String((window.SITE_CONFIG || {}).nvidiaRelay || "").trim().replace(/\/+$/, "");
+  const ON_LOCAL = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  // With a relay (or the local helper) visitors only paste their NVIDIA key, so NVIDIA is the default; else Gemini (free key).
+  const DEFAULT_PROVIDER = RELAY || ON_LOCAL ? "nvidia" : "gemini";
+  const NO_RELAY = "NVIDIA's API doesn't accept requests made straight from a web page, and this copy of the site has no relay set up yet. "
+    + "Site owner: deploy the relay once (relay/README.md in the repository, about 5 minutes on Cloudflare's free plan) and put its address in assets/js/config.js. "
+    + "Until then, pick another provider in ⚙ settings (Google Gemini has a free key), or run the site on your own computer with start.sh or start.bat.";
 
-  const NV_STEPS = `<ol class="nv-steps">
+  const nvSteps = () => `<ol class="nv-steps">
       <li>Open <a href="${NV_PAGE}" target="_blank" rel="noopener">build.nvidia.com → Nemotron 3 Ultra</a> and sign in (a free NVIDIA account works).</li>
       <li>Click <b>Get API Key</b> (or <b>View code</b> → <b>Generate API Key</b>), then <b>Generate Key</b>.</li>
       <li>Copy the key. It starts with <code>nvapi-</code> and is shown only once, so keep it somewhere safe.</li>
-      <li>Paste it below. It stays in this browser only; it is never exported, committed or sent anywhere except NVIDIA.</li>
-      <li>Start the local helper: <code>./start.sh</code> (macOS, Linux, WSL) or double-click <code>start.bat</code> (Windows). Keep that window open while you chat.</li>
-      <li>Click <b>Test connection</b>. If a key ever leaks, delete it in your NVIDIA account and make a new one.</li>
-    </ol>`;
-  const NV_WHY = `<p><b>Why a helper?</b> NVIDIA's API does not accept requests made by web pages (it sends no CORS headers), so a browser can't call it directly. The helper is a tiny Python script in this folder (<code>tools/serve.py</code>, no installs). It serves the site at <code>http://localhost:8000</code> and passes your chat request to NVIDIA. It only talks to <code>integrate.api.nvidia.com</code>, only for the 550B model, and stores nothing.</p>
-    <p><b>Auto</b> (recommended) uses the helper when it is running, here or at the helper address; <b>Local helper</b> insists on it; <b>Direct</b> skips it (only useful if NVIDIA ever allows browser calls).</p>
-    <p>Using the GitHub Pages site? Keep the helper running; your browser may ask to allow access to devices on your local network: allow it. Safari may block it: open <code>http://localhost:8000</code> instead.</p>`;
+      <li>Paste it below and click <b>Test connection</b>. ${RELAY || ON_LOCAL ? "That's all: there is nothing to install." : "<b>Note:</b> this copy of the site has no relay yet, so the tutor can't reach NVIDIA from the browser. The site owner sets it up once (relay/README.md)."}</li>
+    </ol>
+    <p class="small muted">If a key ever leaks, delete it in your NVIDIA account and make a new one.</p>`;
+  const NV_WHY = `<p><b>Why a relay?</b> NVIDIA's API refuses requests made straight from web pages (it sends no CORS headers). So the tutor sends your request to this site's relay, a tiny Cloudflare Worker, which passes it to NVIDIA and streams the answer back. It only talks to NVIDIA, only for the 550B model.</p>
+    <p><b>Your key</b> is saved only in this browser. It travels with each request through the relay to NVIDIA. The relay has no key of its own and stores or logs nothing; its code is in the repository (<code>relay/worker.js</code>), so anyone can check it, or deploy their own.</p>
+    <p><b>Connection:</b> <b>Auto</b> (recommended) uses the local helper when you run the site with <code>start.sh</code> or <code>start.bat</code>, and this site's relay otherwise. <b>Relay address</b> lets you use your own relay. <b>Direct</b> only works if NVIDIA ever allows browser calls.</p>`;
 
   const PROVIDERS = {
-    nvidia: { label: "NVIDIA Nemotron 3 Ultra 550B", needsKey: true, model: NEMOTRON, fixed: true, keyHelp: NV_STEPS },
+    nvidia: { label: "NVIDIA Nemotron 3 Ultra 550B", needsKey: true, model: NEMOTRON, fixed: true },
     gemini: { label: "Google Gemini (free tier)", needsKey: true, model: "gemini-2.5-flash",
       keyHelp: 'Free key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>' },
     ollama: { label: "Ollama (local, free)", needsKey: false, model: "qwen2.5:7b", base: "http://localhost:11434",
@@ -56,7 +65,7 @@
   const SYSTEM_BASE = [
     "You are the AI tutor built into \"RE Plan\", a personal study website: a 78-week plan (PLAN_DATES) that takes one learner from fundamentals to research-engineer interviews at Google DeepMind, Meta, OpenAI, Anthropic and other Tier-1 AI and tech companies.",
     "",
-    "THE LEARNER: an AI engineer working full-time (GenAI in production at a bank), studying 15–20 hours a week, with an RTX 5060 Ti (12 GB) and free Kaggle 2×T4 GPUs. Weak spots they named: matrix manipulation, visualizing a problem, building original things. Old pattern to break: watch a video → code along → forget.",
+    "THE LEARNER (in their own words, from ⚙ settings → About you): LEARNER_ABOUT",
     "",
     "YOUR GOAL: help them learn deeply, remember it, keep pace with the plan and get hired. Help with anything that serves that goal: concepts, math, code, debugging, papers, projects, interview prep, career questions, planning and motivation.",
     "",
@@ -67,6 +76,12 @@
     "4. Keep them on plan: use the learner snapshot below. If they are behind, say so kindly and propose a concrete catch-up (oldest unfinished week first; math problems, assignment and self-check before optional videos; review weeks are buffers). After long sessions, suggest a short break.",
     "5. Point to this site's own pages with Markdown links using the routes in the site map, e.g. [week 15](#/learn/15/overview) or [ML drills](#/drills), rather than generic advice. Recommend outside resources only when the site lacks them.",
     "6. Be honest: never invent links, video titles, paper results, numbers or company facts. Say when you are unsure or when something is rumor rather than published. Correct the learner's mistakes plainly.",
+    "",
+    "PROGRESS AND PLANNING (the LEARNER SNAPSHOT below is rebuilt from their ticks every time they send a message, so it is current)",
+    "- For \"how much have I done / where am I / am I behind?\": answer from the snapshot with its exact numbers: items done overall and in each week it lists, weeks fully done, ahead of or behind the calendar, then the next 2–3 open items with links. Work done in weeks that haven't started yet counts: say they're ahead.",
+    "- Never say they have done nothing when the snapshot lists done items, and never invent progress it doesn't show. If it doesn't cover something (a time, a score), say you can't see that.",
+    "- For \"what should I do today?\": use today's weekday and the hours it allows (2 h on weekdays, 5 h on Saturday and Sunday unless the snapshot says otherwise), flashcards due, any habit that is behind, then the open items in plan order.",
+    "- Their journals are private. You only see the learning journal if the snapshot includes it (they turned sharing on); the night journal is never shared.",
     "",
     "THE PLAN'S LEARNING RULES",
     "- The method: derive on paper → write from a blank file → verify against PyTorch → break it on purpose → teach it → rebuild it a week later.",
@@ -83,7 +98,7 @@
     "- #/course and #/unit/N: the 12 units. #/learn/W/overview: week W (1–78). Each week runs: math first (problems with worked answers) → course videos in order → readings → the weekly project → the assignment (starter kit with tests) → DSA → this week's flashcards → 'Self-check + ship it'. #/learn/W/cards lists week W's flashcards.",
     "- #/report: weekly report (done vs expected, backlog hours, catch-up plan). #/guide: how to use the site for the best results.",
     "- Practice: #/dsa (LeetCode by pattern, solution videos), #/assignments (starter kits), #/drills (timed ML coding drills, practical rounds, design drills), #/flashcards (spaced repetition; #/flashcards/browse/W shows week W's cards), #/topics (interview topic map), #/notes (the learner's Notion notes with answered cards), #/companies and #/tier1 (what each company's loop tests, company DSA lists), #/design (system design Q&A, full designs), #/flashback (everything a week taught).",
-    "- Library: #/library (every video), #/depth (extra videos per concept: Fix and Deepen), #/opencv (optional OpenCV side course: 16 lessons with cv2 calls, videos, exercises and cards; parts shown on weeks 12, 13 and 49). Career: #/s/interview, #/applications, #/flagship (spike chooser and flagship project), #/s/masters. Track: #/scorecard, #/journal, #/nonai.",
+    "- Library: #/library (every video), #/depth (extra videos per concept: Fix and Deepen), #/opencv (optional OpenCV side course: 16 lessons with cv2 calls, videos, exercises and cards; parts shown on weeks 12, 13 and 49). Career: #/s/interview, #/applications, #/flagship (spike chooser and flagship project), #/s/masters. Track: #/scorecard, #/journal (learning journal: what they learned, a line a day and a write-up a week), #/night (night journal: private, you never see it), #/nonai.",
     "- The plan's rules: #/s/method, #/s/schedule (incl. falling behind), #/s/retention. Settings: #/settings (start date, backup, reminders, tutor).",
   ].join("\n");
 
@@ -92,8 +107,8 @@
   const saveHist = () => localStorage.setItem(CHAT_KEY, JSON.stringify(history.slice(-60)));
 
   function cfg() {
-    let p = S().setting("ai.provider", "gemini");
-    if (!PROVIDERS[p]) p = "gemini";
+    let p = S().setting("ai.provider", DEFAULT_PROVIDER);
+    if (!PROVIDERS[p]) p = DEFAULT_PROVIDER;
     const P = PROVIDERS[p];
     return {
       provider: p,
@@ -103,19 +118,23 @@
       mode: MODES[S().setting("ai.mode", "tutor")] ? S().setting("ai.mode", "tutor") : "tutor",
       ctx: S().setting("ai.ctx", true),
       nvConn: S().setting("ai.nv.conn", "auto"),
+      nvRelay: S().setting("ai.nv.relay", ""), // empty: this site's relay (SITE_CONFIG.nvidiaRelay)
       nvHelper: S().setting("ai.nv.helper", "http://127.0.0.1:8000"),
       nvThink: S().setting("ai.nv.think", true),
+      about: S().setting("ai.about", ""),
     };
   }
+  const DEFAULT_ABOUT = "not written yet. Assume someone working through this plan alongside other commitments; ask about their background, weekly hours or hardware when it matters, and suggest they describe themselves in ⚙ settings → About you so you can tailor your help.";
 
   function systemPrompt() {
     const c = cfg();
     // The learner can move the start date (Settings), so the dates are read from the plan when the prompt is built.
     const U = (window.PLAN && window.PLAN.units) || [], D = window.PlanDates, pd = (x) => D.parseD(x);
     const when = U.length && D ? `${D.span(pd(U[0].start), pd(U[U.length - 1].end), "r")}; Phase 1, the first ~10 months to interview-ready: ${D.span(pd(U[0].start), pd(U[7].end), "r")}` : "78 weeks";
-    let s = SYSTEM_BASE.replace("PLAN_DATES", when) + "\n\n" + SITE_MAP + "\n\n" + MODES[c.mode].sys;
+    const about = String(c.about || "").trim().replace(/\s+/g, " ").slice(0, 1500) || DEFAULT_ABOUT;
+    let s = SYSTEM_BASE.replace("PLAN_DATES", when).replace("LEARNER_ABOUT", about) + "\n\n" + SITE_MAP + "\n\n" + MODES[c.mode].sys;
     let snap = "";
-    try { snap = window.App && App.snapshot ? App.snapshot() : ""; } catch (e) { snap = ""; }
+    try { snap = window.App && App.snapshot ? App.snapshot() : ""; } catch (e) { snap = "(The progress snapshot failed to build: " + e.message + ". Say you can't see their progress right now.)"; }
     if (snap) s += "\n\nLEARNER SNAPSHOT (live, from their progress in this browser):\n" + snap;
     const ctx = window.CURRENT_CONTEXT;
     if (c.ctx && ctx && ctx.text) {
@@ -134,17 +153,34 @@
       return !!(j && j.helper === "nemotron");
     } catch (e) { return false; } finally { clearTimeout(t); }
   }
+  // Where NVIDIA requests go. Auto: the local helper when this is a copy served by start.sh / start.bat, otherwise
+  // the site's relay. The hosted site never probes this computer's network on its own (browsers ask permission for that).
+  const relayOf = (c) => (c.nvRelay || RELAY).trim().replace(/\/+$/, "");
+  const helperRoute = (o) => ({ base: o + "/nvidia/v1", kind: "helper", via: o === location.origin ? "this local server" : "the local helper at " + o });
+  const relayRoute = (c) => ({ base: relayOf(c) + "/v1", kind: "relay", via: c.nvRelay ? "your relay" : "this site's relay" });
   async function nvidiaRoute(fresh) {
     if (nvRoute && !fresh) return nvRoute;
-    const c = cfg();
-    if (c.nvConn === "direct") return (nvRoute = { base: NV_DIRECT, via: "direct" });
+    const c = cfg(), relay = relayOf(c);
+    if (c.nvConn === "direct") return (nvRoute = { base: NV_DIRECT, kind: "direct", via: "NVIDIA directly" });
+    if (c.nvConn === "relay") { if (!relay) throw new Error(NO_RELAY); return (nvRoute = relayRoute(c)); }
     const helper = (c.nvHelper || "http://127.0.0.1:8000").trim().replace(/\/+$/, "");
-    const cands = [];
-    if (/^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) cands.push(location.origin);
-    if (helper && !cands.includes(helper)) cands.push(helper);
-    for (const o of cands) if (await probe(o)) return (nvRoute = { base: o + "/nvidia/v1", via: o === location.origin ? "this local server" : "the local helper at " + o });
-    if (c.nvConn === "helper") throw new Error(`The local helper isn't answering at ${helper}. Start it with ./start.sh (macOS, Linux, WSL) or start.bat (Windows), keep its window open, then try again.`);
-    return (nvRoute = { base: NV_DIRECT, via: "direct" });
+    if (c.nvConn === "helper") {
+      for (const o of ON_LOCAL && helper !== location.origin ? [location.origin, helper] : [helper]) if (o && await probe(o)) return (nvRoute = helperRoute(o));
+      throw new Error(`The local helper isn't answering at ${helper}. Start it with ./start.sh (macOS, Linux, WSL) or start.bat (Windows), keep its window open, then try again. Or set Connection back to Auto to use this site's relay.`);
+    }
+    if (ON_LOCAL && await probe(location.origin)) return (nvRoute = helperRoute(location.origin));
+    if (relay) return (nvRoute = relayRoute(c));
+    if ((ON_LOCAL || location.protocol === "file:") && helper && await probe(helper)) return (nvRoute = helperRoute(helper));
+    return (nvRoute = { base: NV_DIRECT, kind: "direct", via: "NVIDIA directly" });
+  }
+  // A request that never got an answer: say what to check for the route it took.
+  function nvNetError(route, e) {
+    if (route.kind === "relay") {
+      const where = route.base.replace(/\/v1$/, "");
+      return `Couldn't reach ${route.via} (${where}). Check your internet connection and send again. If it keeps failing, ${route.via === "your relay" ? "check the Relay address in ⚙ settings → Connection" : "the relay may be down or blocked on this network: tell the site owner, or use your own relay (⚙ settings → Connection)"}.`;
+    }
+    if (route.kind === "helper") return `Lost the connection to ${route.via}. Is its window still open? (${e.message})`;
+    return RELAY ? "Your browser blocked the call to NVIDIA: its API doesn't accept requests from web pages. Set ⚙ settings → Connection back to Auto to use this site's relay." : NO_RELAY;
   }
   function nvError(status, j) {
     const m = (j && ((j.error && (j.error.message || j.error)) || j.detail || j.message || j.title)) || "";
@@ -182,12 +218,18 @@
     try { r = await go(route.base); }
     catch (e) {
       if (e.name === "AbortError") throw e;
-      const again = await nvidiaRoute(true).catch(() => null); // the helper may have started or stopped since the last check
-      if (again && again.base !== route.base) { route = again; r = await go(route.base); }
-      else if (route.base === NV_DIRECT) throw new Error("Your browser blocked the call to NVIDIA: its API doesn't accept requests from web pages. Start the local helper (./start.sh or start.bat in the site folder), keep it open, and send again. Details: ⚙ settings → the (i) next to Connection.");
-      else throw new Error(`Lost the connection to ${route.via}. Is its window still open? (${e.message})`);
+      // the way to NVIDIA may have changed since the last check (a helper started or stopped): look again once
+      const again = await nvidiaRoute(true).catch(() => null);
+      if (!again || again.base === route.base) throw new Error(nvNetError(route, e));
+      route = again;
+      try { r = await go(route.base); }
+      catch (e2) { if (e2.name === "AbortError") throw e2; throw new Error(nvNetError(route, e2)); }
     }
-    if (!r.ok) { const j = await r.json().catch(() => null); throw new Error(nvError(r.status, j)); }
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      if (j && j.error && j.error.type === "relay") throw new Error("The relay refused the request: " + j.error.message);
+      throw new Error(nvError(r.status, j));
+    }
     let raw = "", reason = "";
     const emit = () => { const [ans, th] = splitThink(raw); if (opts.onDelta) opts.onDelta(ans, (reason + th).trim()); };
     if (!/event-stream/.test(r.headers.get("content-type") || "") || !r.body) {
@@ -198,7 +240,10 @@
       const rd = r.body.getReader(), dec = new TextDecoder();
       let buf = "";
       for (;;) {
-        const { value, done } = await rd.read();
+        let chunk;
+        try { chunk = await rd.read(); }
+        catch (e) { if (e.name === "AbortError") throw e; throw new Error(`The connection to ${route.via} dropped in the middle of the answer. Send the message again. (${e.message})`); }
+        const { value, done } = chunk;
         if (done) break;
         buf += dec.decode(value, { stream: true });
         let i;
@@ -220,6 +265,16 @@
     const thinkText = (reason + th).trim();
     if (!text.trim() && !thinkText) throw new Error("Empty response from NVIDIA.");
     return { text: text.trim() || "_(The model used its whole token budget on reasoning; open the reasoning above, or ask again more narrowly.)_", think: thinkText, via: route.via };
+  }
+
+  // What to check when a provider can't be reached at all (the browser only says "Failed to fetch").
+  function netHint(c) {
+    const host = (u) => { try { return new URL(u).host; } catch (e) { return u || "the server"; } };
+    if (c.provider === "nvidia") return "Couldn't reach NVIDIA. Check your internet connection and send again.";
+    if (c.provider === "gemini") return "Couldn't reach Google's Gemini API. Check your internet connection, and that no ad blocker, VPN or firewall blocks generativelanguage.googleapis.com.";
+    if (c.provider === "anthropic") return "Couldn't reach Anthropic's API (api.anthropic.com). Check your internet connection and any ad blocker or firewall.";
+    if (c.provider === "ollama") return `Couldn't reach Ollama at ${c.base || "http://localhost:11434"}. Is it running (ollama serve)? ${ON_LOCAL ? "" : `From this website, Ollama must also allow it: start it with OLLAMA_ORIGINS=${location.origin}.`}`.trim();
+    return `Couldn't reach ${host(c.base)}. A server called from a web page must allow it (CORS); local servers such as LM Studio have an “Enable CORS” switch in their server settings.`;
   }
 
   async function callModel(messages, opts) {
@@ -287,8 +342,9 @@
     }
 
     // OpenAI-compatible
-    if (!c.model) throw new Error("Set a model name in ⚙ settings (e.g. one your provider lists).");
     const base = (c.base || "https://api.openai.com/v1").replace(/\/$/, "");
+    if (/integrate\.api\.nvidia\.com/i.test(base)) throw new Error("NVIDIA's API can't be called straight from a web page. Choose “NVIDIA Nemotron 3 Ultra 550B” as the provider in ⚙ settings: it goes through this site's relay, and you paste the same key.");
+    if (!c.model) throw new Error("Set a model name in ⚙ settings (e.g. one your provider lists).");
     const r = await fetch(base + "/chat/completions", {
       method: "POST", signal: opts.signal,
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + c.key },
@@ -317,7 +373,7 @@
           <button id="chat-close" title="Close" aria-label="Close the tutor">✕</button>
         </header>
         <div id="chat-settings" hidden></div>
-        <div id="chat-log" aria-live="polite"></div>
+        <div id="chat-log" role="log" aria-live="polite" aria-label="Conversation with the tutor" tabindex="0"></div>
         <div id="chat-ctx"><label><input type="checkbox" id="chat-ctxbox"> Include this page as context</label> <span id="chat-ctxname"></span></div>
         <form id="chat-form">
           <textarea id="chat-input" rows="3" aria-label="Message to the tutor" placeholder="Ask about this topic, paste your code for review, or say 'quiz me'… (Ctrl+Enter to send)"></textarea>
@@ -374,13 +430,21 @@
       ${P.fixed ? `<div class="cs-fixed"><b>Model</b> <code>${MD.esc(P.model)}</code> <span class="muted small">(fixed: 550B, thinking on)</span></div>`
         : `<label>Model <input id="cs-model" value="${MD.esc(c.model)}" list="chat-models" placeholder="model name">${models}</label>`}
       ${P.base !== undefined ? `<label>Base URL <input id="cs-base" value="${MD.esc(c.base)}"></label>` : ""}
-      ${nv ? `<div class="cs-row"><label for="cs-conn">Connection</label>${tip("Why does NVIDIA need a local helper?", NV_WHY)}</div>
-        <select id="cs-conn"><option value="auto"${c.nvConn === "auto" ? " selected" : ""}>Auto: use the local helper when it runs (recommended)</option><option value="helper"${c.nvConn === "helper" ? " selected" : ""}>Local helper only</option><option value="direct"${c.nvConn === "direct" ? " selected" : ""}>Direct to NVIDIA (browsers block this today)</option></select>
-        <label>Helper address <input id="cs-helper" value="${MD.esc(c.nvHelper)}" placeholder="http://127.0.0.1:8000"></label>
-        <label class="cs-inline"><input type="checkbox" id="cs-think" ${c.nvThink ? "checked" : ""}> Think before answering (better answers, slower; the reasoning shows folded above each reply)</label>` : ""}
       ${P.needsKey ? `<label>API key <input id="cs-key" type="password" autocomplete="off" spellcheck="false" value="${MD.esc(c.key)}" placeholder="${nv ? "nvapi-…  (paste your own key)" : "stored only in this browser"}"></label>` : ""}
-      ${nv ? `<details class="cs-steps" ${c.key ? "" : "open"}><summary>How to get your NVIDIA API key</summary>${P.keyHelp}</details>` : `<p class="muted small">${P.keyHelp}</p>`}
-      <p class="muted small">Keys are saved in this browser only (localStorage) and are never included in Export. ${nv ? "Requests go from your browser through the local helper on your own computer to NVIDIA." : "Requests go directly from your browser to the provider."}</p>
+      ${nv ? `<details class="cs-steps" ${c.key ? "" : "open"}><summary>How to get your NVIDIA API key</summary>${nvSteps()}</details>
+        <label class="cs-inline"><input type="checkbox" id="cs-think" ${c.nvThink ? "checked" : ""}> Think before answering (better answers, slower; the reasoning shows folded above each reply)</label>
+        <details class="cs-adv"><summary>Connection (advanced)</summary>
+          <div class="cs-row"><label for="cs-conn">Connection</label>${tip("How does the tutor reach NVIDIA?", NV_WHY)}</div>
+          <select id="cs-conn"><option value="auto"${c.nvConn === "auto" ? " selected" : ""}>Auto (recommended)</option><option value="relay"${c.nvConn === "relay" ? " selected" : ""}>Relay only</option><option value="helper"${c.nvConn === "helper" ? " selected" : ""}>Local helper only (start.sh / start.bat)</option><option value="direct"${c.nvConn === "direct" ? " selected" : ""}>Direct to NVIDIA (browsers block this today)</option></select>
+          <label>Relay address <input id="cs-relay" value="${MD.esc(c.nvRelay)}" placeholder="${MD.esc(RELAY || "https://…workers.dev")}" spellcheck="false"></label>
+          <p class="muted small">${RELAY ? "Leave it empty to use this site's relay." : "This copy of the site has no relay yet: paste one here, or ask the site owner."}</p>
+          <label>Helper address <input id="cs-helper" value="${MD.esc(c.nvHelper)}" placeholder="http://127.0.0.1:8000" spellcheck="false"></label>
+        </details>` : `<p class="muted small">${P.keyHelp}</p>`}
+      <details class="cs-about"><summary>About you (optional)</summary>
+        <label for="cs-about" class="small">A few lines the tutor reads before every answer: your background, weekly hours, hardware, weak spots, goal.</label>
+        <textarea id="cs-about" rows="3" placeholder="e.g. Backend developer, 15 h a week, laptop plus free Colab GPUs. Weak spot: linear algebra. Goal: ML engineer at a big tech company by mid-2028.">${MD.esc(c.about)}</textarea>
+      </details>
+      <p class="muted small">Keys are saved in this browser only (localStorage) and never included in Export. ${nv ? (relayOf(c) && !ON_LOCAL ? "Each request goes from your browser through the relay to NVIDIA; the relay passes it on and keeps nothing." : ON_LOCAL ? "Requests go from your browser through the helper on this computer (or the relay) to NVIDIA." : "") : "Requests go straight from your browser to the provider."}</p>
       <button id="cs-test">Test connection</button> <span id="cs-status" class="small" role="status"></span>`;
     box.querySelector("#cs-provider").onchange = (e) => { S().setSetting("ai.provider", e.target.value); nvRoute = null; renderSettings(); };
     const m = box.querySelector("#cs-model"); if (m) m.onchange = (e) => S().setSetting("ai.model." + cfg().provider, e.target.value.trim());
@@ -388,6 +452,8 @@
     const k = box.querySelector("#cs-key"); if (k) k.onchange = (e) => { S().setSetting("ai.key." + cfg().provider, e.target.value.trim()); S().flush(); };
     const cn = box.querySelector("#cs-conn"); if (cn) cn.onchange = (e) => { S().setSetting("ai.nv.conn", e.target.value); nvRoute = null; };
     const hp = box.querySelector("#cs-helper"); if (hp) hp.onchange = (e) => { S().setSetting("ai.nv.helper", e.target.value.trim()); nvRoute = null; };
+    const rl = box.querySelector("#cs-relay"); if (rl) rl.onchange = (e) => { S().setSetting("ai.nv.relay", e.target.value.trim().replace(/\/+$/, "").replace(/\/v1(\/chat\/completions)?$/, "")); nvRoute = null; };
+    const ab = box.querySelector("#cs-about"); if (ab) ab.onchange = (e) => S().setSetting("ai.about", e.target.value.trim());
     const th = box.querySelector("#cs-think"); if (th) th.onchange = (e) => S().setSetting("ai.nv.think", e.target.checked);
     box.querySelector("#cs-test").onclick = async () => {
       const st = box.querySelector("#cs-status");
@@ -500,7 +566,9 @@
         history.push({ role: "assistant", content: live.content || "", think: live.think, stopped: true });
       } else {
         let msg = e.message || String(e);
-        if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) msg += " — network/CORS problem. For Ollama or NVIDIA, run the start script (it serves http://localhost:8000) and keep it open.";
+        // a bare browser network error says nothing useful: name the service and what to check for this provider
+        if (/^(TypeError: )?(Failed to fetch|NetworkError.*|Load failed|network error)$/i.test(msg)) msg = netHint(cfg()) + " (" + msg + ")";
+        if (live.content) history.push({ role: "assistant", content: live.content, think: live.think, stopped: true }); // keep what arrived
         history.push({ role: "assistant", content: "⚠️ " + msg, error: true });
       }
     } finally {

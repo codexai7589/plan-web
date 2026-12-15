@@ -25,6 +25,7 @@
 
   /* ------------------------------------------------------------ icons */
   const ICONS = {
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
     play: '<path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2A.8.8 0 0 0 8 5.8z" fill="currentColor" stroke="none"/>',
     doc: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9.5 13h6M9.5 17h6"/>',
     book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8"/>',
@@ -771,7 +772,7 @@
         <aside class="home-side" aria-label="Today and your progress">
           <section class="panel today"><h2>${icon("cal")} Today: ${sched[0]}, ${sched[1]}</h2><p>${esc(sched[2])}</p>
             <details class="more"><summary>${icon("plus")} How the 20 hours are spread</summary><p class="small">2 h each weekday, 5 h on Saturday and on Sunday. Daily extras, not counted: 15 min flashcards · 5 min journal · 30 min non-AI video.${k !== "0" && w.unit.phase === "season" ? " Interview season: interviews and DSA come first; the Phase 2 work runs at half pace." : ""} Bad week? Protect the math, the flashcards and the Saturday project block; review weeks are your buffer.</p></details>
-            <div class="btn-row"><a class="btn ghost sm" href="#/flashcards">Review ${plural(dc.due.length + dc.fresh.length, "card")}</a><a class="btn ghost sm" href="#/journal/${isoWeekKey(t)}">Journal</a></div></section>
+            <div class="btn-row"><a class="btn ghost sm" href="#/flashcards">Review ${plural(dc.due.length + dc.fresh.length, "card")}</a><a class="btn ghost sm" href="#/journal/${isoWeekKey(t)}">Learning journal</a><a class="btn ghost sm" href="#/night">${icon("moon")} Night journal</a></div></section>
           <section class="panel"><h2>Your progress</h2><ul class="kpis">
             ${kpi("#/library", watched, allCore.length, "core videos watched")}
             ${kpi("#/projects", wpDone, NWEEKS, "weekly projects at Level 1")}
@@ -2278,22 +2279,28 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     res.opts = [5, 10].map((e) => ({ e, k: sim(H + e) })); // what a few more hours a week would change
     return res;
   }
-  // What you did in week k: everything ticked, solved, reviewed or written between its Monday and Sunday.
-  function weekActivity(k) {
-    const w = W[k], a = w.start, b = w.end, st = Store.state;
+  // What you did between two dates (inclusive): everything ticked, solved, reviewed or written.
+  function activityRange(a, b) {
+    const st = Store.state;
     const checks = Object.entries(st.checks).filter(([, d]) => typeof d === "string" && inRange(d, a, b)).map(([id]) => id);
     const drillLog = Object.values(st.drills || {}).flatMap((d) => d.log || []).filter((d) => inRange(d, a, b)).length;
     return {
       videos: checks.filter((id) => id.startsWith("y:")).length,
-      math: checks.filter((id) => /^w\d+:mp:/.test(id)).length,
+      math: checks.filter((id) => /^(w\d+|setup):mp:/.test(id)).length,
       items: checks.length,
       dsa: Object.values(st.dsa).filter((x) => typeof x.done === "string" && inRange(x.done, a, b)).length,
       reviews: Object.entries(st.reviews || {}).filter(([d]) => inRange(d, a, b)).reduce((s, [, n]) => s + n, 0),
       drills: drillLog + checks.filter((id) => /^(pr|sd|sdd|dq):/.test(id)).length,
       mins: Math.round(Object.entries(st.time || {}).filter(([d]) => inRange(d, a, b)).reduce((s, [, n]) => s + n, 0) / 60),
       days: new Set(Object.keys(st.activity || {}).filter((d) => inRange(d, a, b))).size,
-      journal: !!Store.journal(isoWeekKey(a)).trim(),
+      learned: Object.entries(Store.state.learn || {}).filter(([d, v]) => inRange(d, a, b) && String(v).trim()).length,
     };
+  }
+  // ... and in week k, Monday to Sunday. The journal habit counts the week's write-up or any day's "what I learned".
+  function weekActivity(k) {
+    const w = W[k], act = activityRange(w.start, w.end);
+    act.journal = !!Store.journal(isoWeekKey(w.start)).trim() || act.learned > 0;
+    return act;
   }
   const hm = (mins) => (mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") + " min" : mins + " min");
 
@@ -2378,22 +2385,87 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     return `<ul class="habits">${habits(k).map((h) => `<li class="${h.ok ? "ok" : h.late ? "late" : ""}"><a class="hb" href="${h.href}">${icon(h.ok ? "check" : h.ic)}<span><b>${h.t}</b><span>${esc(h.st)}</span></span></a></li>`).join("")}</ul>`;
   }
 
-  /* A short, factual summary of where you stand; the AI tutor adds it to its instructions. */
+  /* Where the learner stands, in plain facts. The AI tutor rebuilds its instructions with this on every message, so
+   * it uses the same numbers as the Today page and the weekly report, and lists every week with progress, including
+   * weeks that haven't started yet (working ahead counts). Journals stay out unless the learner shares the learning one. */
+  const UNIT_RANK = (id) => (/:mp:/.test(id) ? 0 : id.startsWith("y:") ? 1 : id.startsWith("wp:") ? 3 : id.startsWith("a:") ? 4 : /:exit$/.test(id) ? 5 : /:wrap$/.test(id) ? 6 : 2);
+  const plainT = (x) => String(x).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
+  const cutT = (x, n) => (x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : x);
+  const runs = (ns) => ns.reduce((o, n) => { const r = o[o.length - 1]; if (r && n === r[1] + 1) r[1] = n; else o.push([n, n]); return o; }, []).map(([a, b]) => (a === b ? a : a + "–" + b)).join(", ");
+  // A week's items as short labels: math problems folded into one entry ("math problems 1–3 of 8"), the rest in plan order.
+  function snapItems(kk, ids, n) {
+    const w = W[kk], mp = ids.filter((id) => /:mp:/.test(id)), out = [];
+    if (mp.length) out.push(`math problem${mp.length > 1 ? "s" : ""} ${runs(mp.map((id) => +id.split(":").pop() + 1))} of ${((w.math && w.math.p) || []).length}`);
+    ids.filter((id) => !/:mp:/.test(id)).sort((a, b) => UNIT_RANK(a) - UNIT_RANK(b)).forEach((id) => out.push(cutT(plainT(unitInfo(kk, id).t), 90)));
+    return out.slice(0, n).join("; ") + (out.length > n ? `; and ${out.length - n} more` : "");
+  }
+  function snapWeek(kk, t) {
+    const w = W[kk], p = weekProg(kk), ids = weekUnits(kk);
+    const when = kk === "0" ? `optional, ${w.dates}` : t < w.start ? `${w.dates}; starts in ${plural(daysBetween(t, w.start), "day")}` : t > w.end ? `${w.dates}; ended` : `${w.dates}; this week, due ${fmtDay(w.end)}`;
+    const done = ids.filter((id) => Store.isChecked(id)), open = ids.filter((id) => !Store.isChecked(id));
+    let s = `- ${kk === "0" ? "Setup week" : "Week " + w.n} "${w.title}" (${when}): ${p.done} of ${p.total} items done${p.total && p.done === p.total ? " (complete)" : ""}.`;
+    if (done.length && open.length) s += ` Done: ${snapItems(kk, done, 6)}.`;
+    if (open.length) s += ` Still open, in plan order: ${snapItems(kk, open, 5)}.`;
+    const probs = dsaGroups(kk).flatMap((g) => g.items.map(parseProb));
+    if (probs.length) s += ` DSA: ${probs.filter((q) => Store.dsa(q.slug).done).length} of ${probs.length} problems solved.`;
+    return s;
+  }
   function snapshot() {
-    const t = todayStr(), ph = currentPhase(), k = currentKey(), L = [`Today: ${fmtDate(t)}.`];
-    if (ph.kind === "before" || ph.kind === "setup") L.push(`Week 1 starts ${fmtDayY(P.meta.start)} (in ${plural(ph.startDays, "day")}).${ph.kind === "setup" ? " This is the optional setup week." : ""}`);
-    if (ph.kind === "after") L.push(`All ${NWEEKS} weeks are over.`);
-    if (k !== "0") {
-      const w = W[k], wp = weekProg(k), it = resumeItem(k), left = daysBetween(t, w.end), pc = pace();
-      L.push(`Current week: ${w.n} of ${NWEEKS}, "${w.title}" (unit ${w.u}: ${modTitle(w.u)}${w.review ? "; a review week" : ""}), due ${fmtDay(w.end)} (${left >= 0 ? plural(left, "day") + " left" : plural(-left, "day") + " overdue"}). Done: ${wp.done} of ${wp.total} items. Next step: ${itemLabel(it)} → ${learnHref(k, it.slug)}.`);
-      L.push(`Whole course: ${pc.done}% done; the calendar expects ${pc.exp}% by today.`);
-      if (pc.behind.length) { const cu = catchUp(+Store.setting("rep.hours", 20) || 20); L.push(`Behind: ${plural(pc.behind.length, "past week")} unfinished (${pc.behind.slice(0, 8).map((kk) => "week " + W[kk].n).join(", ")}${pc.behind.length > 8 ? ", …" : ""}), backlog ≈ ${fmtH(cu.B)}. Oldest open items: ${cu.items.slice(0, 4).map((x) => `${x.t} (week ${W[x.k].n})`).join("; ")}. Details: #/report.`); }
-      else L.push("No past week is unfinished.");
-      const hb = habits(k);
-      L.push("This week's habits: " + hb.map((h) => `${h.t}: ${h.st}`).join("; ") + ".");
-      const a = weekActivity(k);
-      if (a.mins) L.push(`Active on the site this week: ${hm(a.mins)}.`);
-    }
+    const t = todayStr(), ph = currentPhase(), k = currentKey(), st = Store.state;
+    const H = +Store.setting("rep.hours", 20) || 20, L = [];
+    const clock = Store.setting("simDate", "") ? "" : ", " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    L.push(`Today: ${fmtDate(t)}${clock} (their local time). Study budget: ${H} h a week (the plan's split: 2 h each weekday, 5 h on Saturday and on Sunday).`);
+    L.push(`The plan: ${NWEEKS} weeks, ${fmtDayY(P.meta.start)} to ${fmtDayY(LAST.end)}.`);
+    if (ph.kind === "before" || ph.kind === "setup") L.push(`Week 1 starts ${fmtDayY(P.meta.start)}, in ${plural(ph.startDays, "day")}. ${ph.kind === "setup" ? `Right now: the optional setup week (${W["0"].dates}).` : `The optional setup week starts ${fmtDayY(P.setup.start)}.`}`);
+    else if (ph.kind === "after") L.push(`All ${NWEEKS} weeks are over (the plan ended ${fmtDayY(LAST.end)}).`);
+    else { const w = W[k], left = daysBetween(t, w.end); L.push(`Current week: week ${w.n} of ${NWEEKS}, "${w.title}" (unit ${w.u}: ${modTitle(w.u)}${w.review ? "; a review week" : ""}), due ${fmtDay(w.end)}: ${left >= 0 ? plural(left, "day") + " left" : plural(-left, "day") + " overdue"}.`); }
+
+    // the 78 weeks (the optional setup week isn't counted, as on the Today page and in the report)
+    const pc = pace();
+    let done = 0, total = 0, full = 0, expN = 0;
+    WEEKS.slice(1).forEach((kk) => {
+      const w = W[kk], p = weekProg(kk);
+      done += p.done; total += p.total; if (p.total && p.done === p.total) full++;
+      if (w.end < t) expN += p.total; else if (w.start <= t) expN += (p.total * (daysBetween(w.start, t) + 1)) / 7;
+    });
+    const pctT = (n) => { const v = total ? (100 * n) / total : 0; return (v > 0 && v < 1 ? v.toFixed(1) : String(Math.round(v))) + "%"; };
+    const diff = Math.round(done - expN);
+    const vs = diff > 0 ? ` Ahead of the calendar by ${plural(diff, "item")}.` : diff < 0 ? ` Behind the calendar by ${plural(-diff, "item")}.` : done ? " On pace." : "";
+    L.push(`Overall: ${done} of ${total} items done (${pctT(done)}), ${full} of ${NWEEKS} weeks complete; by today the calendar expects ${Math.round(expN)} (${pctT(expN)}).${vs} (Items: each week's core videos, math problems, goals, project steps, assignments, exit tests and the Sunday self-check. Optional videos don't count.)`);
+
+    // week by week: every week with progress, plus the current and the next one
+    const nextK = k === "0" ? "1" : WEEKS[WEEKS.indexOf(k) + 1];
+    const show = WEEKS.filter((kk) => kk === k || kk === nextK || weekProg(kk).done > 0);
+    L.push("Week by week:", ...show.slice(0, 8).map((kk) => snapWeek(kk, t)));
+    if (show.length > 8) L.push(`(and ${show.length - 8} more weeks with some progress)`);
+
+    // the next step: the current week's, unless it's done or they're already working ahead in the next week
+    const order = [k, nextK].concat(WEEKS.slice(WEEKS.indexOf(k) + 2)).filter((kk) => kk && W[kk]);
+    const focus = (k === "0" && nextK && weekProg(nextK).done > 0 ? [nextK] : []).concat(order).find((kk) => weekLeft(kk).length || (kk === "0" && !weekProg(kk).total));
+    if (focus) { const it = resumeItem(focus); L.push(`Next step: ${itemLabel(it)} (${focus === "0" ? "setup week" : "week " + W[focus].n}) → ${learnHref(focus, it.slug)}.`); }
+
+    if (pc.behind.length) {
+      const cu = catchUp(H);
+      L.push(`Behind: ${plural(pc.behind.length, "past week")} unfinished (${pc.behind.slice(0, 8).map((kk) => "week " + W[kk].n).join(", ")}${pc.behind.length > 8 ? ", …" : ""}), backlog about ${fmtH(cu.B)}${cu.clearK ? `, cleared by week ${W[cu.clearK].n} at ${H} h a week` : ""}. Oldest open items: ${cu.items.slice(0, 4).map((x) => `${x.t} (week ${W[x.k].n})`).join("; ")}. Details: #/report.`);
+    } else if (ph.kind === "week") L.push("No past week is unfinished.");
+
+    const dsaDone = Object.values(st.dsa).filter((x) => x.done).length;
+    const drills = Object.values(st.drills || {}).filter((d) => d.attempts || (d.log || []).length);
+    const asg = Object.keys(st.checks).filter((id) => /^a:.+:done$/.test(id)).length;
+    L.push(`Practice so far: ${plural(dsaDone, "DSA problem")} solved, ${plural(drills.length, "ML drill")} attempted, ${plural(asg, "assignment")} done.`);
+    const dc = dueCards();
+    L.push(`Flashcards: ${Object.keys(st.cards).length} started; ${dc.due.length} due today and ${dc.fresh.length} new ones available today; ${(st.reviews || {})[t] || 0} reviewed today.`);
+    const a7 = activityRange(PlanDates.addDays(t, -6), t);
+    L.push(`Last 7 days: ${plural(a7.videos, "video")}, ${plural(a7.math, "math problem")}, ${plural(a7.dsa, "DSA problem")}, ${plural(a7.drills, "drill")}, ${plural(a7.reviews, "flashcard review")}, ${hm(a7.mins)} active on the site over ${plural(a7.days, "day")}. Day streak: ${streak(st.activity || {})}.`);
+    L.push(`${k === "0" ? "Setup week" : "This week's"} habits: ` + habits(k).map((h) => `${h.t}: ${h.st}`).join("; ") + ".");
+
+    if (Store.setting("jr.share", false)) {
+      const days = Object.entries(st.learn || {}).filter(([d, v]) => d <= t && d >= PlanDates.addDays(t, -13) && String(v).trim()).sort();
+      const wkText = Store.journal(isoWeekKey(t)).trim();
+      L.push("Learning journal (shared by the learner):", ...days.slice(-10).map(([d, v]) => `- ${fmtDay(d)}: ${String(v).trim().replace(/\s+/g, " ").slice(0, 280)}`));
+      if (wkText) L.push("This week's write-up (start): " + wkText.replace(/\s+/g, " ").slice(0, 900));
+      if (!days.length && !wkText) L.push("- (nothing written in the last two weeks)");
+    } else L.push("Journals: private. The learner hasn't shared the learning journal with you; the night journal is never shared.");
     return L.join("\n");
   }
 
@@ -2569,7 +2641,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       ["Track", [
         ["#/report", "Weekly report", "Done vs expected, what you did, the backlog in hours and a catch-up plan.", "Every Sunday."],
         ["#/scorecard", "Scorecard", "One row per unit: repo shipped, paper replicated, posts, DSA total, self-check score and exit test.", "At the end of each unit."],
-        ["#/journal", "Journal", "One Markdown entry per week, with a preview and a download.", "5 minutes a day."],
+        ["#/journal", "Learning journal", "What you learned, in your own words: a line a day and a write-up a week, next to what you ticked off that day.", "5 minutes a day."],
+        ["#/night", "Night journal", "A calm page for the end of the day: how it went, what you let go of, one small thing for tomorrow; a reflection each week. Private to this browser.", "Last thing at night."],
         ["#/nonai", "Non-AI learning", "One theme a month, about 30 minutes a day of leisure watching.", "Commute, gym, before sleep."],
       ]],
       ["Career", [
@@ -2612,7 +2685,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <li><b>First 15 minutes: flashcards.</b> The ${icon("cards")} button at the top of every page opens a quick review of today's cards.</li>
         <li><b>Then the day's block:</b> 2 hours on weekdays, 5 on Saturday and Sunday (the week below says what).</li>
         <li><b>Stuck for 20 minutes?</b> Re-watch only that segment, then close it again. Still stuck: that concept's <i>Fix</i> videos in the ${a("#/depth", "Depth library")}, then the tutor in <i>Explain simply</i> mode. Don't go hunting on other channels.</li>
-        <li><b>Last 5 minutes: the ${a("#/journal", "journal")}.</b> What you learned, what you predicted and what happened, open questions.</li>
+        <li><b>Last 5 minutes: the ${a("#/journal", "learning journal")}.</b> What you learned, what you predicted and what happened, open questions. Then, before sleep, the ${a("#/night", "night journal")}: how the day went, and one small thing for tomorrow.</li>
         <li>After about 50 minutes of study without a break, a small pop-up suggests one. Change the time or turn it off in ${a("#/settings/reminders", "Settings")}.</li></ul></section>
       <section class="panel" id="g-week"><h2>A study week (20 hours)</h2><p class="small">From the plan's ${a("#/s/schedule", "weekly schedule")}. Keep one fixed daily slot.</p>
         <div class="tablewrap"><table class="g-week"><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">What</th><th scope="col">Where on the site</th></tr></thead>
@@ -2635,30 +2708,226 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <li><b>Don't start a new plan.</b> Adjust this one: ${a("#/s/schedule", "the rules for falling behind")}.</li></ul>
         <div class="btn-row"><a class="btn ghost" href="#/report">${icon("cal")} Weekly report</a>${askBtn("Plan my catch-up", "Using my learner snapshot and the weekly report, plan how I catch up over the next two weeks, day by day, following the plan's rules for falling behind.", "coach")}</div></section>
       <section class="panel" id="g-data"><h2>Your data</h2><ul class="g-list">
-        <li>Everything you tick, write and review is saved in this browser, nowhere else. ${a("#/settings", "Export a backup")} weekly; Import it on another computer.</li>
-        <li>API keys for the tutor stay in this browser and are never exported.</li>
+        <li>Everything you tick, write and review is saved in this browser, nowhere else: the site has no server and no database, so nobody else (the site owner included) can see it. ${a("#/settings", "Export a backup")} weekly; Import it on another computer.</li>
+        <li>Your journals are private in the same way. The AI tutor never sees the ${a("#/night", "night journal")}, and sees the ${a("#/journal", "learning journal")} only if you tick "share" on its page. Reset all progress keeps them; each has its own Delete button.</li>
+        <li>API keys for the tutor stay in this browser and are never exported. With NVIDIA, your key goes with each question through the site's relay to NVIDIA; the relay keeps nothing.</li>
         <li>Videos and the tutor need the internet. Open the site with the start script (<code>start.sh</code> / <code>start.bat</code>, then http://localhost:8000) or from GitHub Pages; a page opened as a file can't play YouTube videos.</li></ul></section>`;
   };
 
-  /* ---- journal */
+  /* ---- journals: the learning journal (#/journal) and the night journal (#/night).
+   * Both live only in this browser (Store: journal, learn, night). They are never sent anywhere and never part of
+   * the site's files; the AI tutor sees the learning journal only when the learner ticks "share", and never the night one. */
+  function isoWeekMonday(key) { // "2026-W51" → "2026-12-14"
+    const m = /^(\d{4})-W(\d{2})$/.exec(key || "");
+    if (!m) return null;
+    const d = new Date(Date.UTC(+m[1], 0, 4)), dow = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() - dow + 1 + (+m[2] - 1) * 7);
+    return d.toISOString().slice(0, 10);
+  }
+  const weekDays = (key) => { const mon = isoWeekMonday(key); return mon ? [0, 1, 2, 3, 4, 5, 6].map((i) => PlanDates.addDays(mon, i)) : []; };
+  const fmtDayLong = (s) => parseD(s).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const fmtWd = (s) => parseD(s).toLocaleDateString(undefined, { weekday: "short" });
+  const fmtDM = (s) => parseD(s).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const weekSpan = (key) => { const d = weekDays(key); return d.length ? DR(d[0], d[6], "r") : key; };
+  const planWeekOf = (d) => { const kk = d && WEEKS.find((x) => W[x].start <= d && d <= W[x].end); return kk ? (kk === "0" ? "setup week" : "plan week " + W[kk].n) : ""; };
+  const fmtStamp = (iso) => { const d = new Date(iso); if (isNaN(d)) return ""; const day = ymd(d); return (day === Store.today() ? "" : fmtDM(day) + ", ") + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+
+  /* Things ticked off on a given day, for the learning journal's "done that day" list. */
+  let UNIT_IX = null;
+  function unitIndex() {
+    if (UNIT_IX) return UNIT_IX;
+    UNIT_IX = {};
+    WEEKS.forEach((kk) => weekUnits(kk).forEach((id) => { if (!UNIT_IX[id]) UNIT_IX[id] = { k: kk, t: plainT(unitInfo(kk, id).t) }; }));
+    return UNIT_IX;
+  }
+  function doneOn(d) {
+    const st = Store.state, ix = unitIndex(), out = [];
+    Object.entries(st.checks).forEach(([id, dd]) => { if (dd === d && ix[id]) out.push(cutT(ix[id].t, 110) + (ix[id].k === "0" ? " (setup week)" : ` (week ${W[ix[id].k].n})`)); });
+    const dsaName = (slug) => { for (const g of P.dsa) for (const s of g.items) { const q = parseProb(s); if (q.slug === slug) return q.name; } return String(CDSA.probs[slug] || slug).split("|")[0]; };
+    Object.entries(st.dsa || {}).forEach(([slug, x]) => { if (x && x.done === d) out.push("DSA: " + dsaName(slug)); });
+    Object.entries(st.drills || {}).forEach(([id, x]) => { if ((x.log || []).includes(d)) { const dr = DRILLS.find((y) => y.id === id); out.push("Drill: " + (dr ? dr.t : id)); } });
+    const rv = (st.reviews || {})[d];
+    if (rv) out.push(plural(rv, "flashcard review"));
+    return out;
+  }
+
+  /* ---- the learning journal */
+  function learnMarkdown(keys) {
+    return keys.map((k) => {
+      const L = [`# Learning journal: ${weekSpan(k)}`, ""], lines = weekDays(k).filter((d) => Store.learned(d).trim());
+      if (lines.length) L.push("## Day by day", "", ...lines.map((d) => `- **${fmtWd(d)} ${fmtDM(d)}:** ${Store.learned(d).trim().replace(/\n+/g, " ")}`), "");
+      if (Store.journal(k).trim()) L.push(Store.journal(k).trim(), "");
+      return lines.length || Store.journal(k).trim() ? L.join("\n") : "";
+    }).filter(Boolean).join("\n---\n\n");
+  }
   pages.journal = function (key) {
     const t = todayStr();
-    key = key || isoWeekKey(t);
+    key = /^\d{4}-W\d{2}$/.test(key || "") && isoWeekMonday(key) ? key : isoWeekKey(t);
     const keys = [];
     const d = parseD(P.setup.start), end = parseD(LAST.end);
     while (d <= end) { const k = isoWeekKey(ymd(d)); if (!keys.includes(k)) keys.push(k); d.setDate(d.getDate() + 7); }
     if (!keys.includes(key)) keys.push(key);
-    const tpl = `# ${key}\n\n## What I learned\n- \n\n## Predictions vs results\n| Experiment | Predicted | Got | Why |\n|---|---|---|---|\n\n## Today's "why" question\n- \n\n## Open questions\n- \n\n## Cards added\n- \n`;
-    const val = Store.journal(key);
-    setContext("Journal " + key, val || "(empty)");
-    return `<section class="page-head"><div class="eyebrow">Track</div><h1>Learning journal</h1></section>
-      <div class="panel row"><label>Week <select id="jr-week">${keys.map((k) => `<option ${k === key ? "selected" : ""}>${k}</option>`).join("")}</select></label>
-        <span class="grow"></span><button class="btn ghost" id="jr-dl">Download ${key}.md</button><button class="btn ghost" id="jr-all">Download all</button></div>
+    keys.sort();
+    const tpl = `# ${weekSpan(key)}\n\n## What I learned\n- \n\n## Predictions vs results\n| Experiment | Predicted | Got | Why |\n|---|---|---|---|\n\n## Today's "why" question\n- \n\n## Open questions\n- \n\n## Cards added\n- \n`;
+    const val = Store.journal(key), share = Store.setting("jr.share", false), days = weekDays(key);
+    const wkLab = (k) => { const pl = planWeekOf(isoWeekMonday(k)); return weekSpan(k) + (pl ? " · " + pl : ""); };
+    const dayRow = (x) => {
+      const log = x <= t ? doneOn(x) : [], fut = x > t;
+      return `<li class="lj-day${x === t ? " today" : ""}"><label class="lj-dl" for="lj-${x}"><b>${esc(fmtWd(x))}</b> ${esc(fmtDM(x))}${x === t ? ' <span class="tag">today</span>' : ""}</label>
+        <textarea id="lj-${x}" rows="2" data-learn="${x}" placeholder="${fut ? "" : "What did you learn? A line or two, in your own words."}"${fut ? " disabled" : ""}>${esc(Store.learned(x))}</textarea>
+        ${log.length ? `<details class="lj-log"><summary>${plural(log.length, "thing")} done that day</summary><ul>${log.map((y) => `<li>${esc(y)}</li>`).join("")}</ul></details>` : ""}</li>`;
+    };
+    const shared = [days.filter((x) => Store.learned(x).trim()).map((x) => fmtDay(x) + ": " + Store.learned(x).trim()).join("\n"), val].filter(Boolean).join("\n\n");
+    setContext("Learning journal: " + weekSpan(key), share ? shared || "(nothing written this week yet)" : "(The learner keeps this journal private: sharing with the tutor is off.)");
+    return `<section class="page-head"><div class="eyebrow">Track</div><h1>Learning journal</h1>
+        <p class="lead">What you learned, in your own words: a line a day and a write-up each week. Writing it down is what makes it stick, and it's yours alone: it stays in this browser.</p></section>
+      <div class="panel row"><label>Week <select id="jr-week">${keys.map((k) => `<option value="${k}"${k === key ? " selected" : ""}>${esc(wkLab(k))}</option>`).join("")}</select></label>
+        <span class="grow"></span><button class="btn ghost sm" id="jr-dl">${icon("down")} This week (.md)</button><button class="btn ghost sm" id="jr-all">${icon("down")} Everything (.md)</button></div>
+      <section class="panel"><h2>Day by day</h2><p class="small muted">One or two lines each evening. What you write under “What I learned today” in the <a href="#/night">night journal</a> lands here too.</p>
+        <ol class="lj-days">${days.map(dayRow).join("")}</ol></section>
       <div class="two-col">
-        <section class="panel"><textarea id="jr-text" class="tall mono" data-journal="${key}" aria-label="Journal for ${key}">${esc(val || tpl)}</textarea><p class="small muted">Autosaves. Copy into journal/${key}.md in your repo on Sundays.</p></section>
-        <section class="panel"><h3>Preview</h3><div class="prose" id="jr-prev">${MD.render(val || tpl)}</div></section>
-      </div>`;
+        <section class="panel"><h2>Week write-up</h2><textarea id="jr-text" class="tall mono" data-journal="${key}" aria-label="Write-up for the week of ${esc(weekSpan(key))}">${esc(val || tpl)}</textarea><p class="small muted">Autosaves as you type.</p></section>
+        <section class="panel"><h2>Preview</h2><div class="prose" id="jr-prev">${MD.render(val || tpl)}</div></section>
+      </div>
+      <section class="panel lj-priv"><h2>${icon("lock")} Private</h2>
+        <p class="small">Your journals are saved only in this browser, on this device. They are never sent anywhere: not to this site, not to GitHub, not to the AI tutor, unless you turn on the box below. Settings → Export keeps a backup file for you.</p>
+        <label class="cs-inline"><input type="checkbox" id="jr-share"${share ? " checked" : ""}> <span>Let the AI tutor read my learning journal (the last two weeks), so it can quiz me on what I learned and plan my reviews. The night journal is never shared.</span></label>
+        <div class="btn-row"><button class="btn ghost sm danger" id="jr-del">Delete my learning journal</button></div></section>`;
   };
+
+  /* ---- the night journal: a calm page for the end of the day, saved per night and per week */
+  const NJ_MOODS = [["heavy", "Heavy"], ["low", "Low"], ["okay", "Okay"], ["good", "Good"], ["light", "Light"]];
+  const NJ_DAY = [
+    ["day", "How was today, honestly?", "A few words is enough."],
+    ["well", "One thing that went well", ""],
+    ["let", "What I'm letting go of tonight", "Write it down, then put it away."],
+    ["grat", "Something I'm grateful for", ""],
+    ["learned", "What I learned today", "This line also goes into your learning journal."],
+    ["tom", "Tomorrow, one small thing", ""],
+  ];
+  const NJ_WEEK = [
+    ["taught", "What did this week teach me?"],
+    ["proud", "What am I quietly proud of?"],
+    ["more", "What do I want more of next week?"],
+    ["leave", "What will I leave behind?"],
+    ["intent", "One intention for the week ahead"],
+  ];
+  const moodLabel = (m) => (NJ_MOODS.find((x) => x[0] === m) || [0, ""])[1];
+  const njState = (d) => {
+    const e = Store.nightDay(d);
+    if (e.saved) return "saved";
+    return e.mood || NJ_DAY.some(([f]) => f !== "learned" && String(e[f] || "").trim()) ? "draft" : "";
+  };
+  function njGreeting() {
+    const h = new Date().getHours();
+    if (h >= 21 || h < 4) return ["Good night.", h >= 23 || h < 4 ? "It's late. A few honest lines, then rest." : "The day is done. Let it settle here."];
+    if (h >= 17) return ["Good evening.", "Before the day ends, a few quiet minutes for yourself."];
+    if (h >= 12) return ["Good afternoon.", "This page is for the end of the day. Come back tonight, or start now."];
+    return ["Good morning.", "This page is for the end of the day; yesterday's is in the week below."];
+  }
+  const njQuietBtn = () => `<button type="button" class="nj-quiet" id="nj-quiet" aria-pressed="${document.body.classList.contains("nj-q")}">Quiet mode</button>`;
+  const njPrivate = () => `<p class="nj-private">${icon("lock")}<span><b>Private.</b> Saved only in this browser, on this device. Nothing here is sent anywhere: not to this site, not to GitHub, not to the AI tutor. <a href="#/settings">Export</a> keeps a backup file for you.</span></p>`;
+  function njStrip(d) {
+    const t = todayStr();
+    return `<nav class="nj-strip" aria-label="This week's nights">${weekDays(isoWeekKey(d)).map((x) => {
+      const s = njState(x), fut = x > t, cur = x === d;
+      const sr = `<span class="sr-only"> ${esc(fmtDayLong(x).replace(/^\S+\s*/, ""))}${s === "saved" ? ", saved" : s === "draft" ? ", started" : fut ? "" : ", not written"}</span>`;
+      const inner = `<span class="nj-wd">${esc(fmtWd(x))}</span>${sr}<span class="nj-dot ${s}" aria-hidden="true"></span>`;
+      return fut ? `<span class="nj-day fut">${inner}</span>` : `<a class="nj-day${cur ? " cur" : ""}" href="#/night/${x}"${cur ? ' aria-current="date"' : ""}>${inner}</a>`;
+    }).join("")}</nav>`;
+  }
+  function njArchive(curWk) {
+    const N = Store.state.night, ks = new Set(Object.keys(N.weeks));
+    Object.keys(N.days).forEach((d) => ks.add(isoWeekKey(d)));
+    const list = [...ks].filter((k) => k !== curWk && isoWeekMonday(k)).sort().reverse();
+    if (!list.length) return "";
+    return `<details class="nj-arch"><summary>Past weeks (${list.length})</summary><ul>${list.slice(0, 80).map((k) => {
+      const n = weekDays(k).filter((x) => Store.nightDay(x).saved).length;
+      return `<li><a class="nj-al" href="#/night/week/${k}">${esc(weekSpan(k))}</a> <span>${plural(n, "night")}${Store.nightWeek(k).saved ? " · reflection" : ""}</span></li>`;
+    }).join("")}</ul></details>`;
+  }
+  function nightMarkdown() {
+    const N = Store.state.night, L = ["# Night journal", ""], ks = new Set(Object.keys(N.weeks));
+    Object.keys(N.days).forEach((d) => ks.add(isoWeekKey(d)));
+    [...ks].filter(isoWeekMonday).sort().forEach((k) => {
+      L.push(`## ${weekSpan(k)}`, "");
+      weekDays(k).forEach((d) => {
+        const e = N.days[d];
+        if (!e) return;
+        L.push(`### ${fmtDayLong(d)}${e.mood ? " · " + moodLabel(e.mood) : ""}`, "");
+        NJ_DAY.forEach(([f, q]) => { const v = f === "learned" ? Store.learned(d) : e[f]; if (v && String(v).trim()) L.push(`**${q}**`, String(v).trim(), ""); });
+      });
+      const w = N.weeks[k];
+      if (w && NJ_WEEK.some(([f]) => String(w[f] || "").trim())) { L.push("### Weekly reflection", ""); NJ_WEEK.forEach(([f, q]) => { if (String(w[f] || "").trim()) L.push(`**${q}**`, w[f].trim(), ""); }); }
+    });
+    return L.join("\n");
+  }
+  pages.night = function (arg) {
+    setContext("Night journal", "This page is private: the tutor can't see what is written here.");
+    const t = todayStr();
+    if (/^week\//.test(arg || "")) return njWeek(arg.slice(5));
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(arg || "") && arg <= t ? arg : t;
+    const e = Store.nightDay(d), wk = isoWeekKey(d), isToday = d === t;
+    const [hello, sub] = isToday ? njGreeting() : ["Looking back.", "You can still add to this page."];
+    const field = ([f, q, hint]) => `<label class="nj-q"><span class="nj-ql">${esc(q)}</span>${hint ? `<span class="nj-hint">${esc(hint)}</span>` : ""}<textarea rows="1" data-nj="${f}" data-nj-day="${d}">${esc(f === "learned" ? Store.learned(d) : e[f] || "")}</textarea></label>`;
+    const saved = weekDays(wk).filter((x) => Store.nightDay(x).saved).length, wkE = Store.nightWeek(wk);
+    const weekend = isToday && (parseD(t).getDay() + 6) % 7 >= 4;
+    const pw = planWeekOf(d);
+    return `<section class="nj" aria-labelledby="nj-h">
+      <div class="nj-sky" aria-hidden="true"></div>
+      <div class="nj-in">
+        <div class="nj-top"><p class="nj-eyebrow">${icon("moon")} Night journal</p>${njQuietBtn()}</div>
+        <h1 id="nj-h">${esc(hello)}</h1>
+        <p class="nj-sub">${esc(sub)}</p>
+        <p class="nj-date">${esc(fmtDayLong(d))}${pw ? " · " + esc(pw) : ""}</p>
+        ${njStrip(d)}
+        <form class="nj-form" id="nj-form" data-nj-day="${d}">
+          <fieldset class="nj-mood"><legend class="nj-ql">How do you feel ${isToday ? "tonight" : "about that day"}?</legend>
+            ${NJ_MOODS.map(([v, l]) => `<label class="nj-mo"><input type="radio" name="nj-mood" value="${v}" data-nj-mood="${d}"${e.mood === v ? " checked" : ""}><span>${l}</span></label>`).join("")}
+          </fieldset>
+          ${NJ_DAY.map(field).join("")}
+          <div class="nj-actions"><button type="submit" class="nj-btn" id="nj-save">${e.saved ? "Save again" : isToday ? "Save tonight's entry" : "Save this entry"}</button><span class="nj-status" id="nj-status" role="status">${e.saved ? "Saved " + esc(fmtStamp(e.saved)) : ""}</span></div>
+        </form>
+        <section class="nj-card" aria-labelledby="nj-wk-h">
+          <h2 id="nj-wk-h">This week</h2>
+          <p>${saved} of 7 nights saved${wkE.saved ? " · weekly reflection saved" : ""}. ${weekend && !wkE.saved ? "The weekend is a good time to close the week. " : ""}<a href="#/night/week/${wk}">${wkE.saved ? "Read your week" : "Read the week and write its reflection"}</a></p>
+        </section>
+        ${njArchive(wk)}
+        ${njPrivate()}
+        <div class="nj-foot"><button type="button" class="nj-link" id="nj-dl">Download my night journal (.md)</button><button type="button" class="nj-link" id="nj-del">Delete my night journal</button></div>
+      </div>
+    </section>`;
+  };
+  function njWeek(key) {
+    const t = todayStr();
+    if (!isoWeekMonday(key)) key = isoWeekKey(t);
+    const days = weekDays(key), w = Store.nightWeek(key), curWk = isoWeekKey(t);
+    const prevK = isoWeekKey(PlanDates.addDays(days[0], -7)), nextK = isoWeekKey(PlanDates.addDays(days[0], 7));
+    const row = (x) => {
+      const e = Store.nightDay(x), s = njState(x), fut = x > t, bits = [];
+      if (String(e.well || "").trim()) bits.push(`<p class="nj-bit"><b>Went well:</b> ${esc(cutT(e.well.trim(), 160))}</p>`);
+      if (String(e.day || "").trim()) bits.push(`<p class="nj-bit">${esc(cutT(e.day.trim(), 200))}</p>`);
+      return `<li class="nj-wrow"><div class="nj-wh"><span class="nj-dot ${s}" aria-hidden="true"></span><b>${esc(fmtDayLong(x))}</b>${e.mood ? `<span class="nj-mt">${esc(moodLabel(e.mood))}</span>` : ""}<span class="grow"></span>${fut ? "" : `<a class="nj-al" href="#/night/${x}">${s ? "Open" : "Write"}<span class="sr-only"> ${esc(fmtDayLong(x))}</span></a>`}</div>${bits.join("")}</li>`;
+    };
+    return `<section class="nj" aria-labelledby="nj-h">
+      <div class="nj-sky" aria-hidden="true"></div>
+      <div class="nj-in">
+        <div class="nj-top"><p class="nj-eyebrow">${icon("moon")} Night journal · the week</p>${njQuietBtn()}</div>
+        <h1 id="nj-h">${esc(weekSpan(key))}</h1>
+        <p class="nj-sub">Read your nights, then close the week with a few lines.</p>
+        <nav class="nj-wnav" aria-label="Weeks"><a class="nj-al" href="#/night/week/${prevK}">${icon("chevL")} Previous week</a>${nextK <= curWk ? `<a class="nj-al" href="#/night/week/${nextK}">Next week ${icon("chevR")}</a>` : ""}<a class="nj-al" href="#/night">Tonight</a></nav>
+        <ol class="nj-wlist">${days.map(row).join("")}</ol>
+        <form class="nj-form" id="njw-form" data-njw="${key}">
+          <h2 class="nj-h2">Weekly reflection</h2>
+          ${NJ_WEEK.map(([f, q]) => `<label class="nj-q"><span class="nj-ql">${esc(q)}</span><textarea rows="1" data-njw-f="${f}" data-njw="${key}">${esc(w[f] || "")}</textarea></label>`).join("")}
+          <div class="nj-actions"><button type="submit" class="nj-btn" id="njw-save">${w.saved ? "Save again" : "Save this week"}</button><span class="nj-status" id="njw-status" role="status">${w.saved ? "Saved " + esc(fmtStamp(w.saved)) : ""}</span></div>
+        </form>
+        ${njPrivate()}
+      </div>
+    </section>`;
+  }
+  const autoGrow = (el) => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
+  const njKept = (id) => { const s = $("#" + id); if (s) s.textContent = "Draft kept · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
 
   /* ---- settings */
   /* Start date: what a different start would give, before you apply it. Everything moves by the same number of days. */
@@ -2864,7 +3133,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     { h: "Practice", items: PRACTICE },
     { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"], ["opencv", "#/opencv", "OpenCV (cv2) course", "grid", "Side course: 16 lessons with videos, images to real-time pipelines"]] },
     { h: "Career", items: [["s/interview", "#/s/interview", secTitle("interview"), "mic"], ["applications", "#/applications", "Applications", "briefcase"], ["flagship", "#/flagship", "Flagship and spike", "star"], ["s/masters", "#/s/masters", secTitle("masters"), "cap"]] },
-    { h: "Track", items: [["report", "#/report", "Weekly report", "cal"], ["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Journal", "pen"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
+    { h: "Track", items: [["report", "#/report", "Weekly report", "cal"], ["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Learning journal", "pen", "What you learned: a line a day, a write-up a week"], ["night", "#/night", "Night journal", "moon", "A calm, private page for the end of the day"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
   ];
   const brand = () => `<a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>${P.meta.start.slice(0, 4)}–${LAST.end.slice(2, 4)}</span></span></a>`;
 
@@ -3219,6 +3488,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "flagship": html = pages.flagship(); break;
         case "scorecard": html = pages.scorecard(); break;
         case "journal": html = pages.journal(arg); break;
+        case "night": html = pages.night(arg); break;
         case "report": html = pages.report(arg); break;
         case "guide": html = pages.guide(arg); break;
         case "plan": html = pages.plan(); break;
@@ -3231,6 +3501,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const olPrev = $("#ol-scroll") ? $("#ol-scroll").scrollTop : null;
     document.body.dataset.page = p || "home";
     main.innerHTML = html;
+    if (p !== "night") document.body.classList.remove("nj-q"); // quiet mode belongs to the night journal
+    $$(".nj textarea, .lj-days textarea").forEach(autoGrow);
     initTimers(main);
     markScroll(main);
     navState(p, arg);
@@ -3307,6 +3579,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "fc-newday") { Store.setSetting("newPerDay", Math.max(0, Math.min(100, Math.round(+t.value) || 0))); refreshSide(); return; }
     if (t.id === "fcb-wk") { Store.setSetting("fbrWk", t.value); rerender(); return; }
     if (t.id === "jr-week") { location.hash = "#/journal/" + t.value; return; }
+    if (t.dataset.njMood) { Store.setNightDay(t.dataset.njMood, { mood: t.value }); njKept("nj-status"); return; }
+    if (t.id === "jr-share") { Store.setSetting("jr.share", t.checked); rerender(); return; }
     if (t.id === "rp-hours") { Store.setSetting("rep.hours", Math.max(5, Math.min(40, +t.value || 20))); rerender(); return; }
     if (t.id === "rem-brk") { Store.setSetting("brk.on", t.checked); return; }
     if (t.id === "rem-brk-min") { Store.setSetting("brk.min", +t.value || 50); return; }
@@ -3330,6 +3604,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "st-start") { const el = $("#st-start-prev"); if (el) el.innerHTML = startPreview(t.value); return; }
     if (t.dataset.text) Store.setText(t.dataset.text, t.value);
     if (t.dataset.journal) { Store.setJournal(t.dataset.journal, t.value); const p = $("#jr-prev"); if (p) p.innerHTML = MD.render(t.value); }
+    if (t.dataset.nj) { if (t.dataset.nj === "learned") Store.setLearned(t.dataset.njDay, t.value); else Store.setNightDay(t.dataset.njDay, { [t.dataset.nj]: t.value }); njKept("nj-status"); autoGrow(t); return; }
+    if (t.dataset.njwF) { Store.setNightWeek(t.dataset.njw, { [t.dataset.njwF]: t.value }); njKept("njw-status"); autoGrow(t); return; }
+    if (t.dataset.learn) { Store.setLearned(t.dataset.learn, t.value); autoGrow(t); return; }
     if (t.id === "lib-q") filterLibrary();
     if (t.id === "t1-q") filterT1();
     if (t.id === "fcb-q") fcbFilter();
@@ -3406,10 +3683,14 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (ds.sprm) { Store.setSetting("spTargets", (Store.setting("spTargets", []) || []).filter((x) => x !== ds.sprm)); rerender(); return; }
     if (t.id === "fc-export") { download("cards.txt", allCards().map((c) => [c.q, c.a, c.d].map((x) => x.replace(/\t|\n/g, " ")).join("\t")).join("\n")); return; }
     if (ds.appdel) { const a = Store.apps(); a.splice(+ds.appdel, 1); Store.setApps(a); rerender(); return; }
-    if (t.id === "jr-dl") { const k = $("#jr-text").dataset.journal; download(k + ".md", $("#jr-text").value, "text/markdown"); return; }
-    if (t.id === "jr-all") { download("journal-all.md", Object.entries(Store.state.journal).sort().map(([k, v]) => v || "# " + k).join("\n\n---\n\n"), "text/markdown"); return; }
+    if (t.id === "jr-dl") { const k = $("#jr-text").dataset.journal; download("learning-journal-" + k + ".md", learnMarkdown([k]) || "# " + weekSpan(k) + "\n", "text/markdown"); return; }
+    if (t.id === "jr-all") { const ks = new Set(Object.keys(Store.state.journal)); Object.keys(Store.state.learn).forEach((d) => ks.add(isoWeekKey(d))); download("learning-journal.md", learnMarkdown([...ks].filter(isoWeekMonday).sort()) || "# Learning journal\n", "text/markdown"); return; }
+    if (t.id === "jr-del") { if (confirm("Delete your whole learning journal (every day and every week) from this browser? This can't be undone, unless you have an Export file.")) { Store.deleteJournal("learning"); rerender(); } return; }
+    if (t.id === "nj-dl") { download("night-journal.md", nightMarkdown(), "text/markdown"); return; }
+    if (t.id === "nj-del") { if (confirm("Delete every night journal entry and weekly reflection from this browser? This can't be undone, unless you have an Export file.")) { Store.deleteJournal("night"); rerender(); } return; }
+    if (t.id === "nj-quiet") { const on = !document.body.classList.contains("nj-q"); document.body.classList.toggle("nj-q", on); t.setAttribute("aria-pressed", String(on)); return; }
     if (t.id === "st-export") { download("re-plan-progress-" + Store.today() + ".json", Store.exportJSON(), "application/json"); return; }
-    if (t.id === "st-reset") { if (confirm("Delete ALL progress in this browser? Export first if unsure.")) { Store.reset(); route(); } return; }
+    if (t.id === "st-reset") { if (confirm("Delete ALL progress in this browser? Your journals stay (each journal page has its own Delete button). Export first if unsure.")) { Store.reset(); route(); } return; }
     if (t.id === "st-date-clear") { Store.setSetting("simDate", ""); route(); return; }
     if (t.id === "st-start-apply" || t.id === "st-start-reset") { // every plan date is computed at load, so reload with the new start
       const v = t.id === "st-start-reset" ? "" : ($("#st-start") || {}).value || "";
@@ -3435,6 +3716,17 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   });
 
   document.addEventListener("submit", (e) => {
+    const f = e.target;
+    if (f.id === "nj-form" || f.id === "njw-form") {
+      e.preventDefault();
+      const night = f.id === "nj-form", stamp = { saved: new Date().toISOString() };
+      if (night) Store.setNightDay(f.dataset.njDay, stamp); else Store.setNightWeek(f.dataset.njw, stamp);
+      Store.flush(); rerender();
+      const st = $(night ? "#nj-status" : "#njw-status"), b = $(night ? "#nj-save" : "#njw-save");
+      if (st) st.textContent = night ? (f.dataset.njDay === todayStr() ? "Saved. Rest well." : "Saved.") : "This week is saved. Well done.";
+      if (b) b.focus();
+      return;
+    }
     if (e.target.id === "app-form") {
       e.preventDefault();
       const f = new FormData(e.target);
@@ -3452,6 +3744,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       const tips = $$("details.itip[open]");
       if (tips.length) { tips.forEach((x) => (x.open = false)); const sm = $("summary", tips[0]); if (sm) sm.focus(); return; }
       if (!$("#vmodal").hidden) { closeVideo(); return; }
+      if (document.body.classList.contains("nj-q")) { document.body.classList.remove("nj-q"); const q = $("#nj-quiet"); if (q) { q.setAttribute("aria-pressed", "false"); q.focus(); } return; }
       if (document.body.classList.contains("nav-open")) { closeMenu(true); return; }
       if (document.body.classList.contains("ol-open")) { toggleOutline(false); return; }
     }

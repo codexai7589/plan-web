@@ -1,0 +1,9 @@
+# The AI tutor's NVIDIA relay, a Cloudflare Worker. Deploy steps: README.md in this folder.
+name = "re-plan-nvidia-relay"
+main = "worker.js"
+compatibility_date = "2026-08-01"
+
+[vars]
+# The website(s) allowed to use this relay: comma-separated, no trailing slash.
+# A fork or a custom domain adds its own address here (or in the Worker's Settings → Variables).
+ALLOWED_ORIGINS = "https://codexai7589.github.io"

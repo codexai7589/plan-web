@@ -137,12 +137,23 @@ A personal course website laid out like an online course: the week-by-week outli
   compute fit; a spike your hardware cannot run is ruled out; ties go to evidence, then demand). Four worked examples
   show the arithmetic, and the pick comes with a flagship project to start from.
 - **DSA:** 192 LeetCode problems by pattern, each with a solution video that plays in the site, plus 64 pattern lectures.
+- **Learning journal** (`#/journal`): what you learned, in your own words: a line a day and a write-up each week, next
+  to a list of what you ticked off that day (videos, math problems, DSA, drills, reviews).
+- **Night journal** (`#/night`): a calm, dark page for the end of the day. One entry a night (how it went, one thing
+  that went well, what you're letting go of, what you're grateful for, what you learned, one small thing for tomorrow,
+  and a mood), saved per night; then a weekly reflection, saved per week. A strip shows the week's nights, past weeks
+  stay readable, **Quiet mode** hides the rest of the site, and both journals download as Markdown.
 - 14 staged practical-coding problems, a 16-checkpoint system-design template (pick “From my notes” on the
-  flashcards page to review the note cards), a journal, an application tracker, a per-unit scorecard, and an
-  **AI tutor** chat on every page.
+  flashcards page to review the note cards), an application tracker, a per-unit scorecard, and an **AI tutor** chat
+  on every page.
 
 It is a static site (plain HTML/CSS/JS, no build step needed), so it runs from your Desktop and on GitHub Pages.
-Your progress is saved in your browser (localStorage). Use **Settings → Export** to back it up or move it to another computer.
+
+**Your data stays yours.** The site has no server and no database. Progress, flashcards, settings and both journals
+are saved only in your browser (localStorage), on your device: nobody else, the site owner included, can see them.
+The AI tutor gets your progress numbers with each question, but never your night journal, and your learning journal
+only if you tick "share" on its page. Use **Settings → Export** to back everything up (a file you keep) or move it to
+another computer. **Reset all progress** keeps your journals; each journal page has its own Delete button.
 
 ## Run it on your computer
 
@@ -159,8 +170,8 @@ Then run `./start.sh` (Linux / macOS / WSL) or double-click `start.bat` (Windows
 http://localhost:8000. Double-clicking `index.html` also opens it, but YouTube refuses to play videos inside a page
 opened as a file, so use the start script (or the GitHub Pages link) for the course.
 The start script runs `tools/serve.py` (Python standard library, nothing to install). Besides serving the site, it
-relays the AI tutor's **NVIDIA Nemotron** requests (NVIDIA's API does not accept calls made by web pages) and lets the
-tutor reach **Ollama** on your machine. Keep its window open while you study.
+relays the AI tutor's **NVIDIA Nemotron** requests on your computer and lets the tutor reach **Ollama** on your
+machine. Keep its window open while you study. (The GitHub Pages site doesn't need it: it uses the relay below.)
 
 ## Deploy (CI/CD)
 
@@ -168,7 +179,7 @@ Every push to `main` runs GitHub Actions:
 
 | Workflow | What it does |
 |---|---|
-| `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (every video ID is in the library, week keys, assignment/project/kit links, DSA format), checks JS syntax, compiles every kit and collects its tests (CPU-only PyTorch and CPU JAX are installed for that). |
+| `ci.yml` | Rebuilds the starter-kit bundle and fails if it was not committed, validates all data (every video ID is in the library, week keys, assignment/project/kit links, DSA format), checks JS syntax, tests the NVIDIA relay (`scripts/test-relay.mjs`, no network), compiles every kit and collects its tests (CPU-only PyTorch and CPU JAX are installed for that). |
 | `deploy.yml` | Builds, validates and publishes the site to the `gh-pages` branch, which **GitHub Pages** serves. |
 | `links.yml` | Weekly, and whenever `library.js` or `videos.js` changes: checks every video with YouTube oEmbed, lists dead ones and videos whose owners turned off embedding. Never blocks a deploy. |
 
@@ -187,21 +198,41 @@ Open it with the 🤖 button (bottom right) or `Ctrl+/`. Choose a provider in it
 
 | Provider | Cost | Setup |
 |---|---|---|
-| NVIDIA Nemotron 3 Ultra (550B) | free developer key (rate-limited) | Model `nvidia/nemotron-3-ultra-550b-a55b`, thinking on, streamed. Get a key: https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b → sign in → **Get API Key** → **Generate Key** → copy the `nvapi-…` key (shown once) and paste it in the tutor's ⚙. Then run `start.sh` / `start.bat`: its local helper passes the request to NVIDIA, because the API sends no CORS headers. The GitHub Pages site uses the helper too while it runs (allow "local network access" if the browser asks; in Safari use http://localhost:8000). |
-| Google Gemini (default) | free tier | Get a key at https://aistudio.google.com/apikey |
+| NVIDIA Nemotron 3 Ultra (550B) | free developer key (rate-limited) | Model `nvidia/nemotron-3-ultra-550b-a55b`, thinking on, streamed. Get a key: https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b → sign in → **Get API Key** → **Generate Key** → copy the `nvapi-…` key (shown once), paste it in the tutor's ⚙ and click **Test connection**. Nothing to install: requests go through the site's relay (below). The default provider once the relay is set up. |
+| Google Gemini | free tier | Get a key at https://aistudio.google.com/apikey. The default until a relay is set up. |
 | Ollama | free, runs on your GPU | Install https://ollama.com, run `ollama pull qwen2.5:7b`, open the site via `start.sh`/`start.bat`. To use Ollama from the GitHub Pages site, start Ollama with `OLLAMA_ORIGINS=https://codexai7589.github.io`. |
 | Anthropic Claude | paid API | Key from https://console.anthropic.com. Uses the current Opus model by default (Sonnet and Haiku selectable), with server-side refusal fallbacks enabled. |
 | OpenAI-compatible | varies | Any `/chat/completions` endpoint: OpenAI, Groq (free tier), OpenRouter, LM Studio. |
 
-Keys are stored only in your browser and are never included in Export. You paste your own key: none is shipped with
-the site. Requests go straight from your browser to the provider, except NVIDIA's, which go through the helper on your
-own computer (it never stores or logs the key).
+Keys are stored only in your browser and are never included in Export. Everyone pastes their own key: none is shipped
+with the site. Requests go straight from your browser to the provider, except NVIDIA's (below).
+
+### The NVIDIA relay: set it up once, as the site owner
+
+NVIDIA's API refuses calls made straight from a web page (it sends no CORS headers), so the hosted site sends each
+request to a tiny relay, a Cloudflare Worker, which passes it to NVIDIA with the visitor's own key and streams the
+answer back. It stores and logs nothing, has no key of its own, only talks to NVIDIA and only for the 550B model.
+Setting it up takes about 5 minutes on Cloudflare's free plan:
+
+1. Deploy [`relay/worker.js`](relay/worker.js): step-by-step in [`relay/README.md`](relay/README.md) (dashboard,
+   no installs; or `npx wrangler deploy`).
+2. Paste the Worker's address into [`assets/js/config.js`](assets/js/config.js) (`nvidiaRelay: "https://…workers.dev"`)
+   and commit. The site redeploys.
+
+After that, visitors only paste their NVIDIA key. Until then, the NVIDIA option works only in a copy run with
+`start.sh` / `start.bat` (its helper does the same job), and the tutor says so plainly. Anyone can point the tutor at
+their own relay in ⚙ → Connection → Relay address.
+
+### What the tutor knows
 
 Modes: Tutor (hints, not answers), Explain simply, Quiz me, Review my code, Mock interviewer, Plan & catch-up coach.
-The tutor knows which page (and which video) you are on, and gets a short snapshot of your progress: the current week,
-what is done, what is overdue and this week's habits, so it can plan your days and catch-up. Any answer can be saved as
-a flashcard for the current week (**＋ Add to flashcards**); **Stop** ends a long answer. Following the plan's rule, it will **not** write your from-scratch assignment,
-drill or DSA solutions for you.
+With every message it gets the page you're on (and the video) and a fresh snapshot of your progress, built from your
+ticks: every week you've started, including weeks ahead of the calendar (e.g. "Week 1: 6 of 26 items done, starts in
+20 days"); items done overall and whether you're ahead or behind; the next step; past weeks still open and the backlog;
+DSA, drills, assignments and flashcards; the last 7 days of activity; this week's habits. Tell it about yourself in ⚙ →
+**About you** (background, hours, hardware, weak spots, goal) and it tailors its answers. Any answer can be saved as a
+flashcard for the current week (**＋ Add to flashcards**); **Stop** ends a long answer. Following the plan's rule, it
+will **not** write your from-scratch assignment, drill or DSA solutions for you.
 
 ## Starter kits (assignments/)
 
@@ -247,6 +278,7 @@ All content lives in `assets/js/data/`:
 | `tier1-design.js` | `designQA`: system design questions (`kind` ml or sw, `dom` domains, `var` company variants, `a` the model answer by section, `wk` the weeks that teach it, `v` course videos, `yv` YouTube videos from `designVideos`), and `sdMeta`, the domains of the design drills in drills.js. |
 | `app-designs.js` | The 21 full product designs: entries that join `designQA` with `app` (the product's name), `grp` (`apps`, `ai` or `cv`, from `appDesignGroups`), `rel` (related designs and drills) and two more answer sections, `flow` (the key flows) and `look` (what interviewers look for); plus their YouTube walkthroughs in `designVideos`. |
 | `opencv.js` | The OpenCV side course (`#/opencv`): `parts` (each with `wk`, the week it goes with), `spine` (the main video courses) and `lessons`: `t`, `learn` (Markdown), `code`, `v` (video IDs from the library), `at` (`[videoID, start second, chapter]`), `ex`, `trap`, `docs`, `dq` (design questions), `c` (Depth concepts) and `cards` (flashcard questions). `validate.mjs` checks every link. |
+| `config.js` (one folder up, in `assets/js/`) | Site settings for the owner: `nvidiaRelay`, the address of the NVIDIA relay (see the AI tutor section). |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
 
 Dated sentences in the data carry tokens that the start date fills in (`assets/js/dates.js` lists the formats):

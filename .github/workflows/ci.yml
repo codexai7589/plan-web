@@ -21,7 +21,9 @@ jobs:
       - name: Validate data (video IDs, week keys, assignment/project/kit links, DSA format)
         run: node scripts/validate.mjs
       - name: JavaScript syntax
-        run: for f in assets/js/*.js assets/js/data/*.js; do node --check "$f"; done
+        run: for f in assets/js/*.js assets/js/data/*.js relay/worker.js; do node --check "$f"; done
+      - name: NVIDIA relay (origins, key and model checks, streaming; no network)
+        run: node scripts/test-relay.mjs
 
   kits:
     name: Starter kits compile and tests collect
