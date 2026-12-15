@@ -30,7 +30,7 @@ for (const [c, v] of Object.entries(CONCEPTS)) {
   if (!/^[a-z0-9-]+$/.test(c)) err(`course.js concepts: id "${c}" must be lowercase letters, digits and dashes`);
   if (!Array.isArray(v) || !v[0] || !AREAS[v[1]]) err(`course.js concepts["${c}"]: expected [name, area] with an area from conceptAreas`);
 }
-(P.depthCourses || []).forEach((x, i) => { if (!AREAS[x.a] || !x.t || !isUrl(x.u)) err(`course.js depthCourses[${i}]: needs a (area), t and a valid u`); });
+(P.depthCourses || []).forEach((x, i) => { if (!AREAS[x.a] || !x.t || !(x.h ? /^#\/[a-z]/.test(x.h) : isUrl(x.u))) err(`course.js depthCourses[${i}]: needs a (area), t and a valid u (or h, a "#/page" of this site)`); });
 const weekList = [];
 const UNITS = P.units || [];
 const PHASES = [1, "season", 2];
@@ -108,8 +108,8 @@ UNITS.forEach((u) => (u.weeks || []).forEach((w) => (unitOfWeek[w.k] = u.n)));
 // --- library.js: every YouTube video the course uses
 for (const [id, L] of Object.entries(LIB)) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) err(`library.js: "${id}" is not a YouTube video ID (11 characters)`);
-  if (!Array.isArray(L) || typeof L[0] !== "string" || !L[0] || typeof L[1] !== "string" || !L[1]) err(`library.js ${id}: expected [title, channel, seconds]`);
-  else if (!Number.isInteger(L[2]) || L[2] <= 0) err(`library.js ${id}: length must be a positive number of seconds`);
+  if (!Array.isArray(L) || typeof L[0] !== "string" || !L[0] || typeof L[1] !== "string" || !L[1]) err(`library.js ${id}: expected [title, channel, seconds?]`);
+  else if (L.length >= 3 && L[2] !== null && (!Number.isInteger(L[2]) || L[2] <= 0)) err(`library.js ${id}: the length must be a positive number of seconds (or leave it out when unknown)`);
   else if (L.length > 4 || (L.length === 4 && L[3] !== "noembed")) err(`library.js ${id}: the only allowed 4th element is "noembed"`);
 }
 const used = new Set();
@@ -128,6 +128,7 @@ for (const [k, lines] of Object.entries(P.watch || {})) {
     if (m[1] && !m[4]) err(`course.js watch["${k}"][${i}]: optional video ${id} needs a concept tag, {f:concept} (Fix) or {d:concept} (Deepen)`);
     if (m[5] && !CONCEPTS[m[5]]) err(`course.js watch["${k}"][${i}]: unknown concept "${m[5]}" (add it to course.js concepts)`);
     need(id, `course.js watch["${k}"]`);
+    if (LIB[id] && !Number.isInteger(LIB[id][2])) err(`course.js watch["${k}"]: ${id} has no length in library.js; week videos need one (the week's hours add them up)`);
     if (inWeek.has(id)) err(`course.js watch["${k}"]: ${id} is listed twice in the same week`);
     inWeek.add(id);
     if (VIDEO_WEEK[id]) warn.push(`${id} is in weeks ${VIDEO_WEEK[id]} and ${k} (it shares one "watched" checkbox)`);
@@ -510,7 +511,9 @@ for (const [id, m] of Object.entries(P.sdMeta || {})) {
   else { domsOk(m.dom, m.kind, `${where}.dom`); domsOk(m.kind === "ml" ? m.sw || [] : m.ml || [], m.kind === "ml" ? "sw" : "ml", `${where}.${m.kind === "ml" ? "sw" : "ml"}`); }
 }
 for (const id of designIds) if (!(P.sdMeta || {})[id]) err(`drills.js sysDesign drill ${id}: no entry in tier1-design.js sdMeta`);
-const DQ_SECT = ["req", "scale", "arch", "data", "model", "serve", "eval", "trade", "deep", "api", "fail"];
+const DQ_SECT = ["req", "scale", "arch", "flow", "data", "model", "serve", "eval", "trade", "deep", "api", "fail", "look"];
+const APP_GRP = new Set((P.appDesignGroups || []).map((g) => g[0]));
+(P.appDesignGroups || []).forEach((g, i) => { if (!Array.isArray(g) || !g[0] || !g[1] || !g[2]) err(`app-designs.js appDesignGroups[${i}]: expected [id, title, description]`); });
 const dqIds = new Set(designIds);
 for (const q of P.designQA || []) {
   const where = `tier1-design.js designQA ${q.id}`;
@@ -530,7 +533,16 @@ for (const q of P.designQA || []) {
   (q.v || []).forEach((id) => need(id, `${where}.v`));
   (q.yv || []).forEach((id) => DVID[id] || err(`${where}.yv: "${id}" is not in designVideos`));
   if (!(q.v || []).length && !(q.yv || []).length && !q.yt) err(`${where}: needs a video: v (course), yv (YouTube) or yt (a search)`);
+  // Full app designs (app-designs.js): a product name, a group, and every section of a complete answer.
+  if (q.grp !== undefined || q.app !== undefined) {
+    if (!APP_GRP.has(q.grp)) err(`${where}: grp "${q.grp}" is not in appDesignGroups (${[...APP_GRP].join(", ")})`);
+    if (!q.app) err(`${where}: needs app (the product's name)`);
+    const full = ["req", "scale", "api", "arch", "flow", "deep", "eval", "fail", "trade", "look"].concat(q.kind === "ml" ? ["data", "model", "serve"] : []);
+    for (const k of full) if (!(a[k] || []).length) err(`${where}.a: a full app design needs ${k}`);
+  }
+  if (q.rel !== undefined && !Array.isArray(q.rel)) err(`${where}: rel must be a list of design ids`);
 }
+for (const q of P.designQA || []) (q.rel || []).forEach((id) => { if (!dqIds.has(id) || id === q.id) err(`designQA ${q.id}.rel: "${id}" is not another design question or drill`); });
 
 // --- card metadata (cards-meta.js): week, level, domains and companies for cards written before those fields existed
 const CM = P.cardMeta || [];
@@ -553,6 +565,35 @@ for (const [k, v] of Object.entries(CCM.concepts || {})) { if (!CONCEPTS[k]) err
 UNITS.forEach((u) => { const r = (P.scorecard || []).filter((x) => x.u === u.n); if (r.length !== 1) err(`plan.js scorecard: needs exactly one row with u: ${u.n}`); else if (!r[0].repo || !r[0].paper || !(r[0].dsa >= 0)) err(`plan.js scorecard u ${u.n}: needs repo, paper and dsa`); });
 (P.nonAI || []).forEach((n, i) => { if (!(n.m >= 1 && n.m <= 12)) err(`plan.js nonAI[${i}]: m must be a month 1–12 of the plan (month 1 = the month week 1 starts in)`); });
 
+// --- opencv.js: the OpenCV side course (lessons, videos, chapter times, links, designs, concepts, cards)
+const OCV = P.opencv;
+if (!OCV || !(OCV.parts || []).length || !(OCV.lessons || []).length) err("opencv.js: PLAN.opencv needs parts and lessons");
+else {
+  const partNs = new Set();
+  OCV.parts.forEach((p, i) => {
+    if (!Number.isInteger(p.n) || partNs.has(p.n) || !p.t || !p.why) err(`opencv.js parts[${i}]: needs a unique number n, t and why`);
+    if (!WEEKS.has(p.wk)) err(`opencv.js part ${p.n}: wk "${p.wk}" is not a week`);
+    partNs.add(p.n);
+  });
+  (OCV.spine || []).forEach((x, i) => { need(x.id, `opencv.js spine[${i}]`); if (!x.best) err(`opencv.js spine[${i}]: needs best (what it's best for)`); });
+  const ocIds = new Set();
+  OCV.lessons.forEach((l, i) => {
+    const where = `opencv.js lesson ${i + 1} (${l.id})`;
+    if (!/^[a-z0-9-]+$/.test(l.id || "") || ocIds.has(l.id)) err(`${where}: id must be unique, lowercase letters, digits and dashes`);
+    ocIds.add(l.id);
+    if (!partNs.has(l.part)) err(`${where}: part ${l.part} is not in parts`);
+    for (const f of ["t", "learn", "ex"]) if (!l[f]) err(`${where}: missing ${f}`);
+    if (!(l.v || []).length && !(l.at || []).length) err(`${where}: needs at least one video (v) or chapter (at)`);
+    (l.v || []).forEach((id) => need(id, where));
+    (l.at || []).forEach((a, j) => { if (!Array.isArray(a) || !Number.isInteger(a[1]) || a[1] < 0 || !a[2]) err(`${where} at[${j}]: expected [video id, start second, chapter]`); else need(a[0], `${where} at[${j}]`); });
+    (l.docs || []).forEach((d, j) => { if (!Array.isArray(d) || !d[0] || !isUrl(d[1])) err(`${where} docs[${j}]: expected [label, url]`); });
+    (l.dq || []).forEach((id) => { if (!dqIds.has(id)) err(`${where}: dq "${id}" is not a design question`); });
+    (l.c || []).forEach((c) => { if (!CONCEPTS[c]) err(`${where}: c "${c}" is not a concept in course.js`); });
+    (l.cards || []).forEach((q) => { if (!cardQs.has(q)) err(`${where}: no card has the question "${q}"`); });
+    if (l.part !== undefined && i > 0 && l.part < OCV.lessons[i - 1].part) err(`${where}: lessons must be in part order`);
+  });
+}
+
 const unusedLib = Object.keys(LIB).filter((id) => !used.has(id));
 if (unusedLib.length) warn.push(`${unusedLib.length} library.js videos are not used anywhere (they still show on the Library page): ${unusedLib.join(", ")}`);
 
@@ -566,4 +607,4 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.weekProjects || {}).length} weekly projects, ${(P.skills || []).length} skills, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
   `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops, ${P._dateTokens} date tokens, ` +
-  `${T1.size} Tier-1 companies (${Object.keys(CD.lists || {}).length} DSA lists over ${Object.keys(CD.probs || {}).length} problems), ${(P.drillBank || []).length + P.mlDrills.length} coding drills, ${(P.designQA || []).length + designIds.size} design questions, ${spikeIds.size} spikes`);
+  `${T1.size} Tier-1 companies (${Object.keys(CD.lists || {}).length} DSA lists over ${Object.keys(CD.probs || {}).length} problems), ${(P.drillBank || []).length + P.mlDrills.length} coding drills, ${(P.designQA || []).length + designIds.size} design questions, ${spikeIds.size} spikes, ${((P.opencv || {}).lessons || []).length} OpenCV lessons`);

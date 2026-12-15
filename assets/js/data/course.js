@@ -2530,7 +2530,8 @@ PLAN.concepts = {
   "career": ["Research habits and career", "iv"],
 };
 
-/* Depth Library: full courses by area, for when one video isn't enough. */
+/* Depth Library: full courses by area, for when one video isn't enough.
+ * { a: area, t: title, u: URL, n: note } — or h: "#/page" instead of u for a course inside this site. */
 PLAN.depthCourses = [
   {
     a: "la", t: "3Blue1Brown: Essence of Linear Algebra", u: "https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab",
@@ -2713,6 +2714,10 @@ PLAN.depthCourses = [
   {
     a: "arch", t: "Vizuara: Graph Neural Networks", u: "https://www.youtube.com/playlist?list=PLPTV0NXA_ZSg4Pimkso0nHxwYMB6IGX7l",
     n: "GCNs by hand and in code, temporal graph networks",
+  },
+  {
+    a: "arch", t: "OpenCV (cv2) course, in this site", h: "#/opencv",
+    n: "16 lessons on classical vision with cv2: images as arrays, filters and edges, features and homography, calibration, motion, cv2.dnn",
   },
   {
     a: "gpu", t: "GPU MODE lectures", u: "https://www.youtube.com/channel/UCJgIbYl6C5no72a0NUAPcTA/videos",

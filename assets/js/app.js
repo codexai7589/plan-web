@@ -193,7 +193,7 @@
       const mt = note.match(/^\{([fd]):([\w-]+)\}\s*/);
       if (mt) { tag = { kind: mt[1], c: mt[2] }; note = note.slice(mt[0].length); }
       const L = lib(id);
-      return { id, note, opt, math, tag, title: L[0], ch: L[1], sec: L[2] };
+      return { id, note, opt, math, tag, title: L[0], ch: L[1], sec: L[2] || 0 }; // 0 = length unknown (validate.mjs requires it for week videos)
     });
     WATCH[k].forEach((v) => {
       (VW[v.id] = VW[v.id] || []).push({ key: k, opt: v.opt });
@@ -206,6 +206,10 @@
   const CONCEPTS = P.concepts || {};
   const AREAS = P.conceptAreas || {};
   const conceptName = (c) => (CONCEPTS[c] || [c])[0];
+  const OC = P.opencv || { parts: [], spine: [], lessons: [] }; // the OpenCV side course (opencv.js)
+  const ocDone = (l) => Store.isChecked("oc:" + l.id);
+  const ocNum = (l) => OC.lessons.indexOf(l) + 1;
+  const ocVideos = () => Array.from(new Set(OC.spine.map((s) => s.id).concat(OC.lessons.flatMap((l) => l.v || []))));
   const CHOME = {}; // concept → the first week whose self-check asks about it
   WEEKS.forEach((k) => W[k].chk.forEach(([, c]) => { if (!CHOME[c]) CHOME[c] = k; }));
   const ctag = (t) => `<a class="ctag ${t.kind === "f" ? "fix" : "deep"}" href="#/depth/${esc(t.c)}" title="${t.kind === "f" ? "Fix: watch it if you're stuck on this concept" : "Deepen: after the week, to go further"}">${t.kind === "f" ? "Fix" : "Deepen"} · ${esc(conceptName(t.c))}</a>`;
@@ -287,7 +291,7 @@
       let short = shortTitle(v.title);
       seen[short] = (seen[short] || 0) + 1;
       if (seen[short] > 1) short += ` (part ${seen[short]})`; // two uploads share one title
-      return { t: "video", slug: "v/" + v.id, id: v.id, title: v.title, short, ch: v.ch, sec: v.sec, note: v.note, opt: v.opt, math: v.math, tag: v.tag, ic: "play", meta: (v.math ? "Math · " : "") + dur(v.sec) };
+      return { t: "video", slug: "v/" + v.id, id: v.id, title: v.title, short, ch: v.ch, sec: v.sec, note: v.note, opt: v.opt, math: v.math, tag: v.tag, ic: "play", meta: (v.math ? "Math · " : "") + (v.sec ? dur(v.sec) : "") };
     };
     WATCH[k].filter((v) => !v.opt).forEach((v) => it.push(vi(v)));
     if (withOpt) WATCH[k].filter((v) => v.opt).forEach((v) => it.push(vi(v)));
@@ -536,14 +540,14 @@
 
   /* ------------------------------------------------------------ shared components */
   const fileWarn = '<p class="note-warn">Videos can\'t play inside a page opened as a file. Start the site with start.bat / start.sh (or use the GitHub Pages link), or open the video on YouTube.</p>';
-  function player(id, autoplay) {
+  function player(id, autoplay, start) {
     const L = lib(id);
     if (L[3] === "noembed") // the owner turned off playback on other sites (library.js marks these)
       return `<div class="player noembed">${thumb(id)}<div class="ne-box">
         <p class="ne-t">${esc(L[1] || "The channel")} only allows this video on youtube.com.</p>
-        <a class="btn primary lg" href="${ytUrl(id)}" target="_blank" rel="noopener">${icon("play")} Watch on YouTube</a>
+        <a class="btn primary lg" href="${ytUrl(id)}${start > 0 ? "&t=" + Math.floor(start) + "s" : ""}" target="_blank" rel="noopener">${icon("play")} Watch on YouTube</a>
         <p class="ne-s">It opens in a new tab. Come back here for your notes, the tutor and "Mark as watched".</p></div></div>`;
-    return `<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?rel=0${autoplay ? "&autoplay=1" : ""}" title="${esc(lib(id)[0])}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${location.protocol === "file:" ? fileWarn : ""}`;
+    return `<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?rel=0${autoplay ? "&autoplay=1" : ""}${start > 0 ? "&start=" + Math.floor(start) : ""}" title="${esc(lib(id)[0])}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${location.protocol === "file:" ? fileWarn : ""}`;
   }
   const thumb = (id) => `<img loading="lazy" src="https://i.ytimg.com/vi/${esc(id)}/mqdefault.jpg" alt="" onerror="this.remove()">`;
   function watchBtn(id) {
@@ -557,7 +561,7 @@
       return `<li class="vl-row${on ? " done" : ""}" data-st="y:${esc(v.id)}">
         <input type="checkbox" class="vl-ck" aria-label="Watched: ${esc(v.title)}" data-check="y:${esc(v.id)}" ${on ? "checked" : ""}>
         <div class="vl-main"><a class="vl-title" href="${learnHref(k, "v/" + v.id)}">${esc(v.title)}</a>
-          <div class="vl-meta">${kindTag(v)}<span>${esc(v.ch)}</span><span>${dur(v.sec)}</span>${lib(v.id)[3] === "noembed" ? '<span class="yt-only">plays on YouTube</span>' : ""}</div>
+          <div class="vl-meta">${kindTag(v)}<span>${esc(v.ch)}</span>${v.sec ? `<span>${dur(v.sec)}</span>` : ""}${lib(v.id)[3] === "noembed" ? '<span class="yt-only">plays on YouTube</span>' : ""}</div>
           ${notes && v.note ? `<p class="vl-note">${inl(v.note)}</p>` : ""}</div></li>`; }).join("")}</ol>`;
   }
   // Any list of YouTube IDs: compact rows that play in a pop-up player.
@@ -745,7 +749,7 @@
         <p class="eyebrow">${fmtDate(t)}${Store.setting("simDate", "") ? " · simulated date (Settings)" : ""}</p>
         <h1>${esc(head)}</h1>
         <p class="hero-status">${status}</p>
-        <p class="hero-start small muted">${icon("cal")} Week 1 ${t < P.meta.start ? "starts" : "started"} ${esc(fmtDayY(P.meta.start))} · the plan ends ${esc(fmtDayY(LAST.end))} · <a href="#/settings/start">Change the start date</a></p>
+        <p class="hero-start small muted">${icon("cal")} Week 1 ${t < P.meta.start ? "starts" : "started"} ${esc(fmtDayY(P.meta.start))} · the plan ends ${esc(fmtDayY(LAST.end))} · <a href="#/settings/start">Change the start date</a> · <a href="#/guide">How to use this site</a></p>
         <div class="hero-cta"><a class="btn primary lg" href="${learnHref(k, target.slug)}">${icon(target.t === "video" ? "play" : "chevR")} Continue: ${esc(itemLabel(target))}</a></div>
         ${pb || `<div class="hero-prog">${progressBar(cp.p)}<span>${cp.p}% of the course done</span></div>`}
       </section>
@@ -1056,6 +1060,7 @@
       <section class="panel goals"><h2>${k === "0" ? "Set up" : "By Sunday you can"}</h2>${w.core.map((c, i) => chk(w.tid(i), inl(c))).join("")}
         ${w.stretch.length ? `<details class="more"><summary>${icon("plus")} Stretch, only if you're ahead (${w.stretch.length})</summary>${w.stretch.map((c, i) => chk(w.sid(i), inl(c))).join("")}</details>` : ""}</section>
       ${["43", "44", "45", "46"].includes(k) && (P.flagshipPlans || []).length ? `<section class="panel"><div class="panel-h"><h2>Flagship experiment plans</h2><a href="#/flagship">Open ${icon("chevR")}</a></div><p>Four worked example plans, each with baselines, three ablations, seeds, compute on 12 GB and a success criterion.</p></section>` : ""}
+      ${ocWeekPanel(k)}
       ${wtp.length ? `<section class="panel"><div class="panel-h"><h2>Interview topics this week</h2><a href="#/topics">Topic map ${icon("chevR")}</a></div><div class="topic-chips">${wtp.map((t) => `<a class="chip" href="#/topics/${t.id}">${esc(t.t)}</a>`).join("")}</div></section>` : ""}
       ${k !== "0" ? `<details class="panel method"><summary>${icon("plus")} How to run this week</summary><ol>
         <li><b>Monday, math first:</b> the math videos, then the problems by hand. Check each against its worked answer.</li>
@@ -1116,10 +1121,10 @@
     const w = W[k];
     const same = items.filter((x) => x.t === "video" && x.opt === it.opt && !x.math === !it.math);
     const pos = same.indexOf(it) + 1;
-    setContext(`Video: ${it.title}`, `Week: ${wkLabel(k)}: ${w.title}\nVideo: ${it.title} by ${it.ch} (${dur(it.sec)})\nWhy watch: ${it.note}\nWeek tasks: ${w.core.join("; ")}\nMy notes: ${Store.getText("note:y:" + it.id)}`);
+    setContext(`Video: ${it.title}`, `Week: ${wkLabel(k)}: ${w.title}\nVideo: ${it.title} by ${it.ch}${it.sec ? " (" + dur(it.sec) + ")" : ""}\nWhy watch: ${it.note}\nWeek tasks: ${w.core.join("; ")}\nMy notes: ${Store.getText("note:y:" + it.id)}`);
     return `${crumbs(k, `<span>${it.opt ? "Optional video" : (it.math ? "Math video " : "Video ") + pos}</span>`)}
       <h1 class="lesson-title">${esc(it.title)}</h1>
-      <div class="meta-row">${it.opt ? '<span class="vk opt">Optional</span>' : kindTag(it)}<span>${esc(it.ch)}</span><span>${icon("clock")} ${dur(it.sec)}</span>${it.opt ? "" : `<span>Video ${pos} of ${same.length}</span>`}</div>
+      <div class="meta-row">${it.opt ? '<span class="vk opt">Optional</span>' : kindTag(it)}<span>${esc(it.ch)}</span>${it.sec ? `<span>${icon("clock")} ${dur(it.sec)}</span>` : ""}${it.opt ? "" : `<span>Video ${pos} of ${same.length}</span>`}</div>
       ${!it.opt ? `<p class="howto">${vkind(it) === "code" ? "Code-along: editor open, type along, pause often." : "Watch once with a paper notebook: draw the shapes."} Within 24 hours, rebuild the key piece from a blank file.</p>` : ""}
       ${player(it.id)}
       <div class="lesson-bar">
@@ -1566,8 +1571,14 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   DQ.forEach((q) => (DQ_BY[q.id] = q));
   const qForCo = (q, co) => q.dom.some((d) => (q.kind === "ml" ? co.mlT : co.swT).includes(d));
   const qHref = (q, co) => (q.drill ? "#/drills/" + q.id : "#/design/" + q.id + (co ? "/" + co.id : ""));
-  const DQ_SECT = [["req", "Clarify and requirements"], ["scale", "Scale and numbers"], ["api", "API and data model"], ["arch", "Architecture"], ["data", "Data and features"], ["model", "Model"],
-    ["deep", "Deep dives"], ["serve", "Serving"], ["eval", "Evaluation and monitoring"], ["fail", "Failure modes"], ["trade", "Trade-offs and follow-ups"]];
+  const DQ_SECT = [["req", "Clarify and requirements"], ["scale", "Scale and numbers"], ["api", "API and data model"], ["arch", "Architecture"], ["flow", "Key flows, step by step"], ["data", "Data and features"], ["model", "Model"],
+    ["deep", "Deep dives"], ["serve", "Serving"], ["eval", "Evaluation and monitoring"], ["fail", "Failure modes"], ["trade", "Trade-offs and follow-ups"], ["look", "What interviewers look for"]];
+  // Full designs of well-known apps (app-designs.js), grouped: apps everyone uses, AI and ML apps, computer vision systems.
+  const APP_GROUPS = P.appDesignGroups || [];
+  const APP_GROUP = {};
+  APP_GROUPS.forEach((g) => (APP_GROUP[g[0]] = g));
+  const appSub = (q) => { const s = q.t.replace(/^[^:]+:\s*/, ""); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const dqDone = (q) => Store.isChecked("dq:" + q.id) || Store.isChecked("sdd:" + q.id);
   const domChips = (q) => q.mlD.map((d) => `<a class="chip" href="#/tier1/ml:${d}">${esc(domName("ml", d))}</a>`).concat(q.swD.map((d) => `<a class="chip" href="#/tier1/sw:${d}">${esc(domName("sw", d))}</a>`)).join("");
 
   // The company DSA lists (company-dsa.js): "slug|frequency|flags", most asked first.
@@ -1731,24 +1742,31 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const [qid, cid] = (arg || "").split("/");
     if (qid) return designOne(DQ_BY[qid], T1BY[cid]);
     const co = T1BY[Store.setting("dqCo", "")], dom = Store.setting("dqDom", ""), kind = Store.setting("dqKind", "");
-    const list = DQ.filter((q) => (!co || qForCo(q, co)) && (!dom || (dom.startsWith("ml:") ? q.mlD : q.swD).includes(dom.slice(3))) && (!kind || q.kind === kind));
+    const list = DQ.filter((q) => (!co || qForCo(q, co)) && (!dom || (dom.startsWith("ml:") ? q.mlD : q.swD).includes(dom.slice(3))) && (!kind || (kind === "app" ? q.app : q.kind === kind)));
+    const apps = list.filter((q) => q.app), nApps = DQ.filter((q) => q.app).length;
+    const appPanel = !apps.length ? "" : `<section class="panel" id="dq-apps"><h2>Full designs of well-known apps <span class="small muted">(${apps.length})</span></h2>
+        <p class="small muted">Complete answers, section by section: requirements, numbers, API and data model, architecture, the key flows step by step, deep dives, failure modes, trade-offs and what interviewers look for. Sketch your own under the 40-minute timer first, then compare.</p>
+        <div class="app-groups">${APP_GROUPS.map(([g, title, d]) => {
+          const qs = apps.filter((q) => q.grp === g);
+          return qs.length ? `<div class="app-group"><h3>${esc(title)}</h3><p class="small muted">${esc(d)}</p><ul class="app-list">${qs.map((q) => `<li><a class="app-link" href="${qHref(q, co)}"><b>${esc(q.app)}</b>${dqDone(q) ? ' <span class="tag now">Done</span>' : ""}<span>${esc(appSub(q))}</span></a></li>`).join("")}</ul></div>` : "";
+        }).join("")}</div></section>`;
     const sec = (k) => {
-      const qs = list.filter((q) => q.kind === k);
+      const qs = list.filter((q) => q.kind === k && !q.app);
       if (!qs.length) return "";
       return `<section class="panel"><h2>${k === "ml" ? "ML system design" : "Software system design"} <span class="small muted">(${qs.length})</span></h2><ul class="dq-list">${qs.map((q) => {
         const v = co && (q.var || []).find(([ids]) => ids.includes(co.id));
-        return `<li><a href="${qHref(q, co)}"><b>${esc(q.t)}</b></a>${q.drill ? ' <span class="tag base">Timed drill</span>' : ""}${Store.isChecked("dq:" + q.id) || Store.isChecked("sdd:" + q.id) ? ' <span class="tag now">Done</span>' : ""}<div class="small">${inl(q.q)}</div>${v ? `<div class="small dq-var"><b>At ${esc(co.n)}:</b> ${inl(v[1])}</div>` : ""}<div class="topic-chips">${domChips(q)}</div></li>`;
+        return `<li><a href="${qHref(q, co)}"><b>${esc(q.t)}</b></a>${q.drill ? ' <span class="tag base">Timed drill</span>' : ""}${dqDone(q) ? ' <span class="tag now">Done</span>' : ""}<div class="small">${inl(q.q)}</div>${v ? `<div class="small dq-var"><b>At ${esc(co.n)}:</b> ${inl(v[1])}</div>` : ""}<div class="topic-chips">${domChips(q)}</div></li>`;
       }).join("")}</ul></section>`;
     };
     setContext("System design Q&A", list.map((q) => q.t + ": " + q.q).join("\n"));
     return `<section class="page-head"><div class="eyebrow">Practice</div><h1>System design Q&A</h1>
-        <p class="lead">${DQ.filter((q) => q.kind === "ml").length} ML and ${DQ.filter((q) => q.kind === "sw").length} software design questions, each tagged with the domains that ask it: card fraud for banks, ranking for feeds, matching engines for trading firms. Answer out loud under the 40-minute timer, then open the model answer.</p></section>
+        <p class="lead">${DQ.filter((q) => q.kind === "ml" && !q.app).length} ML and ${DQ.filter((q) => q.kind === "sw" && !q.app).length} software design questions, each tagged with the domains that ask it (card fraud for banks, ranking for feeds, matching engines for trading firms), plus ${nApps} full designs of well-known apps: WhatsApp, Uber, ChatGPT, Face ID and more. Answer out loud under the 40-minute timer, then open the model answer.</p></section>
       <div class="panel fc-filters">
         <label>Company <select id="dq-co">${coOptions(co ? co.id : "", "All companies")}</select></label>
         <label>Domain <select id="dq-dom">${domOptions(dom, "All domains")}</select></label>
-        <label>Kind <select id="dq-kind"><option value="">ML and software</option><option value="ml"${kind === "ml" ? " selected" : ""}>ML only</option><option value="sw"${kind === "sw" ? " selected" : ""}>Software only</option></select></label>
+        <label>Kind <select id="dq-kind"><option value="">ML and software</option><option value="ml"${kind === "ml" ? " selected" : ""}>ML only</option><option value="sw"${kind === "sw" ? " selected" : ""}>Software only</option><option value="app"${kind === "app" ? " selected" : ""}>Full app designs only</option></select></label>
         <span class="small muted">${plural(list.length, "question")}</span></div>
-      ${sec("ml")}${sec("sw")}${list.length ? "" : '<p class="panel muted">No questions match these filters.</p>'}`;
+      ${appPanel}${sec("ml")}${sec("sw")}${list.length ? "" : '<p class="panel muted">No questions match these filters.</p>'}`;
   };
   function designOne(q, co) {
     if (!q) return notFound();
@@ -1756,9 +1774,12 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const vars = (q.var || []).slice().sort((a, b) => (co && a[0].includes(co.id) ? -1 : co && b[0].includes(co.id) ? 1 : 0));
     const weeksOf = (id) => Array.from(new Set((VW[id] || []).map((x) => x.key))).filter((k) => W[k]);
     const cos = T1.filter((c) => qForCo(q, c));
-    const ans = DQ_SECT.filter(([k]) => (q.a || {})[k] && q.a[k].length).map(([k, t]) => `<h4>${t}</h4><ul>${q.a[k].map((x) => `<li>${inl(x)}</li>`).join("")}</ul>`).join("");
+    const ans = DQ_SECT.filter(([k]) => (q.a || {})[k] && q.a[k].length).map(([k, t]) => { const tag = k === "flow" ? "ol" : "ul"; return `<h4>${t}</h4><${tag}>${q.a[k].map((x) => `<li>${inl(x)}</li>`).join("")}</${tag}>`; }).join("");
+    const relIds = Array.from(new Set((q.rel || []).concat(DQ.filter((x) => (x.rel || []).includes(q.id)).map((x) => x.id)))).filter((id) => DQ_BY[id] && id !== q.id);
+    const related = !relIds.length ? "" : `<section class="panel"><h2>Related designs</h2><p class="small muted">${q.app ? "The general versions of this problem, and other designs that build on it." : "Full designs of real products that build on this one, and close relatives."}</p><ul class="dq-list">${relIds.map((id) => { const r = DQ_BY[id]; return `<li><a href="${qHref(r, co)}"><b>${esc(r.t)}</b></a>${r.drill ? ' <span class="tag base">Timed drill</span>' : r.app ? ' <span class="tag core">Full app design</span>' : ""}${dqDone(r) ? ' <span class="tag now">Done</span>' : ""}<div class="small">${inl(r.q)}</div></li>`; }).join("")}</ul></section>`;
+    const kindLabel = q.app ? `Full app design · ${esc((APP_GROUP[q.grp] || [, ""])[1])}` : q.kind === "ml" ? "ML system design" : "Software system design";
     setContext("Design: " + q.t, `${q.q}\n${DQ_SECT.filter(([k]) => (q.a || {})[k]).map(([k, t]) => t + ": " + q.a[k].join(" ")).join("\n")}`);
-    return `<section class="page-head"><div class="eyebrow"><a href="#/design">System design Q&A</a> · ${q.kind === "ml" ? "ML system design" : "Software system design"}</div><h1>${esc(q.t)}</h1>
+    return `<section class="page-head"><div class="eyebrow"><a href="#/design">System design Q&A</a> · ${kindLabel}</div><h1>${esc(q.t)}</h1>
         <p class="lead">${inl(q.q)}</p><div class="topic-chips">${domChips(q)}</div></section>
       ${vars.length ? `<section class="panel"><h2>How it changes by company</h2><ul class="dq-vars">${vars.map(([ids, t]) => `<li${co && ids.includes(co.id) ? ' class="hl"' : ""}><b>${ids.map((i) => (T1BY[i] ? `<a href="#/company/${i}">${esc(T1BY[i].n)}</a>` : esc(i))).join(", ")}:</b> ${inl(t)}</li>`).join("")}</ul></section>` : ""}
       <section class="panel"><h2>Your turn: 40 minutes</h2>
@@ -1768,7 +1789,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
           ${askBtn("Grade my design", `Grade my design for "${q.t}" against this model answer, section by section, and tell me what I missed:\n${DQ_SECT.filter(([k]) => (q.a || {})[k]).map(([k, t]) => t + ": " + q.a[k].join(" ")).join("\n")}\n\nMy design:\n`, "review")}</div>
         <textarea class="note" data-text="dq:${esc(q.id)}" placeholder="Your numbers, your design, what you missed…">${esc(Store.getText("dq:" + q.id))}</textarea>
         ${chk("dq:" + q.id, "I answered it under the timer and checked it against the model answer")}</section>
-      <details class="panel sdd-key"><summary><b>Model answer</b>: open after you have answered</summary>${ans}</details>
+      <details class="panel sdd-key"><summary><b>${q.app ? "The full design" : "Model answer"}</b>: open after you have answered</summary>${ans}</details>
+      ${related}
       <section class="panel"><h2>Watch</h2>
         ${(q.v || []).length ? `<h4>In the course</h4>${q.v.map((id) => `<div class="dq-v">${vchip(id)}${weeksOf(id).length ? `<span class="small muted">taught in ${weeksOf(id).map((k) => `<a href="${learnHref(k, "v/" + id)}">${wkLabel(k)}</a>`).join(", ")}</span>` : ""}</div>`).join("")}` : ""}
         ${(q.yv || []).length ? `<h4>On YouTube</h4><div class="vchips">${q.yv.map((id) => { const v = (P.designVideos || {})[id] || [id, ""]; return `<a class="vchip" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">${icon("play")}<span><b>${esc(v[0])}</b><small>${esc(v[1])} · YouTube</small></span><span class="sr-only"> (opens YouTube)</span></a>`; }).join("")}</div>` : ""}
@@ -2004,6 +2026,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     });
     const more = (title, list, closed) => { const ids = list.filter((id) => !seen.has(id)).map((id) => { seen.add(id); return { id }; }); if (ids.length) groups.push({ title, ids, closed }); };
     more("Projects and drills", P.projects.flatMap((p) => p.videos || []).concat(P.mlDrills.map((d) => d.ref)));
+    more("OpenCV (cv2) side course", ocVideos());
     more("DSA: pattern lectures", Object.values(P.dsaLearn || {}).flat());
     more("DSA: problem solutions", Object.values(P.dsaVideo || {}), true);
     const channels = Array.from(new Set(Object.values(P.lib).map((x) => x[1]))).map((c) => [c, Object.values(P.lib).filter((x) => x[1] === c).length]).sort((a, b) => b[1] - a[1]);
@@ -2046,7 +2069,14 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const s = P.sections.find((x) => x.id === id);
     if (!s) return notFound();
     setContext(s.title, s.md);
-    return `<article class="prose">${MD.render(s.md)}</article>`;
+    const i = PLAN_ALL.findIndex((x) => x[0] === id);
+    if (i < 0) return `<article class="prose">${MD.render(s.md)}</article>`;
+    const pv = i > 0 ? PLAN_ALL[i - 1][0] : null, nx = i < PLAN_ALL.length - 1 ? PLAN_ALL[i + 1][0] : null;
+    const pg = (x, dir) => (x ? `<a class="pg pg-${dir}" href="#/s/${x}"><span class="pg-d">${dir === "prev" ? icon("chevL") + " Previous" : "Next " + icon("chevR")}</span><span class="pg-t">${esc(secTitle(x))}</span></a>` : "<span></span>");
+    return `<div class="sec-wrap"><p class="sec-path small"><a href="#/plan">The plan</a> · part ${i + 1} of ${PLAN_ALL.length} · ${readMin(s.md)} min read</p>
+      <article class="prose">${MD.render(s.md)}</article>
+      <div class="sec-done">${chk("plan:read:" + id, "I've read this part")}</div>
+      <nav class="pager" aria-label="The plan">${pg(pv, "prev")}${pg(nx, "next")}</nav></div>`;
   };
 
   /* ---- non-AI */
@@ -2195,7 +2225,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   const sumH = (xs) => xs.reduce((s, x) => s + x.h, 0);
   function unitWeight(k, id) {
     const w = W[k];
-    if (id.startsWith("y:")) { const v = WATCH[k].find((x) => x.id === id.slice(2)); return v ? (v.sec / 3600) * 1.4 : 0.5; }
+    if (id.startsWith("y:")) { const v = WATCH[k].find((x) => x.id === id.slice(2)); return v && v.sec ? (v.sec / 3600) * 1.4 : 0.5; }
     if (id.startsWith("a:")) { const a = findAssign(id.slice(2).replace(/:done$/, "")); return a ? +a.hours || 3 : 3; }
     if (/^u\d+:exit$/.test(id)) return 2;
     if (id === "wk:" + k + ":wrap") return 1;
@@ -2333,12 +2363,12 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
    * a reminder pops up at most once a day when one is falling behind (Settings → Breaks and reminders). */
   function habits(k) {
     const w = W[k], act = weekActivity(k), t = todayStr(), dow = (parseD(t).getDay() + 6) % 7; // 0 = Monday
-    const goalDr = +Store.setting("rem.drills", 2) || 2;
+    const goalDr = +Store.setting("rem.drills", 1) || 1;
     const asg = [w.assignment, w.track, w.track2].filter(Boolean).map(findAssign).filter(Boolean);
     const asgDone = asg.filter((a) => Store.isChecked("a:" + a.id + ":done")).length;
     const dc = dueCards();
     return [
-      { id: "drills", ic: "clock", t: "ML drills", st: `${Math.min(act.drills, goalDr)} of ${goalDr} this week`, ok: act.drills >= goalDr, late: dow >= 2 && act.drills < Math.min(goalDr, Math.ceil(((dow + 1) * goalDr) / 7)), href: "#/drills", nudge: `${plural(Math.max(0, goalDr - act.drills), "drill")} to go this week` },
+      { id: "drills", ic: "clock", t: "ML drills", st: `${Math.min(act.drills, goalDr)} of ${goalDr} this week`, ok: act.drills >= goalDr, late: act.drills < Math.min(goalDr, Math.floor(((dow + 1) * goalDr) / 5)), href: "#/drills", nudge: `${plural(Math.max(0, goalDr - act.drills), "drill")} to go this week` },
       { id: "asg", ic: "code", t: "Assignment", st: asg.length ? `${asgDone} of ${asg.length} done · due ${fmtDay(w.end)}` : "none this week", ok: !asg.length || asgDone === asg.length, late: dow >= 4 && asg.length > asgDone, href: asg.length ? learnHref(k, "asg") : "#/assignments", nudge: asg.length ? `“${asg.find((a) => !Store.isChecked("a:" + a.id + ":done"))?.title || ""}” is due ${fmtDay(w.end)}` : "" },
       { id: "journal", ic: "pen", t: "Journal", st: act.journal ? "written this week" : "not written yet", ok: act.journal, late: dow >= 5 && !act.journal, href: "#/journal/" + isoWeekKey(w.start), nudge: "write this week's journal (10 minutes: what you learned, predictions vs results)" },
       { id: "cards", ic: "cards", t: "Flashcards", st: dc.due.length + dc.fresh.length ? `${dc.due.length + dc.fresh.length} to review today` : "all caught up today", ok: !(dc.due.length + dc.fresh.length), late: dc.due.length >= 20, href: "#/flashcards", nudge: `${plural(dc.due.length, "card")} due for review` },
@@ -2449,13 +2479,166 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       "RRULE:FREQ=WEEKLY;BYDAY=" + by + ";UNTIL=" + until, "SUMMARY:" + esc2(title), "DESCRIPTION:" + esc2(desc + "\n" + site + path), "URL:" + site + path,
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc2(title), "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT"];
     const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//RE Plan//Study reminders//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:RE Plan reminders",
-      ...ev("drills", 1, "1900", 45, "TU,TH", "ML coding drill (45 min)", "One timed drill from the Drills page: from scratch, no notes.", "#/drills"),
+      ...ev("drills", 3, "1900", 45, "TH", "ML coding drill (45 min)", "This week's timed drill from the Drills page: from a blank file, no notes. The plan: one a week, once its week arrives.", "#/drills"),
       ...ev("assignment", 5, "1000", 30, "SA", "Assignment check-in", "Is this week's assignment done and its tests green? It's due Sunday.", "#/learn"),
       ...ev("journal", 6, "1800", 30, "SU", "Weekly journal + report", "Write the week's journal (what you learned, predictions vs results), then read the weekly report and plan next week.", "#/report"),
       ...ev("cards", 0, "0800", 15, "MO,TU,WE,TH,FR,SA,SU", "Flashcards (15 min)", "Review today's due cards.", "#/flashcards"),
       "END:VCALENDAR"];
     return lines.map(fold).join("\r\n") + "\r\n";
   }
+
+  /* ------------------------------------------------------------ start here: how to use the site (#/guide) and the plan in reading order (#/plan)
+   * The plan's own documents stay as written; these pages say what each one is for, when to read it, and how the
+   * site's pages fit the weekly loop the plan describes (sections "Learning method", "Retention", "Weekly schedule"). */
+  const PLAN_PATH = [
+    ["overview", "The whole plan on one page: the dates, the two phases, the 12 units and what you will have built by the end.", "First. Look again at the start of each unit."],
+    ["read-first", "Why earlier plans stalled, what this plan does differently, and the rule for AI assistants.", "Before week 1."],
+    ["labs", "What the research-engineer interview at each frontier lab tests, where they hire, and an honest calibration.", "Before week 1; again when you choose your targets."],
+    ["learn-skip", "What is core, and what waits until Phase 1 is done.", "Whenever a new topic tempts you."],
+    ["method", "How to learn any topic: decompose it, derive it by hand, build it from a blank file, verify it, break it. How to use videos, and how to replicate a paper.", "Before week 1. Re-read it whenever you are stuck."],
+    ["retention", "The habits that stop you forgetting: flashcards, the journal, blank-file rebuilds, self-checks, weekly posts, unit exams; and the repo layout.", "Before week 1."],
+    ["schedule", "The 20-hour week day by day, what to protect in a bad week, and the rules for falling behind.", "Before week 1, and whenever you fall behind."],
+    ["hardware", "Setting up your GPU for the course, and what fits in 12 GB.", "In the setup week."],
+    ["resources", "The key links: courses, code, papers, and the hiring research behind the plan.", "As a reference."],
+  ];
+  const PLAN_MORE = [
+    ["interview", "The interview track that runs beside every week: DSA, practical coding, ML coding drills, ML Q&A, system design, behavioral.", "In week 1, then whenever a new part of it starts."],
+    ["applications", "When and where to apply, building in public, and the careers pages.", "Before unit 7."],
+    ["masters", "How the plan maps onto a strong AI master's degree.", "Any time."],
+  ];
+  const PLAN_ALL = PLAN_PATH.concat(PLAN_MORE);
+  const secMd = (id) => (P.sections.find((s) => s.id === id) || {}).md || "";
+  const readMin = (md) => Math.max(1, Math.round(String(md || "").split(/\s+/).length / 200));
+
+  pages.plan = function () {
+    const read = PLAN_ALL.filter(([id]) => Store.isChecked("plan:read:" + id)).length;
+    const first = PLAN_PATH.slice(0, 7).reduce((m, [id]) => m + readMin(secMd(id)), 0);
+    const row = ([id, what, when], i) => `<li class="pp${Store.isChecked("plan:read:" + id) ? " done" : ""}" data-st="plan:read:${id}"><span class="pp-n" aria-hidden="true">${i + 1}</span><div class="pp-b">
+        <h3><a href="#/s/${id}">${esc(secTitle(id))}</a> <span class="small muted">· ${readMin(secMd(id))} min read</span></h3>
+        <p>${esc(what)}</p><p class="small"><b>Read it:</b> ${esc(when)}</p>${chk("plan:read:" + id, "I've read it", "", "I've read " + secTitle(id))}</div></li>`;
+    setContext("The plan, part by part", PLAN_ALL.map(([id, what, when]) => `${secTitle(id)}: ${what} Read it: ${when}`).join("\n"));
+    return `<section class="page-head"><div class="eyebrow">The plan</div><h1>The plan, part by part</h1>
+        <p class="lead">The weeks tell you <i>what</i> to study. These short documents tell you <i>how</i> to study it and <i>why</i>. Read parts 1 to 7 before week 1 (about ${first} minutes in all) and the rest when you need them.</p>
+        <div class="btn-row"><a class="btn primary" href="#/s/${PLAN_PATH[0][0]}">Start with part 1</a><a class="btn ghost" href="#/guide">${icon("compass")} How to use this site</a><span class="small muted">${read} of ${PLAN_ALL.length} read</span></div></section>
+      <section class="panel"><h2>In reading order</h2><ol class="pp-list">${PLAN_PATH.map(row).join("")}</ol></section>
+      <section class="panel"><h2>For your career</h2><ol class="pp-list">${PLAN_MORE.map((x, i) => row(x, PLAN_PATH.length + i)).join("")}</ol></section>`;
+  };
+
+  pages.guide = function (arg) {
+    const k = currentKey(), it = resumeItem(k);
+    const a = (href, t) => `<a href="${href}">${t}</a>`;
+    const toc = [["first", "Your first hour"], ["day", "A study day"], ["week", "A study week"], ["pages", "Every page"], ["tips", "Get the most out of it"], ["behind", "Falling behind"], ["data", "Your data"]];
+    const loop = [
+      ["play", "Learn", "Watch each video once, without coding along. Do the week's math by hand first."],
+      ["code", "Build", "Within 24 hours, rebuild it from a blank file until the kit's tests pass."],
+      ["check", "Test yourself", "The Sunday self-check out loud, a timed drill, DSA problems."],
+      ["cards", "Remember", "15 minutes of flashcards a day. Every Sunday, rebuild something from 1 and 4 weeks ago."],
+      ["bolt", "Show it", "One small post every Sunday. Projects with real numbers in the README."],
+    ];
+    const week = [
+      ["Mon", "2 h", "<b>Math first:</b> the week's math videos, then the problems by hand", `Week page → <i>Math first</i>. Every problem has a worked answer and the video that works it: open them only after you've tried.`],
+      ["Tue", "2 h", "Course videos: <i>Concept</i> videos with a paper notebook, <i>Code-along</i> videos with the editor open", "Week page → the videos, in order. Tick each one when you've watched it."],
+      ["Wed", "2 h", "Project, Level 1: from a blank file, until the kit's tests pass", `Week page → <i>Project</i>, and the week's ${a("#/assignments", "assignment")} with its starter kit.`],
+      ["Thu", "2 h", "DSA: 2 timed problems + the week's flashcards", `${a("#/dsa", "DSA")} (this week's pattern) · week page → <i>Flashcards</i>.`],
+      ["Fri", "2 h", "The rest of the videos and the readings; rebuild what you watched from a blank file", "Week page → <i>Readings</i>."],
+      ["Sat", "5 h", "Project block: finish Level 1 (tests green, numbers in the README); Level 2 if you're on pace", `Week page → <i>Project</i> · ${a("#/projects", "Projects")} for Levels 2 and 3.`],
+      ["Sun", "5 h", "1 h blank-file rebuild (1 and 4 weeks ago) · 2 h project · 1 h self-check + ship-it post · 1 h DSA and next week's plan", `${a("#/", "Today")} names the two rebuilds · week page → <i>Self-check + ship it</i> · ${a("#/journal", "Journal")} · ${a("#/report", "Weekly report")}.`],
+    ];
+    const G = [
+      ["Learn", [
+        ["#/", "Today", "Where you are: this week's steps, the pace bar, today's plan, your progress and the Sunday rebuilds.", "Start every session here."],
+        ["#/course", "Course", "All 12 units and 78 weeks. Each week page is the week's path: math → videos → readings → project → assignment → DSA → flashcards → self-check.", "To see what's next, or look back."],
+        ["#/projects", "Projects", "A project every week at three levels, plus the bigger replications and from-scratch builds.", "Wednesday to Sunday."],
+        ["#/skills", "Skills", `The ${SKILLS.length} skills employers test, and the weeks that practise each one.`, "Once a month: find weak spots."],
+        ["#/library", "Video library", "Every video in the course, searchable; they play inside the site.", "To find a video again."],
+        ["#/depth", "Depth library", "Extra videos per concept: <i>Fix</i> (when stuck) and <i>Deepen</i> (to go further), and full courses by area.", "When you're stuck, or after a week."],
+        ["#/opencv", "OpenCV (cv2) course", `A side course of ${OC.lessons.length} lessons: key cv2 calls, videos with chapter links, exercises, traps and flashcards.`, "Optional: with weeks 12, 13 and 49, or whenever you need vision tools."],
+      ]],
+      ["Practice", [
+        ["#/dsa", "DSA", `${allProbs().length} LeetCode problems by pattern, in week order, with solution videos and a redo list.`, "Thursday and Sunday."],
+        ["#/assignments", "Assignments", `${P.assignments.length} from-scratch assignments with starter kits. Their tests are the definition of done.`, "Wednesday and Saturday."],
+        ["#/drills", "Drills", `${DRILLS.length} timed ML coding drills (from scratch and debug), practical-coding problems and system-design drills, each with a timer and an answer key.`, "One ML drill a week once its week arrives; design daily in the interview season."],
+        ["#/flashcards", "Flashcards", `${allCards().length} cards that arrive in week order, up to your current week; filters by company and domain; browse by week; Anki export. The ${icon("cards")} button at the top opens a quick review anywhere.`, "15 minutes every day."],
+        ["#/topics", "Topic map", "Every interview topic and the week that teaches it.", "Before an interview, or when a topic comes up."],
+        ...(NOTES.length ? [["#/notes", "My notes", "Your Notion notes mapped to topics, each with answered flashcards.", "When you revisit a topic you took notes on."]] : []),
+        ["#/companies", "Company loops", "What each frontier lab's interview tests.", "When you choose targets, and before each loop."],
+        ["#/tier1", "Tier-1 companies", `${T1.length} companies with their DSA top 20, ML drills, design questions and flashcards.`, "From unit 7, for the companies you target."],
+        ["#/design", "System design Q&A", `${DQ.filter((q) => !q.app).length} ML and software design questions with answers, plus ${DQ.filter((q) => q.app).length} full designs of well-known apps (WhatsApp, Airbnb, Uber, ChatGPT, TikTok, Face ID, Amazon Go…).`, "From unit 7; daily in the interview season."],
+        ["#/flashback", "Weekly flashback", "Everything one week taught, on one page.", "Sunday rebuilds; the night before an interview."],
+      ]],
+      ["Track", [
+        ["#/report", "Weekly report", "Done vs expected, what you did, the backlog in hours and a catch-up plan.", "Every Sunday."],
+        ["#/scorecard", "Scorecard", "One row per unit: repo shipped, paper replicated, posts, DSA total, self-check score and exit test.", "At the end of each unit."],
+        ["#/journal", "Journal", "One Markdown entry per week, with a preview and a download.", "5 minutes a day."],
+        ["#/nonai", "Non-AI learning", "One theme a month, about 30 minutes a day of leisure watching.", "Commute, gym, before sleep."],
+      ]],
+      ["Career", [
+        ["#/s/interview", "Interview track", "DSA, practical coding, ML drills, ML Q&A, system design and behavioral, alongside every week.", "Read in week 1."],
+        ["#/applications", "Applications", "A tracker for every application, with stages and next steps.", "From unit 7."],
+        ["#/flagship", "Flagship and spike", "Picks your spike (your one deep specialty) from your targets, progress and hardware, and gives a flagship project to start from.", "Decide by week 43; build in weeks 44–46."],
+      ]],
+      ["Help", [
+        ["#/settings", "Settings", "Backup and import, the start date, breaks and reminders, light or dark, the AI tutor.", "Once to set up; Export weekly."],
+      ]],
+    ];
+    const tips = [
+      ["Recall beats recognition.", "Close the video and rebuild from a blank file within 24 hours. Recognising code is not the same as being able to write it, and interviews test writing it."],
+      ["Math first, by hand.", "Try every problem before you open its worked answer. If an answer surprises you, add a flashcard."],
+      ["Tests are the definition of done.", "An assignment is done when its kit's tests pass and the numbers are in your README, not when the video ends."],
+      ["Predict, then run.", "Before every \"break it\" experiment, write what you expect. The gap between prediction and result is where you learn."],
+      ["Grade flashcards honestly.", "Press <i>Again</i> whenever you couldn't recall it. The schedule only works if the grades are true."],
+      ["Use the tutor as a tutor.", "Ask for hints, quizzes, explanations and reviews of code you wrote; never for your from-scratch solutions. Save good answers with <i>＋ Add to flashcards</i>."],
+      ["Time-box being stuck.", "20 minutes on a video, 25 on a DSA problem. Then read the solution, close it, re-implement it, and redo it in 7 days."],
+      ["Self-check out loud, no notes.", "Answer before opening the model answers. Missed two or more? Friday goes to those concepts' Fix videos."],
+      ["Ship every Sunday.", "One artifact, one plot, one surprise. If you can't explain it, you don't know it yet."],
+      ["Same time every day.", "A fixed daily slot matters more than more hours."],
+    ];
+    setContext("How to use this site", "The weekly loop: learn (videos once, math by hand) → build from a blank file until tests pass → test yourself (self-check, drills, DSA) → remember (flashcards daily, Sunday rebuilds) → show it (Sunday post).\n" + week.map((r) => `${r[0]} ${r[1]}: ${r[2].replace(/<[^>]+>/g, "")}`).join("\n") + "\nPages: " + G.map(([h, L]) => h + ": " + L.map((x) => x[1]).join(", ")).join("; "));
+    return `<section class="page-head"><div class="eyebrow">Start here</div><h1>How to use this site</h1>
+        <p class="lead">This site is one plan: ${NWEEKS} dated weeks that take you from the math of neural networks to research-engineer interviews and a portfolio. Every page serves one loop: <b>learn it, build it from a blank file, test yourself, remember it, show it.</b> This page shows how to run that loop and what each page is for.</p>
+        <div class="btn-row"><a class="btn primary" href="${learnHref(k, it.slug)}">${icon(it.t === "video" ? "play" : "chevR")} Continue: ${esc(itemLabel(it))}</a><a class="btn ghost" href="#/plan">${icon("list")} The plan, part by part</a>${askBtn("Plan my first week", "Using my learner snapshot, plan my next 7 days on this site: what to set up first, what to do each day and for how long, and which pages to use.", "coach")}</div>
+        <nav class="g-toc" aria-label="On this page">${toc.map(([id, t]) => `<a class="chip" href="#/guide/${id}">${t}</a>`).join("")}</nav></section>
+      <section class="panel"><h2>The loop, every week</h2><ol class="g-loop">${loop.map(([ic, t, d]) => `<li>${icon(ic)}<b>${t}</b><span>${d}</span></li>`).join("")}</ol></section>
+      <section class="panel" id="g-first"><h2>Your first hour</h2><ol class="g-list">
+        <li><b>Read the plan's two key parts:</b> ${a("#/s/read-first", "Read this first")} and ${a("#/s/method", "Learning method")} (about ${readMin(secMd("read-first")) + readMin(secMd("method"))} minutes). The rest is in ${a("#/plan", "the plan, part by part")}.</li>
+        <li><b>Set your start date</b> in ${a("#/settings/start", "Settings → Start date")}. Week 1 always starts on a Monday, and every week, deadline and date on the site moves with it.</li>
+        <li><b>Turn on reminders</b> in ${a("#/settings/reminders", "Settings → Breaks and reminders")}, and add the calendar file: a weekly drill, the Saturday assignment check, the Sunday journal and report, daily flashcards.</li>
+        <li><b>Set up the AI tutor:</b> open it (bottom right, or Ctrl+/) → ⚙. NVIDIA Nemotron 3 Ultra has a free key at build.nvidia.com (the steps are in ⚙) and needs the start script running; Google Gemini's free tier works in any browser. You paste your own key, and it stays in this browser.</li>
+        <li><b>Make your from-scratch repo</b> (the layout is in ${a("#/s/retention", "Retention")}). The ${a("#/assignments", "starter kits")} drop into it, tests included.</li>
+        <li><b>Back up once a week:</b> ${a("#/settings", "Settings → Export")}. Your progress lives in this browser only.</li>
+        <li>Optional: the ${a(learnHref("0"), "setup week")} (machine, CUDA, accounts) before week 1.</li></ol></section>
+      <section class="panel" id="g-day"><h2>A study day</h2><ul class="g-list">
+        <li><b>Open ${a("#/", "Today")} and press Continue.</b> It opens the next unfinished item of your current week. Work down the week's steps in order and tick each item when it's done: the ticks drive the pace bar, the weekly report and the reminders.</li>
+        <li><b>First 15 minutes: flashcards.</b> The ${icon("cards")} button at the top of every page opens a quick review of today's cards.</li>
+        <li><b>Then the day's block:</b> 2 hours on weekdays, 5 on Saturday and Sunday (the week below says what).</li>
+        <li><b>Stuck for 20 minutes?</b> Re-watch only that segment, then close it again. Still stuck: that concept's <i>Fix</i> videos in the ${a("#/depth", "Depth library")}, then the tutor in <i>Explain simply</i> mode. Don't go hunting on other channels.</li>
+        <li><b>Last 5 minutes: the ${a("#/journal", "journal")}.</b> What you learned, what you predicted and what happened, open questions.</li>
+        <li>After about 50 minutes of study without a break, a small pop-up suggests one. Change the time or turn it off in ${a("#/settings/reminders", "Settings")}.</li></ul></section>
+      <section class="panel" id="g-week"><h2>A study week (20 hours)</h2><p class="small">From the plan's ${a("#/s/schedule", "weekly schedule")}. Keep one fixed daily slot.</p>
+        <div class="tablewrap"><table class="g-week"><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">What</th><th scope="col">Where on the site</th></tr></thead>
+        <tbody>${week.map(([d, h, w, s]) => `<tr><th scope="row">${d}</th><td>${h}</td><td>${w}</td><td>${s}</td></tr>`).join("")}</tbody></table></div>
+        <ul class="g-list small">
+          <li><b>Once a week:</b> one timed ML coding drill on the ${a("#/drills", "Drills")} page, from a blank file, once its week arrives (Thursday, with DSA, works well).</li>
+          <li><b>Core vs Stretch:</b> Core goals and project Level 1 count toward progress. Stretch goals, project Levels 2 and 3 and Deepen videos only when you're on pace.</li>
+          <li><b>A bad week</b> (work crunch, illness): protect only the math problems, the flashcards and the Saturday project block. Every unit ends with a review week: that's your buffer.</li></ul></section>
+      <section class="panel" id="g-pages"><h2>Every page: what it's for and when to use it</h2>
+        ${G.map(([h, L]) => `<h3>${h}</h3><div class="tablewrap"><table class="g-pages"><thead><tr><th scope="col">Page</th><th scope="col">What it's for</th><th scope="col">When</th></tr></thead><tbody>${L.map(([href, n, w, when]) => `<tr><th scope="row">${a(href, esc(n))}</th><td>${w}</td><td>${when}</td></tr>`).join("")}</tbody></table></div>`).join("")}
+        <h3>Everywhere</h3><ul class="g-list">
+          <li><b>Search</b> (Ctrl K, ⌘K or /): weeks, videos, topics, problems, companies, decks, notes.</li>
+          <li><b>AI tutor</b> (bottom right, or Ctrl+/): Tutor (hints first), Explain simply, Quiz me, Review my code, Mock interviewer, Plan & catch-up coach. It sees the page you're on and a short summary of your progress. It won't write your from-scratch work for you.</li>
+          <li><b>Quick flashcard review</b> (the ${icon("cards")} button): today's cards without leaving the page.</li></ul></section>
+      <section class="panel" id="g-tips"><h2>Get the most out of it</h2><ol class="g-tips">${tips.map(([t, d]) => `<li><b>${t}</b> ${d}</li>`).join("")}</ol></section>
+      <section class="panel" id="g-behind"><h2>When you fall behind</h2><ul class="g-list">
+        <li><b>The pace bar is the truth.</b> The ${a("#/report", "weekly report")} turns it into a plan: the backlog in hours, the order to clear it, and when it will be gone at the hours you have.</li>
+        <li><b>1 week behind:</b> use the unit's review week, and drop Stretch items, project Levels 2 and 3, and Deepen videos.</li>
+        <li><b>2 or more weeks behind:</b> cut breadth, not depth, in the order the plan gives. Never cut the math problems, or the GPT-2 (week 18), DPO (29), GRPO (32–34) and FlashAttention (38) replications.</li>
+        <li><b>Don't start a new plan.</b> Adjust this one: ${a("#/s/schedule", "the rules for falling behind")}.</li></ul>
+        <div class="btn-row"><a class="btn ghost" href="#/report">${icon("cal")} Weekly report</a>${askBtn("Plan my catch-up", "Using my learner snapshot and the weekly report, plan how I catch up over the next two weeks, day by day, following the plan's rules for falling behind.", "coach")}</div></section>
+      <section class="panel" id="g-data"><h2>Your data</h2><ul class="g-list">
+        <li>Everything you tick, write and review is saved in this browser, nowhere else. ${a("#/settings", "Export a backup")} weekly; Import it on another computer.</li>
+        <li>API keys for the tutor stay in this browser and are never exported.</li>
+        <li>Videos and the tutor need the internet. Open the site with the start script (<code>start.sh</code> / <code>start.bat</code>, then http://localhost:8000) or from GitHub Pages; a page opened as a file can't play YouTube videos.</li></ul></section>`;
+  };
 
   /* ---- journal */
   pages.journal = function (key) {
@@ -2498,11 +2681,11 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   function remindersPanel() {
     const on = (k, d) => (Store.setting(k, d) ? " checked" : "");
     const bm = +Store.setting("brk.min", 50) || 50, perm = "Notification" in window ? Notification.permission : "unsupported";
-    return `<section class="panel set-rem" id="reminders"><div class="panel-h"><h3>Breaks and reminders</h3>${infoTip("How breaks and reminders work", `<p><b>Break pop-up.</b> The site counts the minutes this tab is open and in use (you clicked, typed or scrolled in the last 3 minutes, or a video is playing). After the time you pick, a small window in the bottom-left corner suggests a 5-minute break. Five minutes of rest after ~50 minutes of focus keeps attention and memory up.</p><p><b>Daily nudge.</b> Once a day, when you open the site, a note lists this week's habits that are falling behind: drills, the assignment, the journal, flashcards; and the backlog, if any.</p><p><b>Calendar file.</b> The .ics file adds repeating events to Google Calendar, Apple Calendar or Outlook (File → Import): drills Tue + Thu 19:00, an assignment check Sat 10:00, journal + weekly report Sun 18:00, flashcards daily 08:00, each with an alert 10 minutes before, until the plan ends. Edit the times in your calendar app.</p><p>Nothing leaves this browser.</p>`)}</div>
+    return `<section class="panel set-rem" id="reminders"><div class="panel-h"><h3>Breaks and reminders</h3>${infoTip("How breaks and reminders work", `<p><b>Break pop-up.</b> The site counts the minutes this tab is open and in use (you clicked, typed or scrolled in the last 3 minutes, or a video is playing). After the time you pick, a small window in the bottom-left corner suggests a 5-minute break. Five minutes of rest after ~50 minutes of focus keeps attention and memory up.</p><p><b>Daily nudge.</b> Once a day, when you open the site, a note lists this week's habits that are falling behind: drills, the assignment, the journal, flashcards; and the backlog, if any.</p><p><b>Calendar file.</b> The .ics file adds repeating events to Google Calendar, Apple Calendar or Outlook (File → Import): a timed drill Thu 19:00, an assignment check Sat 10:00, journal + weekly report Sun 18:00, flashcards daily 08:00, each with an alert 10 minutes before, until the plan ends. Edit the times in your calendar app.</p><p>Nothing leaves this browser.</p>`)}</div>
       <label class="cs-inline"><input type="checkbox" id="rem-brk"${on("brk.on", true)}> <span>Suggest a short break when I've studied without one for a while</span></label>
       <div class="rem-row"><label for="rem-brk-min">Break after</label><select id="rem-brk-min">${[25, 50, 90].map((m) => `<option value="${m}"${m === bm ? " selected" : ""}>${m} minutes${m === 25 ? " (Pomodoro)" : m === 50 ? " (recommended)" : ""}</option>`).join("")}</select><button class="btn ghost sm" id="rem-brk-try">Show me the pop-up</button></div>
       <label class="cs-inline"><input type="checkbox" id="rem-on"${on("rem.on", true)}> <span>Remind me once a day about this week's drills, assignment, journal and flashcards</span></label>
-      <div class="rem-row"><label for="rem-drills">Drills per week</label><input type="number" id="rem-drills" min="1" max="7" step="1" value="${+Store.setting("rem.drills", 2) || 2}"><span class="small muted">timed coding drills or design practices</span></div>
+      <div class="rem-row"><label for="rem-drills">Drills per week</label><input type="number" id="rem-drills" min="1" max="7" step="1" value="${+Store.setting("rem.drills", 1) || 1}"><span class="small muted">timed ML coding drills or design practices; the plan asks for one a week</span></div>
       <label class="cs-inline"><input type="checkbox" id="rem-notify"${Store.setting("rem.notify", false) && perm === "granted" ? " checked" : ""}${perm === "unsupported" || perm === "denied" ? " disabled" : ""}> <span>Also show them as browser notifications${perm === "denied" ? " (blocked in this browser's site settings)" : perm === "unsupported" ? " (not supported in this browser)" : " (the browser asks once)"}</span></label>
       <div class="btn-row"><button class="btn ghost" id="rem-ics">${icon("cal")} Download calendar reminders (.ics)</button><a class="btn ghost" href="#/report">${icon("chart")} This week's report</a></div>
     </section>`;
@@ -2548,21 +2731,92 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         <div class="topic-chips">${Object.keys(AREAS).filter((a) => byArea[a] || courses.some((x) => x.a === a)).map((a) => `<a class="chip" href="#/depth/${a}">${esc(AREAS[a])}</a>`).join("")}</div></section>
       ${Object.keys(AREAS).map((a) => { const cs = byArea[a] || [], dc = courses.filter((x) => x.a === a); if (!cs.length && !dc.length) return "";
         return `<section class="panel depth-area" id="a-${a}"><h2>${esc(AREAS[a])} <span class="muted small">${plural(cs.length, "concept")}</span></h2>
-          ${dc.length ? `<h4>Full courses</h4><ul class="dcourses">${dc.map((x) => `<li>${ext(x.u, esc(x.t))}${x.n ? ` <span class="small muted">· ${esc(x.n)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+          ${dc.length ? `<h4>Full courses</h4><ul class="dcourses">${dc.map((x) => `<li>${x.h ? `<a href="${esc(x.h)}">${esc(x.t)}</a>` : ext(x.u, esc(x.t))}${x.n ? ` <span class="small muted">· ${esc(x.n)}</span>` : ""}</li>`).join("")}</ul>` : ""}
           ${cs.map(card).join("")}</section>`; }).join("")}`;
+  };
+
+  /* ------------------------------------------------------------ OpenCV (cv2) side course (opencv.js)
+   * #/opencv lists the parts and lessons; #/opencv/<lesson> opens one. Each part also shows on its plan week. */
+  const OC_SETUP = [
+    "```bash",
+    "pip install opencv-python numpy matplotlib     # opencv-python-headless on servers and in Docker",
+    "python -c \"import cv2; print(cv2.__version__)\"",
+    "```",
+    "- Install **one** OpenCV package per environment: `opencv-python`, `opencv-contrib-python` (extra modules) or `opencv-python-headless` (no windows). Two of them together conflict.",
+    "- In Jupyter or Colab `cv2.imshow` doesn't work: show images with matplotlib, after converting BGR to RGB.",
+    "- Lesson 14 also needs PyTorch and torchvision (you have them from the plan); lesson 15 needs `pip install mediapipe`.",
+    "- Test images: your phone camera is enough. For video, record 20 seconds out of a window, or use your webcam.",
+  ].join("\n");
+  const hms = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(x).padStart(2, "0"); };
+  const chapterLink = ([id, t, label]) => `<a class="oc-ch" href="${ytUrl(id)}&t=${t}s" data-play="${esc(id)}" data-t="${t}">${icon("play")}<span><b>${esc(label)}</b><small>${esc(lib(id)[1])} · from ${hms(t)}</small></span></a>`;
+  function ocLesson(l) {
+    const cards = (l.cards || []).map((q) => BUILT_CARDS.find((c) => c.q === q)).filter(Boolean);
+    const see = (l.c || []).filter((c) => CONCEPTS[c]).map((c) => `<a class="chip" href="#/depth/${esc(c)}">${icon("layers")} ${esc(conceptName(c))}</a>`)
+      .concat((l.dq || []).filter((id) => DQ_BY[id]).map((id) => `<a class="chip" href="#/design/${esc(id)}">${icon("building")} Design: ${esc(DQ_BY[id].app || DQ_BY[id].t)}</a>`));
+    return `<details class="oc-lesson${ocDone(l) ? " done" : ""}" id="oc-${esc(l.id)}" data-st="oc:${esc(l.id)}">
+      <summary><span class="oc-n" aria-hidden="true">${ocNum(l)}</span><span class="oc-t">${esc(l.t)}</span><span class="tag now oc-done">Done</span>${icon("chevD", "topic-chev")}</summary>
+      <div class="oc-b">
+        ${MD.render(l.learn)}
+        ${l.code ? `<h3>Key calls</h3>${MD.render("```python\n" + l.code + "\n```")}` : ""}
+        <h3>Watch</h3>
+        ${(l.v || []).length ? videoRows(l.v) : ""}
+        ${(l.at || []).length ? `<p class="small muted oc-chl">Jump to the chapter: it plays here, from that minute.</p><div class="oc-chs">${l.at.map(chapterLink).join("")}</div>` : ""}
+        ${l.fcc ? `<p class="small">In the freeCodeCamp course: ${esc(l.fcc)}.</p>` : ""}
+        <h3>Do it</h3>${MD.render(l.ex)}
+        ${(l.trap || []).length ? `<h3>Traps</h3><ul>${l.trap.map((t) => `<li>${inl(t)}</li>`).join("")}</ul>` : ""}
+        ${(l.docs || []).length ? `<h3>Official docs</h3><ul>${l.docs.map(([t, u]) => `<li>${ext(u, esc(t))}</li>`).join("")}</ul>` : ""}
+        ${see.length ? `<h3>Where it connects</h3><div class="topic-chips">${see.join("")}</div>` : ""}
+        ${cards.length ? `<h3>Flashcards</h3><p class="small muted">They join your deck with ${wkLabel(String(cards[0].w))}. Read them once now; spaced repetition brings them back.</p>${cards.map((c) => fbCard(c, { deck: false })).join("")}` : ""}
+        <div class="btn-row">${askBtn("Explain this lesson", `Teach me "${l.t}" (OpenCV course, lesson ${ocNum(l)}): the idea, the key cv2 calls and their arguments, and the traps. Then give me one small exercise.`, "explain")}
+          ${askBtn("Review my code", `Here is my code for the OpenCV exercise "${l.t}". Check it for bugs (BGR vs RGB, (x, y) vs (row, column), dtypes, missing None checks) and suggest improvements:\n\n`, "review")}
+          ${askBtn("Quiz me", `Quiz me on the OpenCV lesson "${l.t}", one question at a time.`, "quiz")}</div>
+        ${chk("oc:" + l.id, "<strong>Done: the exercise works, and I wrote it without the video</strong>")}
+      </div></details>`;
+  }
+  // The week page's panel: the part of the course that fits this week (optional).
+  function ocWeekPanel(k) {
+    return OC.parts.filter((p) => p.wk === k).map((p) => {
+      const ls = OC.lessons.filter((l) => l.part === p.n), d = ls.filter(ocDone).length;
+      return `<section class="panel oc-week"><div class="panel-h"><h2>Side course: OpenCV, part ${p.n}</h2><a href="#/opencv">All ${OC.lessons.length} lessons ${icon("chevR")}</a></div>
+        <p><span class="tag opt">Optional</span> <b>${esc(p.t)}</b>, ${d} of ${ls.length} done. ${inl(p.why)}</p>
+        <ol class="oc-wl" start="${ocNum(ls[0])}">${ls.map((l) => `<li class="${ocDone(l) ? "done" : ""}" data-st="oc:${esc(l.id)}"><a class="oc-wa" href="#/opencv/${esc(l.id)}">${esc(l.t)}</a></li>`).join("")}</ol></section>`;
+    }).join("");
+  }
+  pages.opencv = function () {
+    const L = OC.lessons, nDone = L.filter(ocDone).length, vids = ocVideos();
+    const watched = vids.filter((id) => Store.isChecked("y:" + id)).length;
+    const next = L.find((l) => !ocDone(l)) || L[0];
+    const wks = OC.parts.map((p) => `Part ${p.n} with ${wkLabel(p.wk)}`).join(", ");
+    setContext("OpenCV (cv2) course", `A side course of ${L.length} lessons (${wks}). Done: ${nDone} of ${L.length}.\n` + OC.parts.map((p) => `Part ${p.n}: ${p.t}\n` + L.filter((l) => l.part === p.n).map((l) => `- ${ocNum(l)}. ${l.t}${ocDone(l) ? " (done)" : ""}`).join("\n")).join("\n"));
+    return `<section class="page-head"><div class="eyebrow">Library · side course</div><h1>OpenCV (cv2) course</h1>
+        <p class="lead">${L.length} lessons, from "an image is a NumPy array" to calibrated cameras and real-time pipelines. Each one has the key cv2 calls, videos that play here (chapter links jump to the exact minute), an exercise, the traps and flashcards. Optional, and mapped to the plan: ${wks}.</p>
+        <div class="ov-actions"><a class="btn primary" href="#/opencv/${esc(next.id)}">${icon("play")} ${nDone === L.length ? "Review" : nDone ? "Continue" : "Start"}: ${esc(next.t)}</a>
+          <div class="ov-prog">${progressBar(Math.round((100 * nDone) / Math.max(1, L.length)))}<span>${nDone} of ${L.length} lessons · ${watched} of ${vids.length} videos watched</span></div></div></section>
+      <section class="panel"><h2>How to take it</h2><ol class="oc-how">
+        <li><b>Pick one full course as your spine</b> (below). The 3-hour course is the default; you don't watch it start to finish, because each lesson links the chapter it needs.</li>
+        <li><b>For each lesson:</b> read the summary, watch with an editor open and type along, then do the exercise from a blank file without the video.</li>
+        <li><b>Tick Done</b> only when the exercise works. Stuck for 20 minutes? Ask the tutor (Explain this lesson) or paste your code (Review my code).</li>
+        <li><b>Keep it in your weeks:</b> the week pages of ${OC.parts.map((p) => `<a href="${learnHref(p.wk)}">${wkLabel(p.wk)}</a>`).join(", ")} show their part. It's optional: when you're behind, the plan's core work comes first.</li>
+        <li><b>Finish with the capstone</b> (lesson ${L.length}) and put it on GitHub.</li></ol></section>
+      <section class="panel"><h2>Set up</h2>${MD.render(OC_SETUP)}</section>
+      <section class="panel"><h2>The full courses</h2><p class="small muted">Pick one as your spine; use the others for a second explanation. All of them play here.</p>
+        <div class="oc-spine">${OC.spine.map((s) => `<div class="oc-sp">${vchip(s.id)}<p class="small">${inl(s.best)}</p></div>`).join("")}</div></section>
+      ${OC.parts.map((p) => { const ls = L.filter((l) => l.part === p.n), d = ls.filter(ocDone).length;
+        return `<section class="oc-part" id="oc-p${p.n}"><div class="panel-h"><h2>Part ${p.n} · ${esc(p.t)} <span class="muted small">${d} of ${ls.length} done</span></h2><a href="${learnHref(p.wk)}">${wkLabel(p.wk)} ${icon("chevR")}</a></div>
+          <p>${inl(p.why)}</p>${ls.map(ocLesson).join("")}</section>`; }).join("")}`;
   };
 
   function notFound() { setContext("Not found", ""); return `<section class="page-head"><h1>Not found</h1><p class="lead">Nothing lives at <code>${esc(location.hash || "#/")}</code>. It may have moved: search for it, or start from the home page.</p><div class="btn-row"><button class="btn primary" data-search>${icon("search")} Search the plan</button><a class="btn ghost" href="#/">Back to home</a></div></section>`; }
 
   /* ------------------------------------------------------------ video pop-up */
-  function openVideo(id) {
+  function openVideo(id, start) {
     const L = lib(id), where = VW[id] && VW[id][0];
     const m = $("#vmodal");
     m.innerHTML = `<div class="vm-back" data-vm-close></div>
       <div class="vm-box" role="dialog" aria-modal="true" aria-label="${esc(L[0])}">
         <div class="vm-head"><div><div class="vm-title">${esc(L[0])}</div><div class="vm-sub">${esc(L[1])}${L[2] ? " · " + dur(L[2]) : ""}</div></div><button class="icon-btn" data-vm-close aria-label="Close">${icon("x")}</button></div>
-        ${player(id, true)}
-        <div class="vm-foot">${watchBtn(id)}<span class="grow"></span>${where ? `<a class="btn ghost" href="${learnHref(where.key, "v/" + id)}">${icon("list")} Open in the course</a>` : ""}<a class="btn ghost" href="${ytUrl(id)}" target="_blank" rel="noopener">${icon("ext")} YouTube</a></div>
+        ${player(id, true, start)}
+        <div class="vm-foot">${watchBtn(id)}<span class="grow"></span>${where ? `<a class="btn ghost" href="${learnHref(where.key, "v/" + id)}">${icon("list")} Open in the course</a>` : ""}<a class="btn ghost" href="${ytUrl(id)}${start > 0 ? "&t=" + Math.floor(start) + "s" : ""}" target="_blank" rel="noopener">${icon("ext")} YouTube</a></div>
       </div>`;
     m.hidden = false;
     document.body.classList.add("modal-open");
@@ -2601,16 +2855,16 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     ...(NOTES.length ? [["notes", "#/notes", "My notes", "doc", "Your Notion notes, by topic, with their flashcards"]] : []),
     ["companies", "#/companies", "Company loops", "building", "What each lab's interview tests"],
     ["tier1", "#/tier1", "Tier-1 companies", "briefcase", T1.length + " companies: DSA, ML drills, design, flashcards"],
-    ["design", "#/design", "System design Q&A", "layers", "ML and software design by company domain, with answers"],
+    ["design", "#/design", "System design Q&A", "layers", "ML and software design by company domain, plus full app designs"],
     ["flashback", "#/flashback", "Weekly flashback", "cal", "Everything a week taught, on one page"],
   ];
   const NAV = [
     { items: [["home", "#/", "Today", "home"], ["course", "#/course", "Course", "book"], ["projects", "#/projects", "Projects", "tool"], ["skills", "#/skills", "Skills", "target"]] },
+    { h: "The plan", items: [["guide", "#/guide", "How to use this site", "compass", "Start here: the weekly loop and what every page is for"], ["plan", "#/plan", "The plan, part by part", "list", "The plan's documents in reading order, with what each is for"]] },
     { h: "Practice", items: PRACTICE },
-    { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"]] },
+    { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"], ["opencv", "#/opencv", "OpenCV (cv2) course", "grid", "Side course: 16 lessons with videos, images to real-time pipelines"]] },
     { h: "Career", items: [["s/interview", "#/s/interview", secTitle("interview"), "mic"], ["applications", "#/applications", "Applications", "briefcase"], ["flagship", "#/flagship", "Flagship and spike", "star"], ["s/masters", "#/s/masters", secTitle("masters"), "cap"]] },
     { h: "Track", items: [["report", "#/report", "Weekly report", "cal"], ["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Journal", "pen"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
-    { h: "The plan", fold: true, items: ["overview", "read-first", "labs", "learn-skip", "method", "retention", "schedule", "hardware", "resources"].map((id) => ["s/" + id, "#/s/" + id, secTitle(id)]) },
   ];
   const brand = () => `<a class="brand" href="#/"><span class="logo" aria-hidden="true">${icon("play")}</span><span class="brand-t">RE Plan <span>${P.meta.start.slice(0, 4)}–${LAST.end.slice(2, 4)}</span></span></a>`;
 
@@ -2651,6 +2905,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     }
     const dc = dueCards(), n = dc.due.length + dc.fresh.length;
     $$("[data-fc-badge]").forEach((b) => { b.hidden = !n; b.innerHTML = `${n}<span class="sr-only"> ${n === 1 ? "card" : "cards"} to review</span>`; });
+    // the top-bar button is named by aria-label, so the count it shows must be in that name too (WCAG 2.5.3, label in name)
+    $$(".tb-cards").forEach((b) => b.setAttribute("aria-label", n ? `Quick flashcard review: ${n} ${n === 1 ? "card" : "cards"} to review` : "Quick flashcard review"));
   }
 
   function tabbar() {
@@ -2668,7 +2924,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
 
   // Which menu item, and which phone tab, the page belongs to.
   function navState(p, arg) {
-    const id = p === "" ? "home" : ["course", "unit", "learn"].includes(p) ? "course" : p === "project" ? "projects" : p === "assignment" ? "assignments" : p === "company" ? "tier1" : p === "s" ? "s/" + arg : p;
+    const id = p === "" ? "home" : ["course", "unit", "learn"].includes(p) ? "course" : p === "project" ? "projects" : p === "assignment" ? "assignments" : p === "company" ? "tier1" : p === "s" ? (PLAN_PATH.some((x) => x[0] === arg) ? "plan" : "s/" + arg) : p;
     const tab = ["home", "course", "projects"].includes(id) ? id : id === "practice" || PRACTICE.some((x) => x[0] === id) ? "practice" : "";
     $$("[data-nav]").forEach((a) => { if (a.dataset.nav === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $$("[data-tabnav]").forEach((a) => { if (a.dataset.tabnav === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); // not data-tab: the starter kits use that for their file tabs
@@ -2748,7 +3004,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const page = (k, t, s, h, w) => { if (pagesSeen.has(h)) return; pagesSeen.add(h); add(k, t, s, h, w); };
     NAV.forEach((g) => { if (!g.fold) g.items.forEach(([, href, label, , d]) => page("Page", label, d || g.h || "", href, 30)); });
     page("Page", "Practice", PRACTICE.map((x) => x[2]).join(" · "), "#/practice", 30);
-    page("Page", "Settings", "Backup, appearance, date, AI Tutor", "#/settings", 30);
+    page("Page", "Settings", "Backup, start date, breaks and reminders, appearance, AI Tutor", "#/settings", 30);
     P.sections.forEach((s) => page("Plan", s.title, "The plan", "#/s/" + s.id, 18));
     add("Week", "Setup week", P.setup.dates + " · optional", learnHref("0"), 22, "w0");
     UNITS.forEach((u) => add("Unit", `Unit ${u.n}: ${u.theme}`, `${unitSpan(u.n)} · ${u.dates}`, "#/unit/" + u.n, 20, u.name));
@@ -2769,7 +3025,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     Object.keys(CONCEPTS).forEach((c) => { if (CV[c] || CHOME[c]) add("Concept", conceptName(c), (AREAS[CONCEPTS[c][1]] || "Depth library"), "#/depth/" + c, 8); });
     DRILLS.forEach((d) => add("Drill", d.t, `${TYN[d.ty] || "From scratch"} · ${DRILL_AREAS[d.a] || "ML coding"} · ${d.min} min`, "#/drills/" + d.id, 6, d.spec));
     T1.forEach((c) => add("Company", c.n, `${sectorName(c.s)} · ${AI_LEVEL[c.ai]}`, "#/company/" + c.id, 9, [c.ml, c.sw].join(" ")));
-    DQ.forEach((q) => { if (!q.drill) add("Design", q.t, (q.kind === "ml" ? "ML" : "Software") + " system design · " + q.dom.map((d) => domName(q.kind, d)).join(", "), "#/design/" + q.id, 7, q.q); });
+    OC.lessons.forEach((l) => add("OpenCV", l.t, `OpenCV course · lesson ${ocNum(l)} · part ${l.part}`, "#/opencv/" + l.id, 6, [l.learn, ((l.code || "").match(/cv2\.[\w.]+/g) || []).join(" ")].join(" ")));
+    DQ.forEach((q) => { if (!q.drill) add("Design", q.t, (q.app ? "Full app design · " : "") + (q.kind === "ml" ? "ML" : "Software") + " system design · " + q.dom.map((d) => domName(q.kind, d)).join(", "), "#/design/" + q.id, q.app ? 8 : 7, q.q + (q.app ? " " + q.app : "")); });
     WEEKS.forEach((k) => { if (k !== "0") add("Flashback", `Week ${W[k].n} flashback`, W[k].title, "#/flashback/" + W[k].n, 4, `flashback review recap week ${W[k].n}`); });
     (P.practical || []).forEach((d) => add("Drill", d.t, "Practical coding · " + d.min + " min", "#/drills", 6));
     ((P.sysDesign && P.sysDesign.drills) || []).forEach((d) => add("Drill", d.t, "ML system design", "#/drills/" + d.id, 6));
@@ -2955,6 +3212,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "notes": html = NOTES.length ? pages.notes() : notFound(); break;
         case "library": html = pages.library(); break;
         case "depth": html = pages.depth(arg); break;
+        case "opencv": html = pages.opencv(arg); break;
         case "s": html = pages.section(arg); break;
         case "nonai": html = pages.nonai(); break;
         case "applications": html = pages.applications(); break;
@@ -2962,6 +3220,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "scorecard": html = pages.scorecard(); break;
         case "journal": html = pages.journal(arg); break;
         case "report": html = pages.report(arg); break;
+        case "guide": html = pages.guide(arg); break;
+        case "plan": html = pages.plan(); break;
         case "settings": html = pages.settings(); break;
         case "practice": html = pages.practice(); break;
         default: html = notFound();
@@ -2996,6 +3256,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (p === "tier1") filterT1();
     if (p === "flashcards" && arg) { fcbFilter(); const n = arg.split("/")[1], el = n && $("#fcb-w" + n); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }
     if (p === "dsa" && arg) { const el = document.getElementById("dsa-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/dsa/u3: unit 3's problems
+    if (p === "opencv" && arg) { const el = document.getElementById("oc-" + arg); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } } // #/opencv/<lesson>
+    if (p === "guide" && arg) { const el = $("#g-" + arg); if (el) el.scrollIntoView({ block: "start" }); }
     if (p === "settings" && arg === "reminders") { const el = $("#reminders"); if (el) el.scrollIntoView({ block: "start" }); }
     if (p === "settings" && arg === "start") { const el = $("#start-date"); if (el) { el.scrollIntoView({ block: "start" }); $("#st-start").focus({ preventScroll: true }); } } // #/settings/start
     if (p === "notes" && arg) { const el = document.getElementById("n-" + arg.toLowerCase()); if (el) el.scrollIntoView({ block: "start" }); } // #/notes/<id>: one note
@@ -3049,7 +3311,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (t.id === "rem-brk") { Store.setSetting("brk.on", t.checked); return; }
     if (t.id === "rem-brk-min") { Store.setSetting("brk.min", +t.value || 50); return; }
     if (t.id === "rem-on") { Store.setSetting("rem.on", t.checked); return; }
-    if (t.id === "rem-drills") { Store.setSetting("rem.drills", Math.max(1, Math.min(7, Math.round(+t.value) || 2))); return; }
+    if (t.id === "rem-drills") { Store.setSetting("rem.drills", Math.max(1, Math.min(7, Math.round(+t.value) || 1))); return; }
     if (t.id === "rem-notify") {
       if (!t.checked || !("Notification" in window)) { Store.setSetting("rem.notify", false); return; }
       Promise.resolve(Notification.requestPermission()).then((perm) => { Store.setSetting("rem.notify", perm === "granted"); rerender(); });
@@ -3090,7 +3352,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     if (fo) { $$(".fcb-week:not([hidden])").forEach((g) => (g.open = fo.dataset.fcbOpen === "1")); return; }
     if (e.target.closest("[data-skip]")) { e.preventDefault(); const m = $("#main"); m.focus(); m.scrollIntoView(); return; }
     const play = e.target.closest("[data-play]");
-    if (play && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); openVideo(play.dataset.play); return; }
+    if (play && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); openVideo(play.dataset.play, +play.dataset.t || 0); return; }
     const t = e.target.closest("button, a, label, [data-vm-close], [data-menu-close], .ol-scrim");
     if (!t) return;
     const ds = t.dataset;

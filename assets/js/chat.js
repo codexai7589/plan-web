@@ -83,7 +83,7 @@
     "- #/course and #/unit/N: the 12 units. #/learn/W/overview: week W (1–78). Each week runs: math first (problems with worked answers) → course videos in order → readings → the weekly project → the assignment (starter kit with tests) → DSA → this week's flashcards → 'Self-check + ship it'. #/learn/W/cards lists week W's flashcards.",
     "- #/report: weekly report (done vs expected, backlog hours, catch-up plan). #/guide: how to use the site for the best results.",
     "- Practice: #/dsa (LeetCode by pattern, solution videos), #/assignments (starter kits), #/drills (timed ML coding drills, practical rounds, design drills), #/flashcards (spaced repetition; #/flashcards/browse/W shows week W's cards), #/topics (interview topic map), #/notes (the learner's Notion notes with answered cards), #/companies and #/tier1 (what each company's loop tests, company DSA lists), #/design (system design Q&A, full designs), #/flashback (everything a week taught).",
-    "- Library: #/library (every video), #/depth (extra videos per concept: Fix and Deepen). Career: #/s/interview, #/applications, #/flagship (spike chooser and flagship project), #/s/masters. Track: #/scorecard, #/journal, #/nonai.",
+    "- Library: #/library (every video), #/depth (extra videos per concept: Fix and Deepen), #/opencv (optional OpenCV side course: 16 lessons with cv2 calls, videos, exercises and cards; parts shown on weeks 12, 13 and 49). Career: #/s/interview, #/applications, #/flagship (spike chooser and flagship project), #/s/masters. Track: #/scorecard, #/journal, #/nonai.",
     "- The plan's rules: #/s/method, #/s/schedule (incl. falling behind), #/s/retention. Settings: #/settings (start date, backup, reminders, tutor).",
   ].join("\n");
 

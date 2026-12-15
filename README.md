@@ -24,12 +24,25 @@ A personal course website laid out like an online course: the week-by-week outli
   are the default start. Your ticks, notes and flashcards stay with their weeks.
 - **Urgency:** every week is due on its Sunday. The home page shows "Week X of 78 · due · days left", a pace bar
   against the calendar, the past weeks you haven't finished, and the next review week (every unit ends with one).
+- **How to use this site** (`#/guide`, linked from the home page): your first hour, a study day, a study week, what
+  every page is for, how to get the most out of it, what to do when you fall behind, and where your data is kept.
+  **The plan, part by part** (`#/plan`) lists the plan's own documents in reading order, each with what it is for, when
+  to read it and a tick for when you have; parts 1 to 7 come before week 1.
+- **Weekly report** (`#/report`): what you finished this week against what the calendar expects by today, your
+  activity (videos, math problems, DSA, drills, flashcard reviews, time active on the site), the past weeks you are
+  behind on, a catch-up list in priority order with the week your backlog clears at your weekly hours, and your habits.
+  Download it as Markdown, or ask the AI tutor to plan your next 7 days from it.
+- **Breaks and reminders** (Settings → Breaks and reminders, `#/settings/reminders`): after 50 minutes of study
+  without a break (or 25 or 90) a small pop-up suggests one. A daily reminder of what is still open this week (the
+  timed drill, the assignment, the journal, flashcards) shows in the site, and as a browser notification if you allow
+  it. A calendar file (`.ics`) adds the same weekly reminders to your calendar: drill on Thursday, assignment check
+  on Saturday, journal and report on Sunday, flashcards every morning.
 - **Math first, from scratch:** every week opens with its math (linear algebra, calculus, probability, statistics,
   optimization, information theory, learning theory): videos, problems by hand, and one of 6 tested math kits,
   then the course part uses that math the same week.
 - **The course:** 392 core videos (about 300 hours) on the week pages, in watching order. 1,000 more are
   **mapped to one concept each** in the Depth library and tagged **Fix** (watch it if you're stuck on that concept)
-  or **Deepen** (to go further): 1,287 different videos from a library of 1,542. The LLM-from-scratch weeks use only
+  or **Deepen** (to go further): 1,287 different videos from a library of 1,564. The LLM-from-scratch weeks use only
   free videos: Vizuara, Karpathy, Umar Jamil and Sebastian Raschka's *Build an LLM from Scratch* series.
   Vizuara is the core teacher (372 videos), with Karpathy, 3Blue1Brown,
   MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, CMU Deep Learning Systems, the UvA deep
@@ -67,7 +80,8 @@ A personal course website laid out like an online course: the week-by-week outli
 - **Interview topic map** (`#/topics`): 65 topics in 16 areas, each tagged *asked now*, *next wave* or *core*, and linked
   to the week that teaches it, the kit that builds it, its videos, drills, design drills and flashcard deck.
 - **My notes** (`#/notes`): 53 of your Notion study notes, each mapped to the topics it covers (listed on the topic map)
-  and to the flashcards that test it; 84 cards were written from the notes and link back to them.
+  and to the flashcards that test it. 267 cards were written from the notes, every one with its answer, and link back
+  to them; each note lists its cards with their answers and the week that teaches them.
 - **Company loops** (`#/companies`): Google DeepMind, Meta, OpenAI and Anthropic, round by round, with a readiness checklist per company.
 - **Tier-1 companies** (`#/tier1`): 78 companies in 6 sectors (Big Tech 20, AI labs 19, banks and fintech 14, quant 7,
   enterprise SaaS 12, chips 6), each with its AI/ML and software domains and how much of its hiring is AI/ML (AI is the
@@ -88,15 +102,36 @@ A personal course website laid out like an online course: the week-by-week outli
   fraud and risk, statistics and forecasting, data engineering, agents): 105 from a blank file and 26 debug drills with
   planted bugs. Each has a spec, a done-when check, a hint, an answer key, a best-time record and a video to re-watch if
   stuck. Filter by company, area, type and week.
-- **System design Q&A** (`#/design`): 78 questions, 47 ML and 31 software (17 of them the timed design drills), for
+- **System design Q&A** (`#/design`): 99 questions, 61 ML and 38 software (17 of them the timed design drills), for
   every company domain: card fraud at a network or a bank, credit risk, ads ranking, an exchange matching engine,
   payments with a ledger and more. Each has a detailed model answer (requirements, scale, architecture, data, model,
   serving, evaluation, trade-offs, deep dives, API, failure modes), company variants, a 40-minute timer, the course
   videos that teach it with their weeks, and YouTube walkthroughs where the course has none.
-- **Flashcards in plan order**: 551 built-in cards in 39 decks plus the 390 self-check questions as cards, each tied to
+  - **21 full designs of well-known products**, in their own panel: apps everyone uses (WhatsApp, Airbnb, Uber,
+    YouTube, Instagram, Netflix, DoorDash), AI and ML apps (a ChatGPT-style assistant, an answer engine, code
+    completion, a TikTok-style For You feed, translation, Gmail-style spam filtering, a meeting assistant) and computer
+    vision systems (Face ID-style face unlock, photo search, video analytics, a checkout-free store, medical imaging,
+    factory defect inspection, AR lenses). Each also walks through the key flows step by step, says what interviewers
+    look for, and links related designs. Facts about the products are public; numbers marked *assume* are estimates
+    for practising the math.
+- **Flashcards in plan order**: 752 built-in cards in 39 decks plus the 390 self-check questions as cards, each tied to
   the week that teaches it. New cards come in week order, only up to your current week (or Phase 1, or one week),
-  and filter by company and domain. **Flashback** (`#/flashback/<week>`) puts one week on a page for a quick review:
-  its math, goals, concepts, videos, DSA, self-check answers, cards, drills and design questions.
+  and filter by company and domain. **Browse all** (`#/flashcards/browse`) lists all 1,142 cards by week with their
+  answers, and the cards button in the top bar opens a quick review from any page, with the number due. Every week page
+  has a Flashcards step with that week's cards. The **(i)** buttons explain the controls: the Anki download is every
+  card as a `cards.txt` file the free Anki app can import (to review on your phone instead), and *New cards per day*
+  is how many unseen cards join each day (10 a day ≈ 100 reviews ≈ 15 minutes once they settle).
+  **Flashback** (`#/flashback/<week>`) puts one week on a page for a quick review: its math, goals, concepts, videos,
+  DSA, self-check answers, cards, drills and design questions.
+- **OpenCV (cv2) side course** (`#/opencv`): 16 lessons in 3 parts, from images as NumPy arrays to a real-time
+  detector. Part 1 (cv2 essentials) goes with week 12, part 2 (shapes, features and geometry: contours, Hough,
+  ORB matching, homography with RANSAC, camera calibration, optical flow) with review week 13 if you are caught up,
+  and part 3 (OpenCV in deep-learning pipelines: `cv2.dnn`, a real-time loop, a capstone) with week 49. Each lesson has
+  a short explanation, runnable code, its videos (chapter links start the 3-hour course at the right minute), an
+  exercise, common traps, the OpenCV docs, related design questions and flashcards (18 new cards). 22 videos:
+  Murtaza's Workshop's 3-hour course (the recommended spine), freeCodeCamp's OpenCV and advanced computer vision
+  (MediaPipe) courses, two longer beginner courses, and First Principles of Computer Vision and Computerphile for the
+  theory. Those weeks' pages show the matching part.
 - **Spike chooser** (`#/flagship`): one deterministic rule picks your spike from the companies you target, the weeks you
   have finished, what you enjoyed and your hardware (Total = 0.35 demand + 0.25 evidence + 0.25 enjoyment + 0.15
   compute fit; a spike your hardware cannot run is ruled out; ties go to evidence, then demand). Four worked examples
@@ -191,7 +226,7 @@ All content lives in `assets/js/data/`:
 | File | Contents |
 |---|---|
 | `course.js` | **The course:** for each week (`"0"` = setup, `"1"`…`"78"`), the videos in watching order as `"[?][m:]YouTubeID \| [{f:concept}] why to watch it"`: `?` makes one optional, `m:` marks a math video, and every optional video carries `{f:concept}` (Fix) or `{d:concept}` (Deepen). Also the week's readings, the concepts (`concepts`, `conceptAreas`) and the Depth library's full courses (`depthCourses`). |
-| `library.js` | Every YouTube video: `"ID": [title, channel, seconds]`. Add a line here before using a new ID anywhere. A 4th element `"noembed"` marks a video whose owner disabled playback on other sites (the site then shows a "Watch on YouTube" card). |
+| `library.js` | Every YouTube video: `"ID": [title, channel, seconds]`. Add a line here before using a new ID anywhere. The length is optional (leave it out when it isn't known; the site then shows none), except for videos in a week's watch list, whose lengths add up to the week's hours. A 4th element `"noembed"` marks a video whose owner disabled playback on other sites (the site then shows a "Watch on YouTube" card). |
 | `months.js` | The optional setup week, then 12 units of dated weeks (Monday to Sunday, back to back): each unit's phase, theme, goal, exit test and papers; each week's math (`math: { t, why, p, kit }`), core tasks, stretch, DSA, done-when, 5 self-check questions (`chk: [[question, concept], …]`), ship-it idea, and its assignment / `track` / `track2`. |
 | `assignments.js` | All assignments. `kit:` (or `kits: [...]`) points to folders in `assignments/`. `wk` is the week that holds it; `track: true` marks an applied-track assignment. `validate.mjs` checks that every assignment sits in exactly one week (or a unit's exit test). |
 | `projects.js` | The Karpathy-path projects: milestones, targets, what to teach, papers, videos and kits. |
@@ -210,6 +245,8 @@ All content lives in `assets/js/data/`:
 | `company-dsa.js` | Generated by `node scripts/company-dsa.mjs <liquidslr dir> <snehasishroy dir> <neetcode .problemSiteData.json>` from local clones of the public datasets: per company, problems as `"slug\|frequency\|r or p"` (r = recent, p = from the sector pool), the problem names and patterns, and NeetCode's solution videos. |
 | `tier1-drills.js` | The drill areas, `drillMeta` (area, level, domains for the drills in drills.js) and `drillBank`: drills with `ty` `s` (from scratch) or `d` (debug, with the buggy `code`), `spec`, `check`, `hint`, `key`, `wk`, and `ref` (a course video) or `yt` (a YouTube search). |
 | `tier1-design.js` | `designQA`: system design questions (`kind` ml or sw, `dom` domains, `var` company variants, `a` the model answer by section, `wk` the weeks that teach it, `v` course videos, `yv` YouTube videos from `designVideos`), and `sdMeta`, the domains of the design drills in drills.js. |
+| `app-designs.js` | The 21 full product designs: entries that join `designQA` with `app` (the product's name), `grp` (`apps`, `ai` or `cv`, from `appDesignGroups`), `rel` (related designs and drills) and two more answer sections, `flow` (the key flows) and `look` (what interviewers look for); plus their YouTube walkthroughs in `designVideos`. |
+| `opencv.js` | The OpenCV side course (`#/opencv`): `parts` (each with `wk`, the week it goes with), `spine` (the main video courses) and `lessons`: `t`, `learn` (Markdown), `code`, `v` (video IDs from the library), `at` (`[videoID, start second, chapter]`), `ex`, `trap`, `docs`, `dq` (design questions), `c` (Depth concepts) and `cards` (flashcard questions). `validate.mjs` checks every link. |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
 
 Dated sentences in the data carry tokens that the start date fills in (`assets/js/dates.js` lists the formats):
@@ -233,10 +270,12 @@ All 1,524 checkable YouTube links (1,485 videos plus playlists and talks) were c
 Dec 13, 2026: none were dead. 158 Stanford lectures (CS336, CS229, CS229M, CS236, CS224W, CS231N, CS234, CS224R,
 CME295, CME296, EE364A and a few others) have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there
 instead of showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
+The 22 videos of the OpenCV side course were added later and checked the same way on Dec 14, 2026. YouTube gives
+their titles and channels to automated requests but not their lengths, so the site shows no length for them.
 
-The Tier-1 pages also link 114 videos that are not part of the course and open on YouTube: 35 system-design
-walkthroughs (`designVideos` in `tier1-design.js`) and 79 NeetCode solution videos (from NeetCode's problem list).
-All 114 answered YouTube's oEmbed on Dec 14, 2026. Where neither the course nor these cover a drill or a design
+The Tier-1 and system design pages also link 133 videos that are not part of the course and open on YouTube: 54
+system-design walkthroughs (`designVideos` in `tier1-design.js` and `app-designs.js`) and 79 NeetCode solution videos
+(from NeetCode's problem list). All 133 answered YouTube's oEmbed on Dec 14, 2026. Where neither the course nor these cover a drill or a design
 question, the site offers a YouTube search instead of guessing a video.
 
 Reading links that are not on YouTube (arXiv, blogs, docs, company pages) could not be checked from the environment

@@ -1,4 +1,6 @@
 /* Every YouTube video the course uses: "ID": [title, channel, length in seconds].
+ * The length is optional: leave it out when it isn't known (the site then shows no length). Videos in a
+ * week's watch list (course.js) need it, because the week's hours add them up; validate.mjs checks that.
  * Collected from YouTube with yt-dlp, then tidied by hand. Edit freely.
  * To add a video: add a line here, then use its ID in course.js (or projects.js, dsa-videos.js, drills.js).
  * A 4th element "noembed" marks a video whose owner turned off playback on other sites: the site shows
@@ -1644,4 +1646,28 @@ PLAN.lib = {
   "v6w8hVZPt0o": ["Lecture 8 Part 1: Derivatives of Eigenproblems", "MIT OpenCourseWare", 2197],
   "qWYtrT4TeIs": ["Lecture 4 Part 1: Gradients and Inner Products in Other Vector Spaces", "MIT OpenCourseWare", 3829],
   "tTUT7YuSMoc": ["Lecture 6 Part 2: Calculus of Variations and Gradients of Functionals", "MIT OpenCourseWare", 2552],
+
+  // OpenCV (cv2) side course (opencv.js). Titles and channels from YouTube's oEmbed; no lengths.
+  "WQeoO7MI0Bs": ["LEARN OPENCV in 3 HOURS with Python | Including 3xProjects | Computer Vision", "Murtaza's Workshop - Robotics and AI"],
+  "oXlwWbU8l2o": ["OpenCV Course - Full Tutorial with Python", "freeCodeCamp.org"],
+  "01sAkU_NvOY": ["Advanced Computer Vision with Python - Full Course", "freeCodeCamp.org"],
+  "eDIj5LuIL4A": ["OpenCV tutorial for beginners | FULL COURSE in 3 hours with Python", "Felipe Tambasco"],
+  "N81PCpADwKQ": ["OpenCV Python for Beginners - Full Course in 10 Hours - Learn Computer Vision with OpenCV", "ProgrammingKnowledge"],
+  "1EJ84QqkxWc": ["First Principles of Computer Vision", "First Principles of Computer Vision"],
+  "0OHRJMNKhX0": ["LSIS and Convolution | Image Processing I", "First Principles of Computer Vision"],
+  "uihBwtPIBxM": ["Finding the Edges (Sobel Operator) - Computerphile", "Computerphile"],
+  "sRFM5IEqR2w": ["Canny Edge Detector - Computerphile", "Computerphile"],
+  "G8yp6f9V_6c": ["What is an Edge? | Edge Detection", "First Principles of Computer Vision"],
+  "XRBc_xkZREg": ["Hough Transform | Boundary Detection", "First Principles of Computer Vision"],
+  "imgUGgFTLTk": ["OpenCV: Hough Transform Lines and Circles, Harris Corner Detector, Canny Edge Detector", "Engineering Educator Academy"],
+  "wcqbiHonfbo": ["What is an Interest Point? | SIFT Detector", "First Principles of Computer Vision"],
+  "EkYXjmiolBg": ["Dealing with Outliers: RANSAC | Image Stitching", "First Principles of Computer Vision"],
+  "9D5rrtCC_E0": ["RANSAC - 5 Minutes with Cyrill", "Cyrill Stachniss"],
+  "MlaIWymLCD8": ["Homography in computer vision explained", "Robo Code Hub"],
+  "jA0A2MllMPM": ["Build a Document Scanner in Python | OpenCV Perspective Transform", "CV orbit"],
+  "GUbWsXU1mac": ["Camera Calibration | Camera Calibration", "First Principles of Computer Vision"],
+  "H5qbRTikxI4": ["OpenCV Python Camera Calibration (Intrinsic, Extrinsic, Distortion)", "Kevin Wood | Robotics & AI"],
+  "vbGRUU_Xj1A": ["Tracking by Feature Detection | Object Tracking", "First Principles of Computer Vision"],
+  "UQG1Kzv6APY": ["Optical Flow and Object Tracking with Lucas–Kanade (theory + OpenCV demo)", "abdelwahhab khaldi"],
+  "8SpA_c7OlnU": ["OpenCV Project: Virtual Paint", "Liam Han"],
 };
