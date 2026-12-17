@@ -42,7 +42,7 @@ A personal course website laid out like an online course: the week-by-week outli
   then the course part uses that math the same week.
 - **The course:** 392 core videos (about 300 hours) on the week pages, in watching order. 1,000 more are
   **mapped to one concept each** in the Depth library and tagged **Fix** (watch it if you're stuck on that concept)
-  or **Deepen** (to go further): 1,287 different videos from a library of 1,564. The LLM-from-scratch weeks use only
+  or **Deepen** (to go further): 1,287 different videos from a library of 1,586. The LLM-from-scratch weeks use only
   free videos: Vizuara, Karpathy, Umar Jamil and Sebastian Raschka's *Build an LLM from Scratch* series.
   Vizuara is the core teacher (372 videos), with Karpathy, 3Blue1Brown,
   MIT 18.06/18.065, Stanford CS229/CS336/CS224W/EE364A/CME295/CME296, Berkeley CS285, CMU Deep Learning Systems, the UvA deep
@@ -132,6 +132,14 @@ A personal course website laid out like an online course: the week-by-week outli
   Murtaza's Workshop's 3-hour course (the recommended spine), freeCodeCamp's OpenCV and advanced computer vision
   (MediaPipe) courses, two longer beginner courses, and First Principles of Computer Vision and Computerphile for the
   theory. Those weeks' pages show the matching part.
+- **GenAI engineer course** (`#/genai`): a separate, undated course in 12 weeks and four units: LLM foundations (tokens,
+  structured output and tool calls, embeddings), RAG (the pipeline, chunking, hybrid search and reranking, evaluation),
+  agents and tools (MCP, agent loops and workflows, safety against prompt injection) and serving and system design (KV
+  cache and cost, design method and walkthroughs, production and a capstone). Each week has videos that play here
+  (with a line on why to watch each), reading links to papers and official docs, a build task with a done-when list,
+  three self-checks with model answers, and three flashcards in the deck "GenAI course". **System designs**
+  (`#/genai/designs`): five full answers in one ten-section template: a document assistant with permissions, a support
+  agent that can act, a code-review bot, an LLM gateway for a company, and a research agent that cites its sources.
 - **Spike chooser** (`#/flagship`): one deterministic rule picks your spike from the companies you target, the weeks you
   have finished, what you enjoyed and your hardware (Total = 0.35 demand + 0.25 evidence + 0.25 enjoyment + 0.15
   compute fit; a spike your hardware cannot run is ruled out; ties go to evidence, then demand). Four worked examples
@@ -277,6 +285,7 @@ All content lives in `assets/js/data/`:
 | `tier1-drills.js` | The drill areas, `drillMeta` (area, level, domains for the drills in drills.js) and `drillBank`: drills with `ty` `s` (from scratch) or `d` (debug, with the buggy `code`), `spec`, `check`, `hint`, `key`, `wk`, and `ref` (a course video) or `yt` (a YouTube search). |
 | `tier1-design.js` | `designQA`: system design questions (`kind` ml or sw, `dom` domains, `var` company variants, `a` the model answer by section, `wk` the weeks that teach it, `v` course videos, `yv` YouTube videos from `designVideos`), and `sdMeta`, the domains of the design drills in drills.js. |
 | `app-designs.js` | The 21 full product designs: entries that join `designQA` with `app` (the product's name), `grp` (`apps`, `ai` or `cv`, from `appDesignGroups`), `rel` (related designs and drills) and two more answer sections, `flow` (the key flows) and `look` (what interviewers look for); plus their YouTube walkthroughs in `designVideos`. |
+| `genai.js` | The GenAI engineer course (`#/genai`): `units`, `weeks` (each with `learn`, `code`, `v` (video IDs with a line on why), `read`, `build` (a task with a done-when list), `q` (self-checks with answers), `cards` and `designs`) and `designs` (the five system designs, each with ten sections `s`). Its videos are in `library.js`; `validate.mjs` checks every link, the week and design counts, and that each week has three self-checks and three flashcards. |
 | `opencv.js` | The OpenCV side course (`#/opencv`): `parts` (each with `wk`, the week it goes with), `spine` (the main video courses) and `lessons`: `t`, `learn` (Markdown), `code`, `v` (video IDs from the library), `at` (`[videoID, start second, chapter]`), `ex`, `trap`, `docs`, `dq` (design questions), `c` (Depth concepts) and `cards` (flashcard questions). `validate.mjs` checks every link. |
 | `config.js` (one folder up, in `assets/js/`) | Site settings for the owner: `nvidiaRelay`, the address of the NVIDIA relay (see the AI tutor section). |
 | `kits.generated.js` | Generated. Don't edit; run `node scripts/build.mjs` after changing `assignments/`. |
@@ -302,7 +311,7 @@ All 1,524 checkable YouTube links (1,485 videos plus playlists and talks) were c
 Dec 13, 2026: none were dead. 158 Stanford lectures (CS336, CS229, CS229M, CS236, CS224W, CS231N, CS234, CS224R,
 CME295, CME296, EE364A and a few others) have embedding turned off by their owner; the site marks them "plays on YouTube" and opens them there
 instead of showing a broken player. The **Check video links** workflow repeats this every week and tells you if anything changes.
-The 22 videos of the OpenCV side course were added later and checked the same way on Dec 14, 2026. YouTube gives
+The 22 videos of the GenAI course were checked with oEmbed on Dec 17, 2026 (title and channel only). The 22 videos of the OpenCV side course were added later and checked the same way on Dec 14, 2026. YouTube gives
 their titles and channels to automated requests but not their lengths, so the site shows no length for them.
 
 The Tier-1 and system design pages also link 133 videos that are not part of the course and open on YouTube: 54

@@ -1554,3 +1554,34 @@ body.nj-q .nj { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius
 .lj-log ul { margin: 6px 0 0; padding-left: 18px; }
 .lj-priv h2 .ic { width: 18px; height: 18px; vertical-align: -3px; }
 @media (max-width: 640px) { .lj-day { grid-template-columns: 1fr; } .lj-log { grid-column: 1; } .lj-dl { padding-top: 0; } }
+
+/* ---------- GenAI engineer course (#/genai): course home, weeks, designs ---------- */
+.gc-unit { margin-top: 18px; }
+.gc-wl { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.gc-wl li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 230px); gap: 6px 16px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.gc-wa { display: flex; gap: 12px; align-items: baseline; min-width: 0; color: var(--text); text-decoration: none; }
+.gc-wa:hover .gc-wt { text-decoration: underline; text-underline-offset: 3px; }
+.gc-wn { font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+.gc-wt { min-width: 0; }
+.gc-wp { display: grid; gap: 4px; }
+.gc-wp small { color: var(--muted); }
+.gc-wk.done .gc-wn::after { content: " · done"; color: var(--success); font-weight: 600; }
+@media (max-width: 640px) { .gc-wl li { grid-template-columns: 1fr; } }
+.gc-vids { list-style: none; padding: 0; margin: 0; }
+.gc-vids li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.gc-vids li:first-child { border-top: 0; padding-top: 0; }
+.gc-vids li.done .gc-vt span { color: var(--muted); }
+.gc-vt { font-weight: 650; display: inline-flex; gap: 8px; align-items: center; }
+.gc-vt .ic { width: 16px; height: 16px; flex: none; }
+.gc-vb p { margin: 4px 0 0; }
+.gc-build { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.gc-q { margin: 0 0 6px; }
+.gc-q summary { font-weight: 650; cursor: pointer; padding: 8px 0; }
+.gc-q.done summary::after { content: " ✓"; color: var(--success); }
+.gc-q + .chk { margin: 0 0 14px; }
+.gc-pn { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.gc-dgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 14px; }
+.gc-dc { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+.gc-dc:hover { background: var(--hover); text-decoration: none; }
+.gc-dc b { font-size: 1.02rem; }
+.gc-ds h2 { margin-top: 0; }

@@ -461,12 +461,16 @@
     });
   });
   // Your own cards carry the week you made them in (older ones: week 0, so they come first).
-  const allCards = () => BUILT_CARDS.concat(CHECK_CARDS, Store.state.customCards.map((c) => Object.assign({ w: 0, lvl: 0, dom: [], sw: [], co: [] }, c)));
+  // GenAI course flashcards: their own deck, scheduled like the rest. They never appear in the research weeks' lists.
+  const GENAI_DECK = (P.genai && P.genai.deck) || "GenAI course";
+  const GENAI_CARDS = [];
+  ((P.genai && P.genai.weeks) || []).slice().sort((a, b) => a.n - b.n).forEach((w) => (w.cards || []).forEach(([q, a]) => GENAI_CARDS.push({ id: "g" + GENAI_CARDS.length, d: GENAI_DECK, q, a, w: 0, lvl: 1, dom: [], sw: [], co: [], course: "genai", gw: w.n })));
+  const allCards = () => BUILT_CARDS.concat(CHECK_CARDS, GENAI_CARDS, Store.state.customCards.map((c) => Object.assign({ w: 0, lvl: 0, dom: [], sw: [], co: [] }, c)));
   const fcState = { deck: "All", current: null, shown: false, q: "" };
   // A card's review state: never seen, due today, or scheduled for later.
   const cardState = (c) => { const s = Store.card(c.id); return !s ? "new" : s.due <= todayStr() ? "due" : "later"; };
   const cardStateTxt = (c) => { const s = Store.card(c.id); return !s ? "New" : s.due <= todayStr() ? "Due today" : "Next " + fmtDay(s.due); };
-  const weekCardList = (n) => allCards().filter((c) => (c.w || 0) === n);
+  const weekCardList = (n) => allCards().filter((c) => !c.course && (c.w || 0) === n);
   // One card with its answer a click away (browse, the week's flashcards step, flashbacks, notes).
   function fbCard(c, o) {
     o = o || {};
@@ -486,12 +490,13 @@
   const fcFilter = () => ({ co: T1BY[Store.setting("fcCo", "")] ? Store.setting("fcCo", "") : "", dom: Store.setting("fcDom", ""), wk: Store.setting("fcWk", "upto") });
   // The weeks filter: "upto" your current week, "p1" Phase 1, "all", or "w<n>" one week. Up-to and Phase 1
   // only hold back NEW cards: a card you already review stays in your reviews.
-  const weekOk = (c, wk) => wk === "upto" ? (c.w || 0) <= curWeekN() : wk === "p1" ? (c.w || 0) <= P1_END : /^w\d+$/.test(wk) ? (c.w || 0) === +wk.slice(1) : true;
+  const weekOk = (c, wk) => c.course ? wk === "all" : wk === "upto" ? (c.w || 0) <= curWeekN() : wk === "p1" ? (c.w || 0) <= P1_END : /^w\d+$/.test(wk) ? (c.w || 0) === +wk.slice(1) : true;
   function dueCards(deck, f) {
     const t = todayStr();
     deck = deck || "All"; f = f || fcFilter();
+    if (deck === GENAI_DECK) f = Object.assign({}, f, { wk: "all" }); // the GenAI deck is never limited by the research weeks
     const co = f.co && T1BY[f.co], one = /^w\d+$/.test(f.wk);
-    const scope = allCards().filter((c) => (deck === "All" || (deck === NOTE_DECK ? cardNotes(c).length : c.d === deck)) && (!co || coCard(c, co)) && (!f.dom || domCard(c, f.dom)) && (!one || weekOk(c, f.wk)));
+    const scope = allCards().filter((c) => (!c.course || f.wk === "all") && (deck === "All" || (deck === NOTE_DECK ? cardNotes(c).length : c.d === deck)) && (!co || coCard(c, co)) && (!f.dom || domCard(c, f.dom)) && (!one || weekOk(c, f.wk)));
     const byWeek = (a, b) => (a.w || 0) - (b.w || 0); // a stable sort: file order within a week
     const dueOf = (c) => Store.card(c.id).due;
     const due = scope.filter((c) => { const s = Store.card(c.id); return s && s.due <= t; }).sort((a, b) => (dueOf(a) < dueOf(b) ? -1 : dueOf(a) > dueOf(b) ? 1 : byWeek(a, b)));
@@ -2028,6 +2033,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const more = (title, list, closed) => { const ids = list.filter((id) => !seen.has(id)).map((id) => { seen.add(id); return { id }; }); if (ids.length) groups.push({ title, ids, closed }); };
     more("Projects and drills", P.projects.flatMap((p) => p.videos || []).concat(P.mlDrills.map((d) => d.ref)));
     more("OpenCV (cv2) side course", ocVideos());
+    more("GenAI engineer course", gVideos());
     more("DSA: pattern lectures", Object.values(P.dsaLearn || {}).flat());
     more("DSA: problem solutions", Object.values(P.dsaVideo || {}), true);
     const channels = Array.from(new Set(Object.values(P.lib).map((x) => x[1]))).map((c) => [c, Object.values(P.lib).filter((x) => x[1] === c).length]).sort((a, b) => b[1] - a[1]);
@@ -2454,6 +2460,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     const asg = Object.keys(st.checks).filter((id) => /^a:.+:done$/.test(id)).length;
     L.push(`Practice so far: ${plural(dsaDone, "DSA problem")} solved, ${plural(drills.length, "ML drill")} attempted, ${plural(asg, "assignment")} done.`);
     const dc = dueCards();
+    { const g = gSummary(); L.push(`GenAI engineer course: ${g.weeks} of ${GW.length} weeks complete (${g.done} of ${g.total} items done). Its flashcards are the deck "${GENAI_DECK}".`); }
     L.push(`Flashcards: ${Object.keys(st.cards).length} started; ${dc.due.length} due today and ${dc.fresh.length} new ones available today; ${(st.reviews || {})[t] || 0} reviewed today.`);
     const a7 = activityRange(PlanDates.addDays(t, -6), t);
     L.push(`Last 7 days: ${plural(a7.videos, "video")}, ${plural(a7.math, "math problem")}, ${plural(a7.dsa, "DSA problem")}, ${plural(a7.drills, "drill")}, ${plural(a7.reviews, "flashcard review")}, ${hm(a7.mins)} active on the site over ${plural(a7.days, "day")}. Day streak: ${streak(st.activity || {})}.`);
@@ -2625,6 +2632,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         ["#/library", "Video library", "Every video in the course, searchable; they play inside the site.", "To find a video again."],
         ["#/depth", "Depth library", "Extra videos per concept: <i>Fix</i> (when stuck) and <i>Deepen</i> (to go further), and full courses by area.", "When you're stuck, or after a week."],
         ["#/opencv", "OpenCV (cv2) course", `A side course of ${OC.lessons.length} lessons: key cv2 calls, videos with chapter links, exercises, traps and flashcards.`, "Optional: with weeks 12, 13 and 49, or whenever you need vision tools."],
+        ["#/genai", "GenAI engineer course", "Twelve weeks on LLM foundations, RAG, agents and tools, serving and system design: each week has videos, a build task, self-checks and flashcards. Five system designs.", "A separate course from the research plan, with no dates. Start it whenever you want the GenAI side."],
       ]],
       ["Practice", [
         ["#/dsa", "DSA", `${allProbs().length} LeetCode problems by pattern, in week order, with solution videos and a redo list.`, "Thursday and Sunday."],
@@ -3075,6 +3083,128 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
           <p>${inl(p.why)}</p>${ls.map(ocLesson).join("")}</section>`; }).join("")}`;
   };
 
+  /* ------------------------------------------------------------ GenAI engineer course (genai.js)
+   * #/genai is the course home (units, weeks, progress); #/genai/<n> is a week; #/genai/designs lists the system
+   * designs and #/genai/designs/<id> opens one. Ticks: gc:w<n>:b:<i> (build), gc:w<n>:q:<i> (self-check) and y:<id>
+   * (videos, shared with the rest of the site). Its flashcards join the deck "GenAI course", not the research weeks. */
+  const G = P.genai || { title: "", sub: "", deck: "GenAI course", units: [], weeks: [], designs: [] };
+  const GW = (G.weeks || []).slice().sort((a, b) => a.n - b.n);
+  const GD = G.designs || [];
+  const gWeek = (n) => GW.find((w) => w.n === +n);
+  const gDesign = (id) => GD.find((d) => d.id === id);
+  const gUnit = (u) => (G.units || []).find((x) => x.n === u) || { t: "", why: "" };
+  const gVideos = () => Array.from(new Set(GW.flatMap((w) => w.v.map(([id]) => id))));
+  function gProg(w) {
+    const items = w.build.done.map((_, i) => "gc:w" + w.n + ":b:" + i)
+      .concat(w.q.map((_, i) => "gc:w" + w.n + ":q:" + i), w.v.map(([id]) => "y:" + id));
+    const done = items.filter((id) => Store.isChecked(id)).length;
+    return { done, total: items.length, p: pct(done, items.length) };
+  }
+  const gQDone = (w, i) => Store.isChecked("gc:w" + w.n + ":q:" + i);
+  const gNext = () => GW.find((w) => { const p = gProg(w); return p.done < p.total; }) || GW[0];
+  // Ticks on a week page update its progress line and bar in place (the page itself is not re-rendered).
+  function gcRefresh() {
+    const el = document.querySelector(".gc-prog");
+    const w = el && gWeek(el.dataset.week);
+    if (!w) return;
+    const p = gProg(w);
+    el.textContent = `${p.done} of ${p.total} items done (videos, build and self-check)`;
+    const bar = el.parentElement.querySelector(".pbar");
+    if (bar) { bar.setAttribute("aria-valuenow", String(p.p)); bar.firstElementChild.style.width = p.p + "%"; }
+  }
+  function gSummary() {
+    const pr = GW.map(gProg);
+    return { weeks: pr.filter((p) => p.total && p.done === p.total).length, done: pr.reduce((s, p) => s + p.done, 0), total: pr.reduce((s, p) => s + p.total, 0) };
+  }
+
+  function genaiHome() {
+    const next = gNext(), g = gSummary(), t = todayStr();
+    const due = GENAI_CARDS.filter((c) => { const s = Store.card(c.id); return !s || s.due <= t; }).length;
+    setContext("GenAI engineer course", `${G.title}. ${g.weeks} of ${GW.length} weeks complete.\n` + GW.map((w) => { const p = gProg(w); return `Week ${w.n}: ${w.t} (${p.done} of ${p.total} items done)`; }).join("\n"));
+    const units = (G.units || []).map((u) => `<section class="panel gc-unit"><div class="panel-h"><h2>Unit ${u.n}: ${esc(u.t)}</h2></div>
+        <p class="small muted">${inl(u.why)}</p>
+        <ol class="gc-wl">${GW.filter((w) => w.u === u.n).map((w) => { const p = gProg(w); return `<li class="gc-wk${p.total && p.done === p.total ? " done" : ""}">
+          <a class="gc-wa" href="#/genai/${w.n}"><span class="gc-wn">Week ${w.n}</span><span class="gc-wt">${esc(w.t)}</span></a>
+          <span class="gc-wp">${progressBar(p.p)}<small>${p.done} of ${p.total} items</small></span></li>`; }).join("")}</ol></section>`).join("");
+    return `<section class="page-head"><div class="eyebrow">Courses</div><h1>${esc(G.title)}</h1>
+        <p class="lead">${esc(G.sub)}</p>
+        <div class="ov-actions"><a class="btn primary" href="#/genai/${next.n}">${icon("play")} ${g.done ? "Continue" : "Start"}: week ${next.n}, ${esc(next.t)}</a>
+          <div class="ov-prog">${progressBar(pct(g.done, g.total))}<span>${g.done} of ${g.total} items done · ${g.weeks} of ${GW.length} weeks complete</span></div>
+          <a class="btn ghost" href="#/flashcards/${encodeURIComponent(G.deck || "GenAI course")}">${icon("cards")} Review the GenAI cards${due ? ` (${due} due)` : ""}</a></div></section>
+      <section class="panel"><h2>How to take it</h2><ol class="oc-how">
+        <li><b>One week at a time, about five hours.</b> The course is not dated: there is no calendar and no deadline, so go at your own pace.</li>
+        <li><b>Learn, then watch.</b> Read the week's summary, then watch the videos with an editor open. Videos play here and tick off as you watch.</li>
+        <li><b>Build before you check.</b> Do the build task from a blank file, then tick its items.</li>
+        <li><b>Check yourself out loud.</b> Answer each question aloud before you open its answer, then tick it.</li>
+        <li><b>Use the designs.</b> The <a href="#/genai/designs">system designs</a> are full answers to interview questions. Each one lists the weeks it connects to.</li></ol></section>
+      ${units}
+      <section class="panel"><h2>System designs</h2><p class="small muted">Five full answers in one ten-section template. Read one, then write your own in 40 minutes.</p>
+        <div class="gc-dgrid">${GD.map((d) => `<a class="gc-dc" href="#/genai/designs/${esc(d.id)}"><b>${esc(d.t)}</b><span class="small">${inl(d.why)}</span></a>`).join("")}</div></section>`;
+  }
+
+  function genaiWeek(w) {
+    const p = gProg(w), u = gUnit(w.u), i = GW.indexOf(w), prev = GW[i - 1], nxt = GW[i + 1];
+    setContext(`GenAI course, week ${w.n}: ${w.t}`, `${w.goal}\n\n${w.learn}\n\nBuild: ${w.build.t}. ${w.build.spec}\n\nSelf-check:\n` + w.q.map(([q, a]) => `- ${q}\n  ${a}`).join("\n"));
+    const vids = w.v.map(([id, why]) => {
+      const L = lib(id), on = Store.isChecked("y:" + id);
+      return `<li class="gc-v${on ? " done" : ""}" data-st="y:${esc(id)}">
+        <input type="checkbox" data-check="y:${esc(id)}" aria-label="Watched: ${esc(L[0])}"${on ? " checked" : ""}>
+        <div class="gc-vb"><a class="gc-vt" href="${ytUrl(id)}" data-play="${esc(id)}">${icon("play")} <span>${esc(L[0])}</span></a>
+          <span class="small muted">${esc(L[1])}</span><p class="small">${esc(why)}</p></div></li>`;
+    }).join("");
+    const build = w.build.done.map((t, j) => `<li data-st="gc:w${w.n}:b:${j}">${chk("gc:w" + w.n + ":b:" + j, esc(t))}</li>`).join("");
+    const qs = w.q.map(([q, a], j) => `<details class="gc-q${gQDone(w, j) ? " done" : ""}" data-st="gc:w${w.n}:q:${j}">
+        <summary>${inl(q)}</summary><div class="sol-body">${MD.render(a)}</div></details>
+        ${chk("gc:w" + w.n + ":q:" + j, "I answered it out loud before I opened the answer")}`).join("");
+    const cards = GENAI_CARDS.filter((c) => c.gw === w.n).map((c) => fbCard(c, { deck: false })).join("");
+    const designs = (w.designs || []).map((id) => gDesign(id)).filter(Boolean)
+      .map((d) => `<a class="chip" href="#/genai/designs/${esc(d.id)}">${icon("building")} ${esc(d.t)}</a>`).join("");
+    return `<section class="page-head"><div class="eyebrow">GenAI engineer course · unit ${w.u}: ${esc(u.t)}</div>
+        <h1>Week ${w.n}: ${esc(w.t)}</h1>
+        <p class="lead">${esc(w.goal)}</p>
+        <div class="ov-actions"><div class="ov-prog">${progressBar(p.p)}<span class="gc-prog" data-week="${w.n}">${p.done} of ${p.total} items done (videos, build and self-check)</span></div>
+          <a class="btn ghost sm" href="#/genai">${icon("chevL")} All weeks</a></div></section>
+      <section class="panel"><h2>Learn</h2>${MD.render(w.learn)}${w.code ? `<h3>Code</h3>${MD.render("```python\n" + w.code + "\n```")}` : ""}</section>
+      <section class="panel"><h2>Watch</h2><ol class="gc-vids">${vids}</ol></section>
+      ${w.read.length ? `<section class="panel"><h2>Read</h2><ul>${w.read.map(([l, url, why]) => `<li>${ext(url, esc(l))}<span class="small muted"> · ${esc(why)}</span></li>`).join("")}</ul></section>` : ""}
+      <section class="panel"><h2>Build</h2><p><b>${esc(w.build.t)}.</b> ${esc(w.build.spec)}</p><ul class="gc-build">${build}</ul></section>
+      <section class="panel"><h2>Check yourself</h2><p class="small muted">Answer each question out loud, then open the answer and tick it.</p>${qs}</section>
+      <section class="panel"><h2>Flashcards</h2><p class="small muted">Three cards for this week. They join the deck “${esc(G.deck || "GenAI course")}”, scheduled like the rest.</p>${cards}
+        <div class="btn-row"><a class="btn ghost sm" href="#/flashcards/${encodeURIComponent(G.deck || "GenAI course")}">${icon("cards")} Review the GenAI deck</a></div></section>
+      ${designs ? `<section class="panel"><h2>System designs this week connects to</h2><div class="topic-chips">${designs}</div></section>` : ""}
+      <div class="btn-row">${askBtn("Explain this week", `Teach me week ${w.n} of the GenAI engineer course: "${w.t}". Goal: ${w.goal} Explain the idea, then give one small example.`, "explain")}
+        ${askBtn("Quiz me", `Quiz me on week ${w.n} of the GenAI engineer course ("${w.t}"), one question at a time.`, "quiz")}</div>
+      <nav class="gc-pn" aria-label="Weeks">${prev ? `<a class="btn ghost" href="#/genai/${prev.n}">${icon("chevL")} Week ${prev.n}</a>` : "<span></span>"}${nxt ? `<a class="btn ghost" href="#/genai/${nxt.n}">Week ${nxt.n} ${icon("chevR")}</a>` : ""}</nav>`;
+  }
+
+  function genaiDesigns() {
+    setContext("GenAI system designs", GD.map((d) => d.t + ": " + d.why).join("\n"));
+    return `<section class="page-head"><div class="eyebrow">GenAI engineer course</div><h1>System designs</h1>
+        <p class="lead">Five full answers to GenAI design questions, each in the same ten sections: requirements, scale (assumed), architecture, data and retrieval, model and tools, serving and cost, evaluation, safety and permissions, failure modes, and trade-offs with follow-ups. Read one, then write your own in 40 minutes.</p>
+        <div class="btn-row"><a class="btn ghost" href="#/genai">${icon("chevL")} The course</a></div></section>
+      <div class="gc-dgrid">${GD.map((d) => `<a class="gc-dc" href="#/genai/designs/${esc(d.id)}"><b>${esc(d.t)}</b><span class="small">${inl(d.why)}</span><span class="small muted">Weeks ${d.wk.join(", ")}</span></a>`).join("")}</div>`;
+  }
+
+  function genaiDesign(id) {
+    const d = gDesign(id);
+    if (!d) return notFound();
+    setContext("GenAI system design: " + d.t, d.s.map(([h, t]) => h + ": " + t).join("\n"));
+    return `<section class="page-head"><div class="eyebrow"><a href="#/genai/designs">System designs</a> · GenAI engineer course</div>
+        <h1>${esc(d.t)}</h1><p class="lead">${inl(d.why)}</p>
+        <div class="btn-row">${askBtn("Mock interview on this", `Run a mock interview on the GenAI design question "${d.t}". Ask me for the requirements first, then the scale. Judge my answer on the ten sections, and at the end score it out of 5 and say what I missed.`, "interviewer", "primary")}</div></section>
+      ${d.s.map(([h, t]) => `<section class="panel gc-ds"><h2>${esc(h)}</h2>${MD.render(t)}</section>`).join("")}
+      <section class="panel"><h2>Weeks that teach it</h2><div class="topic-chips">${d.wk.map((n) => gWeek(n) ? `<a class="chip" href="#/genai/${n}">Week ${n}: ${esc(gWeek(n).t)}</a>` : "").join("")}</div></section>`;
+  }
+
+  pages.genai = function (arg) {
+    const a = arg || "";
+    if (a === "designs") return genaiDesigns();
+    if (/^designs\/[\w-]+$/.test(a)) return genaiDesign(a.slice(8));
+    if (/^\d+$/.test(a)) return gWeek(a) ? genaiWeek(gWeek(a)) : notFound();
+    if (a) return notFound();
+    return genaiHome();
+  };
+
   function notFound() { setContext("Not found", ""); return `<section class="page-head"><h1>Not found</h1><p class="lead">Nothing lives at <code>${esc(location.hash || "#/")}</code>. It may have moved: search for it, or start from the home page.</p><div class="btn-row"><button class="btn primary" data-search>${icon("search")} Search the plan</button><a class="btn ghost" href="#/">Back to home</a></div></section>`; }
 
   /* ------------------------------------------------------------ video pop-up */
@@ -3105,6 +3235,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     $$(`[data-st="${CSS.escape(id)}"]`).forEach((e) => e.classList.toggle("done", on));
     if (id.startsWith("y:")) $$(`[data-watch="${CSS.escape(id.slice(2))}"]`).forEach((b) => { b.classList.toggle("ok", on); b.classList.toggle("ghost", !on); $("span", b).textContent = on ? "Watched" : "Mark as watched"; });
     refreshOutline();
+    gcRefresh(); // the GenAI week's progress line updates as you tick
     refreshSide();
   }
 
@@ -3130,8 +3261,9 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
   const NAV = [
     { items: [["home", "#/", "Today", "home"], ["course", "#/course", "Course", "book"], ["projects", "#/projects", "Projects", "tool"], ["skills", "#/skills", "Skills", "target"]] },
     { h: "The plan", items: [["guide", "#/guide", "How to use this site", "compass", "Start here: the weekly loop and what every page is for"], ["plan", "#/plan", "The plan, part by part", "list", "The plan's documents in reading order, with what each is for"]] },
+    { h: "Courses", items: [["genai", "#/genai", "GenAI engineer course", "spark", "RAG, agents, evals and system design: 12 weeks, separate from the research plan"], ["opencv", "#/opencv", "OpenCV (cv2) course", "grid", "Side course: 16 lessons with videos, images to real-time pipelines"]] },
     { h: "Practice", items: PRACTICE },
-    { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"], ["opencv", "#/opencv", "OpenCV (cv2) course", "grid", "Side course: 16 lessons with videos, images to real-time pipelines"]] },
+    { h: "Library", items: [["library", "#/library", "Video library", "video", "Every video, searchable"], ["depth", "#/depth", "Depth library", "layers", "Extra videos by concept: Fix and Deepen"]] },
     { h: "Career", items: [["s/interview", "#/s/interview", secTitle("interview"), "mic"], ["applications", "#/applications", "Applications", "briefcase"], ["flagship", "#/flagship", "Flagship and spike", "star"], ["s/masters", "#/s/masters", secTitle("masters"), "cap"]] },
     { h: "Track", items: [["report", "#/report", "Weekly report", "cal"], ["scorecard", "#/scorecard", "Scorecard", "chart"], ["journal", "#/journal", "Learning journal", "pen", "What you learned: a line a day, a write-up a week"], ["night", "#/night", "Night journal", "moon", "A calm, private page for the end of the day"], ["nonai", "#/nonai", "Non-AI learning", "globe"]] },
   ];
@@ -3295,6 +3427,8 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
     DRILLS.forEach((d) => add("Drill", d.t, `${TYN[d.ty] || "From scratch"} · ${DRILL_AREAS[d.a] || "ML coding"} · ${d.min} min`, "#/drills/" + d.id, 6, d.spec));
     T1.forEach((c) => add("Company", c.n, `${sectorName(c.s)} · ${AI_LEVEL[c.ai]}`, "#/company/" + c.id, 9, [c.ml, c.sw].join(" ")));
     OC.lessons.forEach((l) => add("OpenCV", l.t, `OpenCV course · lesson ${ocNum(l)} · part ${l.part}`, "#/opencv/" + l.id, 6, [l.learn, ((l.code || "").match(/cv2\.[\w.]+/g) || []).join(" ")].join(" ")));
+    GW.forEach((w) => add("GenAI course", `GenAI week ${w.n}: ${w.t}`, `GenAI engineer course · unit ${w.u}: ${gUnit(w.u).t}`, "#/genai/" + w.n, 12, [w.goal, w.learn.slice(0, 700)].join(" ")));
+    GD.forEach((d) => add("Design", d.t, "GenAI system design · " + d.why, "#/genai/designs/" + d.id, 11, d.s.map((x) => x[1]).join(" ").slice(0, 900)));
     DQ.forEach((q) => { if (!q.drill) add("Design", q.t, (q.app ? "Full app design · " : "") + (q.kind === "ml" ? "ML" : "Software") + " system design · " + q.dom.map((d) => domName(q.kind, d)).join(", "), "#/design/" + q.id, q.app ? 8 : 7, q.q + (q.app ? " " + q.app : "")); });
     WEEKS.forEach((k) => { if (k !== "0") add("Flashback", `Week ${W[k].n} flashback`, W[k].title, "#/flashback/" + W[k].n, 4, `flashback review recap week ${W[k].n}`); });
     (P.practical || []).forEach((d) => add("Drill", d.t, "Practical coding · " + d.min + " min", "#/drills", 6));
@@ -3453,6 +3587,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
       }
       let d = arg;
       try { d = decodeURIComponent(arg); } catch (e) { /* a stray "%" */ }
+      if (d === GENAI_DECK) Store.setSetting("fcWk", "all");
       fcState.deck = (d === NOTE_DECK && NOTES.length) || allCards().some((c) => c.d === d) ? d : "All"; fcState.current = null; fcState.shown = false;
       location.replace("#/flashcards"); return;
     }
@@ -3482,6 +3617,7 @@ Channels: [[v:vizuara_dsa]] · [[v:neetcode_150]] · [[v:striver_channel]] · [[
         case "library": html = pages.library(); break;
         case "depth": html = pages.depth(arg); break;
         case "opencv": html = pages.opencv(arg); break;
+        case "genai": html = pages.genai(arg); break;
         case "s": html = pages.section(arg); break;
         case "nonai": html = pages.nonai(); break;
         case "applications": html = pages.applications(); break;

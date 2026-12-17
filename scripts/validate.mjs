@@ -594,6 +594,45 @@ else {
   });
 }
 
+// --- genai.js: the GenAI engineer course (12 weeks: videos, build tasks, self-checks, flashcards, system designs)
+const GEN = P.genai;
+if (!GEN || !(GEN.weeks || []).length) err("genai.js: PLAN.genai needs weeks");
+else {
+  const unitNs = new Set((GEN.units || []).map((u) => u.n));
+  if (!unitNs.size) err("genai.js: needs units");
+  const dIds = new Set((GEN.designs || []).map((d) => d.id));
+  if (dIds.size !== (GEN.designs || []).length) err("genai.js: design ids must be unique");
+  (GEN.designs || []).forEach((d, i) => {
+    const where = `genai.js design ${i + 1} (${d.id})`;
+    if (!/^[a-z0-9-]+$/.test(d.id || "") || !d.t || !d.why) err(`${where}: needs id (lowercase letters, digits, dashes), t and why`);
+    if (!Array.isArray(d.s) || d.s.length < 5) err(`${where}: needs its sections (s: [[heading, text], ...])`);
+    (d.s || []).forEach((x, j) => { if (!Array.isArray(x) || !x[0] || !x[1]) err(`${where} section ${j + 1}: expected [heading, text]`); });
+    (d.wk || []).forEach((n) => { if (!Number.isInteger(n) || n < 1 || n > 12) err(`${where}: wk ${n} is not a course week (1 to 12)`); });
+  });
+  const gw = new Set(), genaiCardQs = new Set();
+  GEN.weeks.forEach((w) => {
+    const where = `genai.js week ${w.n}`;
+    if (!Number.isInteger(w.n) || w.n < 1 || gw.has(w.n)) err(`${where}: needs a unique week number`);
+    gw.add(w.n);
+    if (!unitNs.has(w.u)) err(`${where}: unit ${w.u} is not in units`);
+    for (const f of ["t", "goal", "learn"]) if (!w[f]) err(`${where}: missing ${f}`);
+    if (!w.build || !w.build.t || !w.build.spec || !(w.build.done || []).length) err(`${where}: needs build (t, spec and done items)`);
+    if (!(w.v || []).length) err(`${where}: needs videos (v)`);
+    (w.v || []).forEach(([id, why]) => { need(id, where); if (!why) err(`${where}: video ${id} needs a line on why to watch it`); });
+    (w.read || []).forEach((r, j) => { if (!Array.isArray(r) || !r[0] || !isUrl(r[1]) || !r[2]) err(`${where} read[${j}]: expected [label, url, why]`); });
+    if (!(w.q || []).length || w.q.length < 3) err(`${where}: needs at least 3 self-check questions`);
+    (w.q || []).forEach(([q, a], j) => { if (!q || !a) err(`${where} self-check ${j + 1}: needs a question and an answer`); });
+    if (!(w.cards || []).length) err(`${where}: needs flashcards (cards)`);
+    (w.cards || []).forEach(([q, a], j) => {
+      if (!q || !a) err(`${where} card ${j + 1}: needs q and a`);
+      if (genaiCardQs.has(q)) err(`${where} card ${j + 1}: duplicate question "${q}"`);
+      genaiCardQs.add(q);
+    });
+    (w.designs || []).forEach((id) => { if (!dIds.has(id)) err(`${where}: design "${id}" is not in designs`); });
+  });
+  if (gw.size !== 12) err(`genai.js: expected 12 weeks, found ${gw.size}`);
+}
+
 const unusedLib = Object.keys(LIB).filter((id) => !used.has(id));
 if (unusedLib.length) warn.push(`${unusedLib.length} library.js videos are not used anywhere (they still show on the Library page): ${unusedLib.join(", ")}`);
 
@@ -607,4 +646,4 @@ console.log(`OK: ${Object.keys(LIB).length} videos in the library (${watchLines.
   `${P.assignments.length} assignments, ${P.projects.length} projects, ${Object.keys(P.weekProjects || {}).length} weekly projects, ${(P.skills || []).length} skills, ${Object.keys(P.kits).length} kits, ` +
   `${slugs.size} DSA problems (${Object.keys(P.dsaVideo).length} solution videos, ${Object.values(P.dsaLearn).flat().length} pattern lectures), ` +
   `${P.mlDrills.length} drills, ${(P.practical || []).length} practical problems, ${(SD.drills || []).length} design drills, ${P.cards.length} cards (${decks.size} decks; ${P.cards.filter((c) => c.n).length} from your notes), ${(P.topics || []).length} interview topics, ${(P.notes || []).length} Notion notes, ${(P.companies || []).length} company loops, ${P._dateTokens} date tokens, ` +
-  `${T1.size} Tier-1 companies (${Object.keys(CD.lists || {}).length} DSA lists over ${Object.keys(CD.probs || {}).length} problems), ${(P.drillBank || []).length + P.mlDrills.length} coding drills, ${(P.designQA || []).length + designIds.size} design questions, ${spikeIds.size} spikes, ${((P.opencv || {}).lessons || []).length} OpenCV lessons`);
+  `${T1.size} Tier-1 companies (${Object.keys(CD.lists || {}).length} DSA lists over ${Object.keys(CD.probs || {}).length} problems), ${(P.drillBank || []).length + P.mlDrills.length} coding drills, ${(P.designQA || []).length + designIds.size} design questions, ${spikeIds.size} spikes, ${((P.opencv || {}).lessons || []).length} OpenCV lessons, ${((P.genai || {}).weeks || []).length} GenAI weeks, ${((P.genai || {}).designs || []).length} GenAI designs`);
